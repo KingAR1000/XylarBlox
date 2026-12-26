@@ -8,6 +8,7 @@ use super::paths;
 use super::req_agent::get_text;
 use super::updater::version::Version;
 use crate::state::AppState;
+use crate::utils::is_executable_file;
 use anyhow::{Context, bail, ensure};
 use flate2::read::GzDecoder;
 use release::RosemaryRelease;
@@ -18,6 +19,7 @@ use std::path::{Path, PathBuf};
 
 const SUPPORTED_ARCHITECTURES: [&str; 2] = ["x86_64", "aarch64"];
 const ZSTD_EXTENSION: &str = "zst";
+const COMPILED_ON_THIS_COMPUTER: &str = "/usr/libexec/xylarblox/rosemary";
 const EXECUTABLE_INSIDE_ARCHIVE: &str = "Rosemary/bin/rosemary";
 
 thread_local! {
@@ -31,7 +33,14 @@ struct Archive<'a> {
     sha256: &'a str,
 }
 
+pub fn is_compiled_on_this_computer() -> bool {
+    is_executable_file(Path::new(COMPILED_ON_THIS_COMPUTER))
+}
+
 pub fn executable() -> PathBuf {
+    if is_compiled_on_this_computer() {
+        return PathBuf::from(COMPILED_ON_THIS_COMPUTER);
+    }
     paths::xylarblox_rosemary_directory(&installed_version().unwrap_or_default())
         .join(EXECUTABLE_INSIDE_ARCHIVE)
 }
@@ -63,6 +72,9 @@ pub fn install(progress: &Progress) -> anyhow::Result<()> {
 }
 
 pub fn look_for_update(state: &AppState) {
+    if is_compiled_on_this_computer() {
+        return;
+    }
     let Some(installed) = installed_version() else {
         return;
     };

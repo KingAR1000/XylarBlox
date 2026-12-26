@@ -25,8 +25,12 @@ pub fn xylarblox_section(state: &AppState) -> String {
     let _ = writeln!(
         report,
         "XylarBlox's Rosemary: {}",
-        backend::installed_xylarblox_rosemary_version()
-            .unwrap_or_else(|| "not installed".to_owned())
+        if backend::rosemary_is_compiled_on_this_computer() {
+            "compiled on this computer".to_owned()
+        } else {
+            backend::installed_xylarblox_rosemary_version()
+                .unwrap_or_else(|| "not installed".to_owned())
+        }
     );
     let _ = writeln!(report, "Runner: {}", state.runner());
     let _ = writeln!(report, "Prefix: {}", state.prefix());

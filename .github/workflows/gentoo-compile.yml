@@ -1,0 +1,38 @@
+name: Gentoo compile
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - build/gentoo/**
+      - .github/workflows/gentoo-compile.yml
+  workflow_dispatch:
+
+concurrency:
+  group: gentoo-compile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    name: Compile everything on Gentoo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Compile and start both programs
+        run: |
+          docker run --rm --privileged \
+            --volume "$PWD:/xylarblox:ro" \
+            --env EGIT_OVERRIDE_COMMIT_XYLARBLOXHQ_XYLARBLOX="$GITHUB_SHA" \
+            --env FEATURES="getbinpkg binpkg-request-signature" \
+            --env MAKEOPTS="-j4" \
+            gentoo/stage3:desktop-openrc bash -euo pipefail -c '
+              emerge-webrsync --quiet
+              getuto
+              /xylarblox/build/gentoo/compile-everything.sh
+              /usr/libexec/xylarblox/rosemary --help
+              test -x /usr/bin/xylarblox
+              test -x /usr/bin/xylarblox-web-window
+              ! ldd /usr/bin/xylarblox /usr/bin/xylarblox-web-window | grep "not found"
+            '

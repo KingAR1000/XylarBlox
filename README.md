@@ -34,6 +34,8 @@ XylarBlox is released for **Ubuntu 24.04 and 26.04** on x86-64.
 
 3. Start XylarBlox and press **Get Roblox**.
 
+On Gentoo, you can [compile XylarBlox and Rosemary for your own processor](docs/gentoo.md) with one command.
+
 On another distribution? You can [build it yourself](docs/building.md) as a Flatpak, an AppImage or with Nix.
 
 ## Themes

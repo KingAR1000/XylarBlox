@@ -275,6 +275,10 @@ pub fn update_xylarblox_rosemary(state: &AppState) {
     );
 }
 
+pub fn rosemary_is_compiled_on_this_computer() -> bool {
+    xylarblox_rosemary::is_compiled_on_this_computer()
+}
+
 pub fn installed_xylarblox_rosemary_version() -> Option<String> {
     xylarblox_rosemary::installed_version()
 }

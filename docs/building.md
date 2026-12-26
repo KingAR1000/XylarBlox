@@ -46,6 +46,10 @@ The AppImage is written to `build/appimage/XylarBlox-x86_64.AppImage`.
 
 The package is written to `build/deb/XylarBlox-v<version>-amd64.deb`. `prepare.sh` installs the build dependencies and builds the GTK and libadwaita that the package carries, because Ubuntu 24.04 ships older ones. The package needs glibc 2.39-0ubuntu8.14 or newer; when it is missing, XylarBlox offers to update it from the system's repositories.
 
+**Gentoo:**
+
+See [Compiling everything on Gentoo](gentoo.md).
+
 **Nix:**
 
 Try it without installing:

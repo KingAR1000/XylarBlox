@@ -281,6 +281,9 @@ fn xylarblox_rosemary_is_selected_but_missing(state: &AppState) -> bool {
 fn runner_description(state: &AppState) -> String {
     if xylarblox_rosemary_is_selected_but_missing(state) {
         "The newest build is fetched at your next launch.".to_owned()
+    } else if state.runner() == XYLARBLOX_RUNNER && backend::rosemary_is_compiled_on_this_computer()
+    {
+        "Compiled on this computer, for its own processor.".to_owned()
     } else {
         "Which Rosemary build starts Roblox.".to_owned()
     }

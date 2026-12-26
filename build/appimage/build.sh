@@ -6,6 +6,14 @@ cd "$(dirname "$(realpath "$0")")"
 tools="$PWD/tools"
 appdir="$PWD/AppDir"
 gtk_hook="$appdir/apprun-hooks/linuxdeploy-plugin-gtk.sh"
+older_systems="$appdir/usr/older-systems"
+libraries_newer_than_older_systems=(
+    ld-linux-x86-64.so.2 libanl.so.1 libc.so.6 libdl.so.2 libm.so.6 libmvec.so.1
+    libpthread.so.0 libresolv.so.2 librt.so.1 libutil.so.1
+    libcom_err.so.2 libexpat.so.1 libfontconfig.so.1 libfreetype.so.6 libfribidi.so.0
+    libgcc_s.so.1 libgmp.so.10 libgraphite2.so.3 libharfbuzz.so.0 libpng16.so.16
+    libstdc++.so.6 libwayland-client.so.0 libz.so.1
+)
 
 download_tool() {
     local name="$1" url="$2"
@@ -48,5 +56,15 @@ bundled_icons="$appdir/usr/share/icons/Adwaita"
 mkdir -p "$bundled_icons"
 cp -r /usr/share/icons/Adwaita/{index.theme,scalable,symbolic} "$bundled_icons/"
 gtk4-update-icon-cache --force --quiet "$bundled_icons"
+
+mkdir -p "$older_systems"
+for library in "${libraries_newer_than_older_systems[@]}"; do
+    library_path="$(ldconfig -p | awk -v name="$library" '$1 == name && /x86-64/ { print $NF; exit }')"
+    cp -L "$library_path" "$older_systems/$library"
+    package="$(dpkg -S "*/$(basename "$(realpath "$library_path")")" | head -n1 | cut -d: -f1)"
+    install -Dm644 "/usr/share/doc/$package/copyright" "$appdir/usr/share/doc/$package/copyright"
+done
+getconf GNU_LIBC_VERSION | cut -d' ' -f2 > "$older_systems/glibc-version"
+cat older-systems-hook.sh >> "$gtk_hook"
 
 linuxdeploy-x86_64.AppImage --appdir "$appdir" --output appimage

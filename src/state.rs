@@ -1,3 +1,4 @@
+mod app_font;
 mod choice;
 mod client;
 mod environment_variables;
@@ -10,6 +11,7 @@ mod roblox_settings;
 mod rosemary_options;
 mod server_history;
 
+pub use app_font::AppFont;
 pub use choice::Choice;
 pub use client::Client;
 pub use environment_variables::{EnvironmentVariable, EnvironmentVariables};
@@ -153,6 +155,7 @@ mod imp {
     app_state_properties! {
         saved_choices {
             theme: Theme,
+            app_font: AppFont,
             launch_mode: LaunchMode,
             renderer: Renderer,
             presentation_mode: PresentationMode,
@@ -166,6 +169,9 @@ mod imp {
         saved {
             run_in_background: bool,
             discord_rich_presence: bool,
+            discord_shows_game: bool = true,
+            discord_shows_playtime: bool = true,
+            discord_shows_game_link: bool = true,
             runner: String = XYLARBLOX_RUNNER.to_owned(),
             #[serde(skip_serializing_if = "String::is_empty")]
             custom_runner_path: String,
@@ -744,6 +750,7 @@ mod tests {
         assert_eq!(settings.runner, XYLARBLOX_RUNNER);
         assert_eq!(settings.prefix, XYLARBLOX_PREFIX);
         assert!(!settings.discord_rich_presence);
+        assert_eq!(settings.app_font, AppFont::FromTheme);
         assert!(!settings.isolate_files);
         assert!(!settings.isolate_desktop);
         assert!(!settings.block_voice_chat);

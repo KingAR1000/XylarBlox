@@ -1,0 +1,10 @@
+window, popover, tooltip {
+  font-family: "Heading Now", "Archivo", "Adwaita Sans", "Inter", sans-serif;
+  font-variation-settings: "wdth" 110;
+  letter-spacing: 0;
+}
+button, dropdown, .title-1, .title-2, .title-3, .title-4, .heading, .about-name, .play-title, .home-title, .boot-status, windowtitle .title {
+  font-variation-settings: "wdth" 125;
+}
+.title-1, .title-2, .play-title, .home-title, .about-name, .heading, button.suggested-action, button.play-launch { font-weight: 700; letter-spacing: 0; }
+.settings-sidebar, .settings-sidebar * { font-variation-settings: "wdth" 100; }

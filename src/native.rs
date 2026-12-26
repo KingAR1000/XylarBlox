@@ -103,8 +103,8 @@ pub fn run() -> glib::ExitCode {
             state.set_server_history(history);
         }
         let provider = crate::theme::install();
-        state.follow_properties(&["theme"], move |state| {
-            crate::theme::apply(&provider, state.theme())
+        state.follow_properties(&["theme", "app-font"], move |state| {
+            crate::theme::apply(&provider, state.theme(), state.app_font())
         });
         let pages = adw::ViewStack::new();
         pages.add_titled_with_icon(

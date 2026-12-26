@@ -3,20 +3,31 @@ use super::bloxstrap_rpc::{Overrides, PresenceUpdate};
 use super::discord_ipc::{DiscordClient, Image, Link, RichPresence};
 use super::game_activity::GameEvent;
 use super::game_details::{self, GameDetails};
-use crate::state::AppState;
+use crate::state::{AppState, Client};
 use gtk::glib;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-const DISCORD_CLIENT_ID: &str = "363445589247131668";
-const XYLARBLOX_ICON_URL: &str = "https://raw.githubusercontent.com/XylarBloxHQ/XylarBlox/main/data/icons/hicolor/512x512/apps/org.xylarblox.XylarBlox.png";
+const DISCORD_CLIENT_ID: &str = "1586466507272233074";
+const XYLARBLOX_ICON_URL: &str = "https://raw.githubusercontent.com/XylarBloxHQ/XylarBlox/main/data/icons/hicolor/512x512/apps/org.xylarblox.XylarBlox.png?logo=2";
 const XYLARBLOX_ICON_TEXT: &str = "XylarBlox";
 const REFRESH_GAME_DETAILS_EVERY: Duration = Duration::from_secs(60);
 const SHORTEST_TIME_BETWEEN_RPC_UPDATES: Duration = Duration::from_secs(1);
 const WAIT_FOR_JOIN_REPORT: Duration = Duration::from_secs(10);
-const PROPERTIES_THAT_DECIDE_PRESENCE: [&str; 2] = ["running", "discord-rich-presence"];
+const PROPERTIES_THAT_DECIDE_PRESENCE: [&str; 6] = [
+    "running",
+    "roblox-menu-open",
+    "discord-rich-presence",
+    "discord-shows-game",
+    "discord-shows-playtime",
+    "discord-shows-game-link",
+];
+const CHOOSING_A_GAME: &str = "Choosing a game";
+const PLAYING_A_HIDDEN_GAME: &str = "Playing Roblox";
+const BUILDING_IN_STUDIO: &str = "Building in Roblox Studio";
+const SECONDS_IN_AN_HOUR: u64 = 60 * 60;
 const SHORTEST_DISCORD_TEXT: usize = 2;
 const LONGEST_DISCORD_TEXT: usize = 128;
 const INVISIBLE_PADDING: char = '\u{2800}';
@@ -156,7 +167,7 @@ fn join_game(state: &AppState, presence: &SharedPresence, place_id: u64) {
     leave_game(presence);
     presence.borrow_mut().game = Some(CurrentGame::new(place_id));
     update_refresh_timer(state, presence);
-    if !state.discord_rich_presence() {
+    if !shares_the_game(state) {
         return;
     }
 
@@ -183,7 +194,7 @@ fn join_game(state: &AppState, presence: &SharedPresence, place_id: u64) {
 }
 
 fn update_refresh_timer(state: &AppState, presence: &SharedPresence) {
-    let enabled = state.discord_rich_presence();
+    let enabled = shares_the_game(state);
     let mut current = presence.borrow_mut();
     let Some(game) = current.game.as_mut() else {
         return;
@@ -256,7 +267,7 @@ fn update_presence(state: &AppState, presence: &SharedPresence, update: Presence
 }
 
 fn fetch_missing_assets(state: &AppState, presence: &SharedPresence) {
-    if !state.discord_rich_presence() {
+    if !shares_the_game(state) {
         return;
     }
 
@@ -309,7 +320,7 @@ fn fetch_missing_assets(state: &AppState, presence: &SharedPresence) {
 }
 
 fn fetch_details(state: &AppState, presence: &SharedPresence, place_id: u64) {
-    if !state.discord_rich_presence() {
+    if !shares_the_game(state) {
         return;
     }
 
@@ -369,10 +380,27 @@ fn fetch_details(state: &AppState, presence: &SharedPresence, place_id: u64) {
 
 fn show(state: &AppState, presence: &SharedPresence) {
     let mut presence = presence.borrow_mut();
-    let wants_presence = state.discord_rich_presence() && state.running();
-    let rich_presence = wants_presence.then(|| match &presence.game {
-        Some(game) => playing_presence(game, &presence.asset_urls),
-        None => idle_presence(presence.roblox_started_at),
+    let has_something_to_show = state.running() || state.roblox_menu_open();
+    let wants_presence = state.discord_rich_presence() && has_something_to_show;
+    let rich_presence = wants_presence.then(|| {
+        let playtime = state
+            .discord_shows_playtime()
+            .then(|| played_so_far(state, presence.roblox_started_at));
+        match &presence.game {
+            Some(game) if state.discord_shows_game() => playing_presence(
+                game,
+                &presence.asset_urls,
+                playtime,
+                state.discord_shows_game_link(),
+            ),
+            Some(game) => {
+                presence_without_a_game(PLAYING_A_HIDDEN_GAME, Some(game.joined_at), playtime)
+            }
+            None if state.is_running(Client::Studio) => {
+                presence_without_a_game(BUILDING_IN_STUDIO, presence.roblox_started_at, playtime)
+            }
+            None => presence_without_a_game(CHOOSING_A_GAME, presence.roblox_started_at, playtime),
+        }
     });
 
     if presence.shown_presence == rich_presence {
@@ -385,11 +413,38 @@ fn show(state: &AppState, presence: &SharedPresence) {
         .show(rich_presence);
 }
 
-fn idle_presence(roblox_started_at: Option<i64>) -> RichPresence {
+fn shares_the_game(state: &AppState) -> bool {
+    state.discord_rich_presence() && state.discord_shows_game()
+}
+
+fn played_so_far(state: &AppState, roblox_started_at: Option<i64>) -> String {
+    let this_session = roblox_started_at
+        .filter(|_| state.is_running(Client::Player))
+        .and_then(|started_at| u64::try_from(now_in_seconds() - started_at).ok())
+        .unwrap_or_default();
+    playtime_text(state.playtime_seconds() + this_session)
+}
+
+fn playtime_text(seconds: u64) -> String {
+    let hours = seconds / SECONDS_IN_AN_HOUR;
+    if hours == 0 {
+        "Under 1 hour played".to_owned()
+    } else if hours == 1 {
+        "1 hour played".to_owned()
+    } else {
+        format!("{hours} hours played")
+    }
+}
+
+fn presence_without_a_game(
+    details: &str,
+    started_at: Option<i64>,
+    playtime: Option<String>,
+) -> RichPresence {
     RichPresence {
-        details: "Idle".to_owned(),
-        state: None,
-        started_at: roblox_started_at,
+        details: details.to_owned(),
+        state: playtime,
+        started_at,
         ended_at: None,
         large_image: Some(xylarblox_icon()),
         small_image: None,
@@ -397,13 +452,25 @@ fn idle_presence(roblox_started_at: Option<i64>) -> RichPresence {
     }
 }
 
-fn playing_presence(game: &CurrentGame, asset_urls: &HashMap<u64, String>) -> RichPresence {
+fn playing_presence(
+    game: &CurrentGame,
+    asset_urls: &HashMap<u64, String>,
+    playtime: Option<String>,
+    shows_link: bool,
+) -> RichPresence {
     let presence = game.overrides.over(game_presence(game), asset_urls);
+    let state = [presence.state, playtime]
+        .into_iter()
+        .flatten()
+        .filter(|text| !text.is_empty())
+        .collect::<Vec<_>>()
+        .join(" • ");
     RichPresence {
         details: discord_text(&presence.details),
-        state: presence.state.as_deref().map(discord_text),
+        state: (!state.is_empty()).then(|| discord_text(&state)),
         large_image: presence.large_image.map(fitted_image),
         small_image: presence.small_image.map(fitted_image),
+        link: presence.link.filter(|_| shows_link),
         ..presence
     }
 }
@@ -516,6 +583,36 @@ mod tests {
     }
 
     #[test]
+    fn a_game_shows_its_name_creator_and_hours_and_the_link_only_when_wanted() {
+        let mut game = CurrentGame::new(123);
+        game.details = Some(GameDetails {
+            name: "Brookhaven RP".to_owned(),
+            creator: "Wolfpaq".to_owned(),
+            creator_is_verified: false,
+            icon_url: None,
+        });
+        let hours = Some(playtime_text(34 * SECONDS_IN_AN_HOUR));
+        let everything = playing_presence(&game, &HashMap::new(), hours, true);
+        assert_eq!(everything.details, "Brookhaven RP");
+        assert_eq!(
+            everything.state.as_deref(),
+            Some("by Wolfpaq • 34 hours played")
+        );
+        assert!(everything.link.is_some());
+
+        let less = playing_presence(&game, &HashMap::new(), None, false);
+        assert_eq!(less.state.as_deref(), Some("by Wolfpaq"));
+        assert!(less.link.is_none());
+    }
+
+    #[test]
+    fn hours_are_counted_in_plain_english() {
+        assert_eq!(playtime_text(59 * 60), "Under 1 hour played");
+        assert_eq!(playtime_text(SECONDS_IN_AN_HOUR), "1 hour played");
+        assert_eq!(playtime_text(SECONDS_IN_AN_HOUR * 2), "2 hours played");
+    }
+
+    #[test]
     fn disabled_presence_keeps_game_identity_without_a_refresh_timer() {
         let state: AppState = glib::Object::new();
         assert!(!state.discord_rich_presence());
@@ -537,6 +634,7 @@ mod tests {
         let state: AppState = glib::Object::new();
         let presence = SharedPresence::default();
         presence.borrow_mut().game = Some(CurrentGame::new(123));
+        state.set_discord_shows_game(true);
         state.set_discord_rich_presence(true);
         update_refresh_timer(&state, &presence);
         let timer = presence

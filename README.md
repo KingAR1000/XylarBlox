@@ -53,7 +53,7 @@ Seven looks, four of them with a live background. The motion pauses while you pl
 | **Event Horizon** | A black hole and its spinning disk |
 | **Paper Tide** | Layers of gray paper moving like waves |
 
-Pick yours in **Settings → General → App theme**.
+Pick yours in **Settings → General → App theme**. Right below it, **Font → Wide** gives titles and buttons a broader look.
 
 ## Features
 

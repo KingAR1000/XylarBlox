@@ -43,6 +43,15 @@
     <display_length compare="ge">768</display_length>
   </supports>
   <releases>
+    <release version="0.54.1" date="2026-12-26">
+      <description>
+        <ul>
+          <li>A redrawn logo for XylarBlox and Studio, still matched to each theme</li>
+          <li>A Font setting under the theme: Wide stretches titles and buttons</li>
+          <li>Discord status now says XylarBlox and can show your game, hours played and a link. It's off by default, and each part has its own switch</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.54.0" date="2026-12-26">
       <description>
         <ul>

@@ -29,8 +29,8 @@ pub fn run() -> glib::ExitCode {
             backend::initialize(&state);
             utils::register_bundled_fonts();
             let provider = crate::theme::install();
-            state.follow_properties(&["theme"], move |state| {
-                crate::theme::apply(&provider, state.theme())
+            state.follow_properties(&["theme", "app-font"], move |state| {
+                crate::theme::apply(&provider, state.theme(), state.app_font())
             });
             app.connect_shutdown(glib::clone!(
                 #[strong]

@@ -13,6 +13,7 @@ mod controller_access;
 mod custom_flags;
 #[cfg(target_os = "linux")]
 mod discord_access;
+mod discord_status;
 #[cfg(target_os = "linux")]
 mod environment_variables;
 #[cfg(target_os = "linux")]

@@ -1,4 +1,5 @@
 use crate::components::scenery::Scenery;
+use crate::state::AppFont;
 use gtk::glib;
 use serde::{Deserialize, Serialize};
 
@@ -113,13 +114,13 @@ impl LogoTone {
 
 pub struct ThemeProvider {
     css: gtk::CssProvider,
-    selected: std::cell::Cell<Theme>,
+    selected: std::cell::Cell<(Theme, AppFont)>,
 }
 
 pub fn install() -> std::rc::Rc<ThemeProvider> {
     let provider = std::rc::Rc::new(ThemeProvider {
         css: gtk::CssProvider::new(),
-        selected: std::cell::Cell::new(Theme::default()),
+        selected: std::cell::Cell::default(),
     });
     if let Some(display) = gtk::gdk::Display::default() {
         gtk::style_context_add_provider_for_display(
@@ -132,15 +133,16 @@ pub fn install() -> std::rc::Rc<ThemeProvider> {
         let weak = std::rc::Rc::downgrade(&provider);
         settings.connect_gtk_enable_animations_notify(move |_| {
             if let Some(provider) = weak.upgrade() {
-                apply(&provider, provider.selected.get());
+                let (theme, font) = provider.selected.get();
+                apply(&provider, theme, font);
             }
         });
     }
     provider
 }
 
-pub fn apply(provider: &ThemeProvider, theme: Theme) {
-    provider.selected.set(theme);
+pub fn apply(provider: &ThemeProvider, theme: Theme, font: AppFont) {
+    provider.selected.set((theme, font));
     adw::StyleManager::default().set_color_scheme(if theme == Theme::MacTahoe {
         adw::ColorScheme::ForceLight
     } else {
@@ -155,6 +157,9 @@ pub fn apply(provider: &ThemeProvider, theme: Theme) {
     }
     if theme.scenery().is_some() {
         css.push_str(include_str!("styles/scenery.css"));
+    }
+    if font == AppFont::Wide {
+        css.push_str(include_str!("styles/wide_font.css"));
     }
     css.push_str(&theme.logo_tone().css());
     css.push_str(include_str!("styles/play_hover.css"));

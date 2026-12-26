@@ -27,7 +27,7 @@ jobs:
             --env EGIT_OVERRIDE_COMMIT_XYLARBLOXHQ_XYLARBLOX="$GITHUB_SHA" \
             --env FEATURES="getbinpkg binpkg-request-signature" \
             --env MAKEOPTS="-j4" \
-            gentoo/stage3:desktop-openrc bash -euo pipefail -c '
+            gentoo/stage3:amd64-desktop-openrc bash -euo pipefail -c '
               emerge-webrsync --quiet
               getuto
               /xylarblox/build/gentoo/compile-everything.sh

@@ -9,7 +9,7 @@ pub fn show_about(parent: &impl IsA<gtk::Widget>) {
         .developer_name("XylarBlox")
         .version(VERSION)
         .license_type(gtk::License::Gpl30Only)
-        .comments("A bootstrapper for the macOS Roblox Player and Studio, running on Linux through Rosemary.")
+        .comments("Roblox Player and Studio for Linux, powered by the macOS client and Rosemary.")
         .build();
     dialog.present(Some(parent));
 }

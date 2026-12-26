@@ -33,8 +33,9 @@ pub fn follow(state: &AppState, log: File, writer_finished: Arc<AtomicBool>) {
                 output.push_str(&more_output);
             }
             state.append_log(&output);
-            let has_started = output.contains(started_marker(state.running_client()));
-            if !state.roblox_graphics_started() && has_started {
+            if !state.roblox_graphics_started()
+                && output.contains(started_marker(state.running_client()))
+            {
                 state.set_roblox_graphics_started(true);
             }
         }

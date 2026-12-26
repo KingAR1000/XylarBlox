@@ -4,7 +4,7 @@ use adw::prelude::*;
 use gtk::{gio, glib};
 use std::path::PathBuf;
 
-const NOTHING_CHOSEN: &str = "Nothing chosen";
+const NOTHING_CHOSEN: &str = "None selected";
 
 #[derive(Clone, Copy)]
 pub enum Pick {
@@ -53,8 +53,8 @@ pub fn file_row(
 
 fn pick_button(state: &AppState, property: &'static str, pick: Pick) -> gtk::Button {
     let (icon_name, tooltip) = match pick {
-        Pick::File(_) => ("document-open-symbolic", "Choose a file"),
-        Pick::Folder => ("folder-open-symbolic", "Choose a folder"),
+        Pick::File(_) => ("document-open-symbolic", "Pick a file"),
+        Pick::Folder => ("folder-open-symbolic", "Pick a folder"),
     };
     let button = gtk::Button::builder()
         .icon_name(icon_name)

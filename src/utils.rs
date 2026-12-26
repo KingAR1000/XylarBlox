@@ -5,13 +5,30 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
 pub fn scrollable(child: &impl IsA<gtk::Widget>) -> gtk::ScrolledWindow {
-    let clamp = adw::Clamp::builder().maximum_size(600).child(child).build();
+    scrolling(&adw::Clamp::builder().maximum_size(600).child(child).build())
+}
 
+fn scrolling(clamp: &adw::Clamp) -> gtk::ScrolledWindow {
     gtk::ScrolledWindow::builder()
         .hscrollbar_policy(gtk::PolicyType::Never)
-        .child(&clamp)
+        .child(clamp)
         .vexpand(true)
         .build()
+}
+
+#[cfg(target_os = "linux")]
+pub fn scrollable_filled_once_shown<W: IsA<gtk::Widget>>(
+    content: impl FnOnce() -> W + 'static,
+) -> gtk::ScrolledWindow {
+    let clamp = adw::Clamp::builder().maximum_size(600).build();
+    let page = scrolling(&clamp);
+    let content = std::cell::Cell::new(Some(content));
+    page.connect_map(move |_| {
+        if let Some(content) = content.take() {
+            clamp.set_child(Some(&content()));
+        }
+    });
+    page
 }
 
 pub const APP_ICON_PNG: &[u8] =

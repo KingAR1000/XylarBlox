@@ -19,14 +19,38 @@ fn background(x: f64, y: f64) -> [u8; 4] {
     ]
 }
 
-pub fn sample_tahoe(x: f64, y: f64, width: f64, height: f64, grid: bool) -> [u8; 4] {
-    let u = (x / width).clamp(0.0, 1.0);
-    let v = (y / height).clamp(0.0, 1.0);
-    let t = (u * 0.55 + v * 0.45).clamp(0.0, 1.0);
-    let light = 12.0 * (-8.0 * (u * u + v * v)).exp();
+#[derive(Clone, Copy)]
+pub struct TahoeAxis {
+    fraction: f64,
+    glow: f64,
+    on_grid_line: bool,
+}
+
+impl TahoeAxis {
+    pub fn horizontal(x: f64, width: f64) -> Self {
+        Self::at(x, width, 22.0)
+    }
+
+    pub fn vertical(y: f64, height: f64) -> Self {
+        Self::at(y, height, 16.0)
+    }
+
+    fn at(position: f64, length: f64, first_grid_line: f64) -> Self {
+        let fraction = (position / length).clamp(0.0, 1.0);
+        Self {
+            fraction,
+            glow: (-8.0 * fraction * fraction).exp(),
+            on_grid_line: (position - first_grid_line).rem_euclid(74.0) < 1.0,
+        }
+    }
+}
+
+pub fn tahoe_color(across: TahoeAxis, down: TahoeAxis, grid: bool) -> [u8; 4] {
+    let t = (across.fraction * 0.55 + down.fraction * 0.45).clamp(0.0, 1.0);
+    let light = 12.0 * across.glow * down.glow;
     let gray = 236.0 - 82.0 * t + light;
     let mut color = [gray, gray + 2.0, gray + 6.0];
-    if grid && ((x - 22.0).rem_euclid(74.0) < 1.0 || (y - 16.0).rem_euclid(74.0) < 1.0) {
+    if grid && (across.on_grid_line || down.on_grid_line) {
         for (channel, dark) in color.iter_mut().zip([25.0, 27.0, 34.0]) {
             let opacity = f64::from(GRID_OPACITY);
             *channel = *channel * (1.0 - opacity) + dark * opacity;
@@ -44,7 +68,11 @@ fn material(theme: Theme) -> gdk::MemoryTexture {
             let edge_x = (u * 2.0 - 1.0).powi(9);
             let edge_y = (v * 2.0 - 1.0).powi(9);
             let pixel = if theme == Theme::MacTahoe {
-                sample_tahoe(u, v, 1.0, 1.0, false)
+                tahoe_color(
+                    TahoeAxis::horizontal(u, 1.0),
+                    TahoeAxis::vertical(v, 1.0),
+                    false,
+                )
             } else {
                 background(u - edge_x * 0.06, v - edge_y * 0.06)
             };
@@ -84,8 +112,8 @@ mod imp {
                 return;
             }
             let bounds = graphene::Rect::new(0.0, 0.0, width, height);
-            snapshot.append_color(&gdk::RGBA::new(0.02, 0.02, 0.025, 1.0), &bounds);
             if self.theme.get() == Theme::Monochrome {
+                snapshot.append_color(&gdk::RGBA::new(0.02, 0.02, 0.025, 1.0), &bounds);
                 return;
             }
             if self.texture.borrow().is_none() {

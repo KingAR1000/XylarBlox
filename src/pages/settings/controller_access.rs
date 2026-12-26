@@ -8,8 +8,8 @@ pub fn controller_access_row() -> Option<adw::SwitchRow> {
     }
 
     let row = adw::SwitchRow::builder()
-        .title("Enable controller support")
-        .subtitle("XylarBlox runs as a Flatpak, so it needs your permission to see controllers.")
+        .title("Controllers")
+        .subtitle("Flatpak hides controllers until you grant access.")
         .active(backend::controller_access_is_granted())
         .build();
 
@@ -25,13 +25,13 @@ pub fn controller_access_row() -> Option<adw::SwitchRow> {
 fn show_controller_access_dialog(row: &adw::SwitchRow, allow_controllers: bool, command: &str) {
     let (heading, body) = if allow_controllers {
         (
-            "Let XylarBlox see controllers",
-            "Run this in a terminal to let XylarBlox and Roblox use your controllers, then restart XylarBlox:",
+            "Grant access to controllers",
+            "Paste this into a terminal, then reopen XylarBlox to play with a controller:",
         )
     } else {
         (
-            "Stop XylarBlox from seeing controllers",
-            "Run this in a terminal to take away XylarBlox's access to your devices, then restart XylarBlox:",
+            "Revoke access to controllers",
+            "Paste this into a terminal to hide your devices again, then reopen XylarBlox:",
         )
     };
 

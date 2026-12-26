@@ -1,5 +1,5 @@
 use super::background::run_quietly;
-use super::game_activity::{self, GameEvent};
+use super::game_activity::GameEvent;
 use super::req_agent::api_agent;
 use super::server_history;
 use crate::state::AppState;
@@ -18,23 +18,21 @@ thread_local! {
     static CURRENT_JOB_ID: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
-pub fn initialize(state: &AppState) {
-    state.connect_log_appended(|state, output| {
-        for event in game_activity::events_in(output) {
-            match event {
-                GameEvent::Joining { job_id, .. } => {
-                    CURRENT_JOB_ID.replace(Some(job_id));
-                }
-                GameEvent::Connected { server_ip } if state.notify_server_location() => {
-                    look_up(state, &server_ip);
-                }
-                GameEvent::Connected { .. }
-                | GameEvent::JoinReported { .. }
-                | GameEvent::Left
-                | GameEvent::PresenceUpdated(_) => {}
+pub fn follow_game(state: &AppState, events: &[GameEvent]) {
+    for event in events {
+        match event {
+            GameEvent::Joining { job_id, .. } => {
+                CURRENT_JOB_ID.replace(Some(job_id.clone()));
             }
+            GameEvent::Connected { server_ip } if state.notify_server_location() => {
+                look_up(state, server_ip);
+            }
+            GameEvent::Connected { .. }
+            | GameEvent::JoinReported { .. }
+            | GameEvent::Left
+            | GameEvent::PresenceUpdated(_) => {}
         }
-    });
+    }
 }
 
 fn look_up(state: &AppState, server_ip: &str) {
@@ -63,9 +61,9 @@ fn fetch_location(address: Ipv4Addr) -> anyhow::Result<String> {
         .get(format!("{GEOLOCATION_URL}/{address}/json"))
         .call()
         .and_then(|mut response| response.body_mut().read_json())
-        .context("The location lookup failed")?;
+        .context("Looking up the location failed")?;
 
-    location_in(&response).with_context(|| format!("ipinfo.io doesn't know where {address} is"))
+    location_in(&response).with_context(|| format!("ipinfo.io has no location for {address}"))
 }
 
 /// "City, Region, Country" from an ipinfo.io answer, with whichever of the
@@ -85,8 +83,8 @@ fn notify(location: &str) {
     let Some(application) = gio::Application::default() else {
         return;
     };
-    let notification = gio::Notification::new("Server joined");
-    notification.set_body(Some(&format!("Your server is located in {location}")));
+    let notification = gio::Notification::new("You're in");
+    notification.set_body(Some(&format!("This server runs in {location}")));
     notification.set_icon(&gio::ThemedIcon::new(crate::APP_ID));
     application.send_notification(Some(NOTIFICATION_ID), &notification);
 }

@@ -94,7 +94,7 @@ impl ksni::Tray for XylarBloxTray {
         vec![
             play_action.into(),
             MenuItem::Separator,
-            Self::menu_item("Open XylarBlox", TrayRequest::OpenHome),
+            Self::menu_item("Show the launcher", TrayRequest::OpenHome),
             Self::menu_item("Settings", TrayRequest::OpenSettings),
             MenuItem::Separator,
             Self::menu_item("Quit", TrayRequest::Quit),

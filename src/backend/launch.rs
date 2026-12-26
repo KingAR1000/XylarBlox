@@ -160,7 +160,7 @@ fn run(
 
     let mut child = command
         .spawn()
-        .with_context(|| format!("Couldn't start {}", command.get_program().display()))?;
+        .with_context(|| format!("{} failed to start", command.get_program().display()))?;
     RUNNING_ROBLOX.replace(Some(RunningRoblox {
         process_group: child.id() as i32,
         rosemary: runner.executable.clone(),
@@ -233,8 +233,7 @@ fn report_mods_set_aside(state: &AppState, crashed: bool) {
     let set_aside = mods::finish_session(crashed);
     if !set_aside.is_empty() {
         state.report_error(&format!(
-            "Roblox crashed soon after starting with new mods, so XylarBlox set them aside: {}. \
-             You can turn them back on in Settings.",
+            "Roblox crashed right after you added mods, so these are switched off for now: {}. Settings lets you switch them back on.",
             set_aside.join(", ")
         ));
     }
@@ -251,7 +250,7 @@ pub fn hand_to_running_roblox(client: Client, link: &str) -> anyhow::Result<()> 
         );
         let mut handover = handover
             .spawn()
-            .context("Couldn't pass the sign-in to Roblox")?;
+            .context("Roblox didn't receive the sign-in")?;
         std::thread::spawn(move || handover.wait());
         Ok(())
     })
@@ -328,7 +327,7 @@ pub fn launch_wrapper_problem(wrapper: &str) -> Option<String> {
             } else {
                 find_in_path(program).is_some()
             };
-            (!found).then(|| format!("{program} isn't installed, or isn't in PATH."))
+            (!found).then(|| format!("No program called {program} was found in PATH."))
         }
     }
 }
@@ -376,7 +375,7 @@ fn wrapped_command(wrapper: &str, rosemary: &Path) -> anyhow::Result<Command> {
 }
 
 fn launch_wrapper_words(wrapper: &str) -> anyhow::Result<Vec<String>> {
-    shlex::split(wrapper).context("The launch wrapper has a quote that's never closed.")
+    shlex::split(wrapper).context("A quote in the launch wrapper is missing its closing pair.")
 }
 
 fn end_when_xylarblox_ends(command: &mut Command) {

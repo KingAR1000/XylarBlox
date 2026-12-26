@@ -20,21 +20,19 @@ impl Handler {
 
     pub fn title(self) -> &'static str {
         match self {
-            Self::RobloxLinks => "Open Roblox links with XylarBlox",
-            Self::StudioLinks => "Open Roblox Studio links with XylarBlox",
-            Self::StudioPlaces => "Open place files with XylarBlox",
+            Self::RobloxLinks => "Handle Roblox links",
+            Self::StudioLinks => "Handle Roblox Studio links",
+            Self::StudioPlaces => "Handle place files",
         }
     }
 
     pub fn description(self) -> &'static str {
         match self {
-            Self::RobloxLinks => {
-                "roblox:// and roblox-player: links, like Play buttons on the website"
-            }
+            Self::RobloxLinks => "The Play button on roblox.com (roblox:// and roblox-player:)",
             Self::StudioLinks => {
-                "roblox-studio: and roblox-studio-auth: links, like Edit in Studio and signing in"
+                "Edit in Studio and Studio sign-in (roblox-studio: and roblox-studio-auth:)"
             }
-            Self::StudioPlaces => ".rbxl and .rbxlx files open in Roblox Studio",
+            Self::StudioPlaces => "Double-clicking an .rbxl or .rbxlx file starts Roblox Studio",
         }
     }
 
@@ -43,7 +41,7 @@ impl Handler {
             Self::RobloxLinks => DesktopEntry {
                 file_name: "org.xylarblox.XylarBlox.RobloxLinks.desktop",
                 name: "Roblox",
-                description: "Opens Roblox links with XylarBlox",
+                description: "Sends Roblox links to XylarBlox",
                 command_line_option: Some("--roblox"),
                 opens: Opens::Link,
                 mime_types: &["x-scheme-handler/roblox", "x-scheme-handler/roblox-player"],
@@ -52,7 +50,7 @@ impl Handler {
             Self::StudioLinks => DesktopEntry {
                 file_name: "org.xylarblox.XylarBlox.StudioLinks.desktop",
                 name: "Roblox Studio",
-                description: "Opens Roblox Studio links with XylarBlox",
+                description: "Sends Roblox Studio links to XylarBlox",
                 command_line_option: Some("--studio"),
                 opens: Opens::Link,
                 mime_types: &[
@@ -64,7 +62,7 @@ impl Handler {
             Self::StudioPlaces => DesktopEntry {
                 file_name: "org.xylarblox.XylarBlox.StudioPlaces.desktop",
                 name: "Roblox Studio",
-                description: "Opens Roblox places in Roblox Studio with XylarBlox",
+                description: "Sends Roblox place files to Roblox Studio through XylarBlox",
                 command_line_option: Some("--studio"),
                 opens: Opens::File,
                 mime_types: &["application/x-roblox-rbxl", "application/x-roblox-rbxlx"],

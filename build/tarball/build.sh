@@ -16,6 +16,7 @@ install -Dm644 ../../data/org.xylarblox.XylarBlox.desktop \
 mkdir -p "$root/share/icons"
 cp -r ../../data/icons/hicolor "$root/share/icons/"
 install -Dm644 ../../LICENSE "$root/LICENSE"
+install -Dm644 ../../LICENSE-QUADRA "$root/LICENSE-QUADRA"
 
 tar --sort=name --owner=0 --group=0 --numeric-owner \
     -C "$staging" -czf "$name.tar.gz" "$name"

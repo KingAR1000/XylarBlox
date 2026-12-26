@@ -39,7 +39,7 @@ fn download(
     let mut response = download_agent()
         .get(url)
         .call()
-        .with_context(|| format!("Couldn't download {url}"))?;
+        .with_context(|| format!("Downloading {url} failed"))?;
     let total_size = response
         .headers()
         .get("content-length")
@@ -56,7 +56,7 @@ fn download(
     loop {
         let read_size = body
             .read(&mut chunk)
-            .with_context(|| format!("The download of {url} was interrupted"))?;
+            .with_context(|| format!("{url} stopped downloading partway"))?;
         if read_size == 0 {
             break;
         }

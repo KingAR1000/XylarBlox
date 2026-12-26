@@ -5,7 +5,7 @@ use adw::prelude::*;
 use gtk::glib;
 
 const BYTES_PER_MEGABYTE: u64 = 1_000_000;
-const CACHE_SUBTITLE: &str = "Deletes the downloaded interface updates and assets. Your sign-in is kept, and the next launch downloads them again";
+const CACHE_SUBTITLE: &str = "Frees space by dropping downloaded assets. You stay signed in, and Roblox fetches what it needs again";
 
 pub fn support_group(state: &AppState) -> adw::PreferencesGroup {
     let collect_button = gtk::Button::builder()
@@ -25,7 +25,7 @@ pub fn support_group(state: &AppState) -> adw::PreferencesGroup {
 
     let diagnostics_row = adw::ActionRow::builder()
         .title("Diagnostics")
-        .subtitle("Save your settings, hardware details and recent Roblox log for a bug report. Cookies and join tickets are removed")
+        .subtitle("One archive for bug reports, with settings, hardware and the latest log. Cookies and join tickets are left out")
         .build();
     diagnostics_row.add_suffix(&collect_button);
 
@@ -34,7 +34,7 @@ pub fn support_group(state: &AppState) -> adw::PreferencesGroup {
         .valign(gtk::Align::Center)
         .build();
     let cache_row = adw::ActionRow::builder()
-        .title("Roblox cache")
+        .title("Cached files")
         .subtitle(CACHE_SUBTITLE)
         .build();
     cache_row.add_suffix(&cache_button);
@@ -44,7 +44,7 @@ pub fn support_group(state: &AppState) -> adw::PreferencesGroup {
         #[weak]
         cache_row,
         move |_| backend::clear_roblox_cache(&state, move |freed| {
-            cache_row.set_subtitle(&format!("Cleared {} MB", freed / BYTES_PER_MEGABYTE));
+            cache_row.set_subtitle(&format!("{} MB freed", freed / BYTES_PER_MEGABYTE));
         })
     ));
     state

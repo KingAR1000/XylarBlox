@@ -12,22 +12,22 @@ pub fn add_options(app: &adw::Application) {
     add_flag(
         app,
         ROBLOX_OPTION,
-        "Start Roblox without opening XylarBlox, following a roblox:// link if given",
+        "Go straight into Roblox, optionally through a roblox:// link",
     );
     add_flag(
         app,
         STUDIO_OPTION,
-        "Start Roblox Studio without opening XylarBlox, following a link or opening a place file if given",
+        "Go straight into Roblox Studio, optionally with a link or a place file",
     );
     add_flag(
         app,
         HARDWARE_REPORT_OPTION,
-        "Print the hardware and driver details useful for bug reports, then exit",
+        "Show hardware and driver details for a bug report and quit",
     );
     add_flag(
         app,
         COLLECT_DIAGNOSTICS_OPTION,
-        "Save a diagnostics archive (in the given folder, or Documents), then exit",
+        "Write a diagnostics archive to the given folder (Documents by default) and quit",
     );
     app.add_main_option(
         glib::OPTION_REMAINING,

@@ -40,8 +40,8 @@ impl LiveLog {
 
         let empty_page = adw::StatusPage::builder()
             .icon_name("utilities-terminal-symbolic")
-            .title("No Logs Yet")
-            .description("Roblox's output shows up here while it runs.")
+            .title("Nothing Here Yet")
+            .description("Start Roblox and its output appears here.")
             .build();
 
         let pages = gtk::Stack::new();

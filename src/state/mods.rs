@@ -19,7 +19,7 @@ impl Choice for DeathSound {
         match self {
             Self::Stock => "Default",
             Self::ClassicOof => "Classic OOF",
-            Self::Custom => "Custom file",
+            Self::Custom => "My own file",
         }
     }
 }
@@ -52,9 +52,9 @@ impl Choice for CursorStyle {
             Self::Stock => "Default",
             Self::Classic2006 => "2006",
             Self::Classic2013 => "2013",
-            Self::PurpleCross => "Purple cross",
+            Self::PurpleCross => "Purple crosshair",
             Self::Dot => "Dot",
-            Self::Custom => "Custom file or folder",
+            Self::Custom => "My own file or folder",
         }
     }
 }

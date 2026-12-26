@@ -5,8 +5,8 @@ use adw::prelude::*;
 use gtk::{gio, glib};
 
 pub fn folder_group(state: &AppState) -> adw::PreferencesGroup {
-    let enabled_row = switch_row(state, "custom-mods", "Use the modifications folder");
-    enabled_row.set_subtitle("Overlays its files onto the Roblox client when it starts");
+    let enabled_row = switch_row(state, "custom-mods", "Load my files");
+    enabled_row.set_subtitle("Replaces Roblox's files with yours at launch");
 
     let open_button = gtk::Button::builder()
         .label("Open")
@@ -19,13 +19,13 @@ pub fn folder_group(state: &AppState) -> adw::PreferencesGroup {
     ));
 
     let open_row = adw::ActionRow::builder()
-        .title("Modifications folder")
-        .subtitle("Drop your own textures, sounds and models here")
+        .title("Your files")
+        .subtitle("Textures, sounds and models go in here")
         .build();
     open_row.add_suffix(&open_button);
 
     let group = adw::PreferencesGroup::builder()
-        .title("User modifications")
+        .title("Your own mods")
         .build();
     group.add(&enabled_row);
     group.add(&open_row);
@@ -41,8 +41,6 @@ fn open_folder(state: &AppState) {
                 |_| {},
             );
         }
-        Err(error) => {
-            state.report_error(&format!("Couldn't open the modifications folder: {error}"))
-        }
+        Err(error) => state.report_error(&format!("The modifications folder didn't open: {error}")),
     }
 }

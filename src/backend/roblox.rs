@@ -3,6 +3,7 @@ use super::download::{
     download_file, remove_directory_if_present, replace_directory, stop_others_from_writing,
 };
 use super::req_agent::api_agent;
+use super::unpack::unpack_zip;
 use super::{fast_flags, paths};
 use crate::state::Client;
 use anyhow::{Context, anyhow, ensure};
@@ -85,7 +86,7 @@ fn latest_release_within(
     request
         .call()
         .and_then(|mut response| response.body_mut().read_json())
-        .with_context(|| format!("Couldn't check for the latest {} version", client.name()))
+        .with_context(|| format!("Looking up the newest {} release failed", client.name()))
 }
 
 pub fn install(client: Client, release: &RobloxRelease, progress: &Progress) -> anyhow::Result<()> {
@@ -95,28 +96,26 @@ pub fn install(client: Client, release: &RobloxRelease, progress: &Progress) -> 
     let archive = paths::downloads_directory().join(&archive_name);
     let is_update = installed_release(client).is_some();
     if is_update {
-        progress.step(format!("Downloading the {name} {} update", release.version));
+        progress.step(format!("Fetching the {name} {} update", release.version));
     } else {
-        progress.step(format!("Downloading {name} {}", release.version));
+        progress.step(format!("Fetching {name} {}", release.version));
     }
     download_file(&download_url(&archive_name), &archive, progress)?;
 
     if is_update {
-        progress.step(format!("Updating {name} to {}", release.version));
+        progress.step(format!("Moving {name} up to {}", release.version));
     } else {
-        progress.step(format!("Installing {name} {}", release.version));
+        progress.step(format!("Setting up {name} {}", release.version));
     }
     let unpacking = files.directory.join(".unpacking");
     remove_directory_if_present(&unpacking)?;
-    zip::ZipArchive::new(File::open(&archive)?)
-        .and_then(|mut zip| zip.extract(&unpacking))
-        .with_context(|| format!("Couldn't unpack the {name} download"))?;
+    unpack_zip(&archive, &unpacking).with_context(|| format!("Extracting {name} failed"))?;
     stop_others_from_writing(&unpacking)?;
 
     let unpacked_app = unpacking.join(files.app_name);
     ensure!(
         unpacked_app.join(files.executable_inside_app).is_file(),
-        "The {name} download has no {}.",
+        "{} is missing from the {name} download.",
         files.app_name
     );
     replace_directory(&unpacked_app, &app_path(client))?;
@@ -158,7 +157,7 @@ pub fn install_or_update(
     let UpdateCheck::Running(running_check) = update_check else {
         return Ok(());
     };
-    progress.step(format!("Checking for {} updates", client.name()));
+    progress.step(format!("Looking for a newer {}", client.name()));
     let latest = running_check
         .join()
         .unwrap_or_else(|_| Err(anyhow!("The update check stopped unexpectedly.")));

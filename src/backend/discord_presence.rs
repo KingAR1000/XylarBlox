@@ -1,7 +1,7 @@
 use super::background::run_quietly;
 use super::bloxstrap_rpc::{Overrides, PresenceUpdate};
 use super::discord_ipc::{DiscordClient, Image, Link, RichPresence};
-use super::game_activity::{self, GameEvent};
+use super::game_activity::GameEvent;
 use super::game_details::{self, GameDetails};
 use crate::state::AppState;
 use gtk::glib;
@@ -77,38 +77,43 @@ struct Presence {
 
 type SharedPresence = Rc<RefCell<Presence>>;
 
-pub fn initialize(state: &AppState) {
+pub fn follower(state: &AppState) -> impl Fn(&AppState, &[GameEvent]) + 'static {
     let presence = SharedPresence::default();
 
-    state.connect_log_appended(glib::clone!(
-        #[strong]
-        presence,
-        move |state, output| {
-            let mut changed = false;
-            for event in game_activity::events_in(output) {
-                match event {
-                    GameEvent::Joining { place_id, .. } => join_game(state, &presence, place_id),
-                    GameEvent::JoinReported { universe_id } => {
-                        learn_universe(state, &presence, universe_id);
-                    }
-                    GameEvent::Connected { .. } => continue,
-                    GameEvent::Left => leave_game(&presence),
-                    GameEvent::PresenceUpdated(update) => {
-                        update_presence(state, &presence, update);
-                    }
-                }
-                changed = true;
-            }
-            if changed {
+    state.connect_properties_notify(
+        &PROPERTIES_THAT_DECIDE_PRESENCE,
+        glib::clone!(
+            #[strong]
+            presence,
+            move |state| {
+                follow_roblox(state, &presence);
                 show(state, &presence);
             }
-        }
-    ));
+        ),
+    );
 
-    state.connect_properties_notify(&PROPERTIES_THAT_DECIDE_PRESENCE, move |state| {
-        follow_roblox(state, &presence);
-        show(state, &presence);
-    });
+    move |state, events| follow_game(state, &presence, events)
+}
+
+fn follow_game(state: &AppState, presence: &SharedPresence, events: &[GameEvent]) {
+    let mut changed = false;
+    for event in events {
+        match event {
+            GameEvent::Joining { place_id, .. } => join_game(state, presence, *place_id),
+            GameEvent::JoinReported { universe_id } => {
+                learn_universe(state, presence, *universe_id);
+            }
+            GameEvent::Connected { .. } => continue,
+            GameEvent::Left => leave_game(presence),
+            GameEvent::PresenceUpdated(update) => {
+                update_presence(state, presence, update.clone());
+            }
+        }
+        changed = true;
+    }
+    if changed {
+        show(state, presence);
+    }
 }
 
 fn follow_roblox(state: &AppState, presence: &SharedPresence) {
@@ -410,13 +415,13 @@ fn fitted_image(image: Image) -> Image {
 
 fn game_presence(game: &CurrentGame) -> RichPresence {
     let game_page = Link {
-        label: "See game page".to_owned(),
+        label: "View this game".to_owned(),
         url: format!("https://www.roblox.com/games/{}", game.place_id),
     };
 
     let Some(details) = &game.details else {
         return RichPresence {
-            details: "Playing a game".to_owned(),
+            details: "In a game".to_owned(),
             state: None,
             started_at: Some(game.joined_at),
             ended_at: None,

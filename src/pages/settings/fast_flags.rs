@@ -48,14 +48,14 @@ impl ToggleSetting {
 pub fn fast_flags_section(state: &AppState) -> gtk::Box {
     let allowlist_link = gtk::LinkButton::builder()
         .uri(ALLOWLIST_SOURCE)
-        .label("View the allowlist")
+        .label("See the allowlist")
         .valign(gtk::Align::Center)
         .build();
 
     let about_group = adw::PreferencesGroup::builder()
         .title("FastFlags")
         .description(
-            "Roblox only applies flags on its allowlist. XylarBlox writes the flags you set to ClientAppSettings.json each time Roblox starts.",
+            "Tweaks written to ClientAppSettings.json at every launch. Roblox accepts only the flags on its allowlist.",
         )
         .header_suffix(&allowlist_link)
         .build();
@@ -199,9 +199,7 @@ fn show_number_is_valid(entry: &gtk::Entry, is_valid: bool) {
         entry.set_tooltip_text(None);
     } else {
         entry.add_css_class(INVALID_NUMBER_STYLE);
-        entry.set_tooltip_text(Some(
-            "Enter a whole number, or leave it empty for the default",
-        ));
+        entry.set_tooltip_text(Some("Use a whole number. Blank means default"));
     }
 }
 

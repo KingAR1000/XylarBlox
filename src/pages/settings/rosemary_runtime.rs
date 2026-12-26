@@ -145,20 +145,20 @@ fn show_prefix_status(
 
     let (subtitle, icon_name, is_healthy) = match action {
         PrefixAction::InstallDarwinBase => (
-            "Darwin base not installed".to_owned(),
+            "No Darwin base yet".to_owned(),
             "dialog-warning-symbolic",
             false,
         ),
         PrefixAction::UpdateDarwinBase => (
             format!(
-                "Darwin base {} is available, it installs when you play",
+                "Darwin base {} is out and arrives at the next launch",
                 state.newer_darwin_base()
             ),
             "software-update-available-symbolic",
             true,
         ),
         PrefixAction::RepairPrefix => (
-            "Darwin base installed".to_owned(),
+            "Darwin base ready".to_owned(),
             "object-select-symbolic",
             true,
         ),
@@ -187,8 +187,8 @@ fn rosemary_install_row(state: &AppState) -> adw::ActionRow {
     ));
 
     let row = adw::ActionRow::builder()
-        .title("Rosemary isn't installed")
-        .subtitle("Install the latest XylarBlox's Rosemary to run Roblox.")
+        .title("Rosemary is missing")
+        .subtitle("Roblox needs it to run on Linux.")
         .build();
     row.add_suffix(&install_button);
 
@@ -218,9 +218,7 @@ fn rosemary_update_row(state: &AppState) -> adw::ActionRow {
         move |_| backend::update_xylarblox_rosemary(&state)
     ));
 
-    let row = adw::ActionRow::builder()
-        .title("A newer Rosemary is available")
-        .build();
+    let row = adw::ActionRow::builder().title("Rosemary update").build();
     row.add_suffix(&update_button);
 
     state.follow_properties(
@@ -243,7 +241,7 @@ fn show_rosemary_update_row(row: &adw::ActionRow, update_button: &gtk::Button, s
         state.runner() == XYLARBLOX_RUNNER && state.rosemary_installed();
     row.set_visible(xylarblox_rosemary_is_in_use && !newer_version.is_empty());
     row.set_subtitle(&format!(
-        "Rosemary {newer_version} installs when you play, or update now."
+        "{newer_version} arrives at the next launch, or right now if you like."
     ));
     update_button.set_sensitive(!state.busy() && !state.running());
 }
@@ -255,8 +253,8 @@ fn show_rosemary_install_row(row: &adw::ActionRow, install_button: &gtk::Button,
 
 fn choose_custom_runner(state: &AppState, row: &adw::ComboRow) {
     let dialog = gtk::FileDialog::builder()
-        .title("Choose a Rosemary runner")
-        .accept_label("Use as runner")
+        .title("Pick a Rosemary runner")
+        .accept_label("Use this one")
         .modal(true)
         .build();
     let window = row.root().and_downcast::<gtk::Window>();
@@ -282,8 +280,8 @@ fn xylarblox_rosemary_is_selected_but_missing(state: &AppState) -> bool {
 
 fn runner_description(state: &AppState) -> String {
     if xylarblox_rosemary_is_selected_but_missing(state) {
-        "The latest XylarBlox's Rosemary will be installed when you play.".to_owned()
+        "The newest build is fetched at your next launch.".to_owned()
     } else {
-        "The Rosemary build that runs Roblox.".to_owned()
+        "Which Rosemary build starts Roblox.".to_owned()
     }
 }

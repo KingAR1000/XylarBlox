@@ -38,7 +38,7 @@ pub fn newest_after(current: &str) -> anyhow::Result<Option<AppImageUpdate>> {
         .get(RELEASES_URL)
         .call()
         .and_then(|mut response| response.body_mut().read_json())
-        .context("Couldn't check GitHub for new XylarBlox releases")?;
+        .context("GitHub didn't answer about new XylarBlox releases")?;
     Ok(newest_in(releases, current))
 }
 
@@ -47,7 +47,7 @@ pub fn download_checksums(url: &str) -> anyhow::Result<String> {
         .get(url)
         .call()
         .and_then(|mut response| response.body_mut().read_to_string())
-        .context("Couldn't download the release's checksums")
+        .context("Fetching the release's checksums failed")
 }
 
 fn newest_in(releases: Vec<GithubRelease>, current: &str) -> Option<AppImageUpdate> {

@@ -39,6 +39,7 @@ mod server_history;
 mod server_location;
 mod steamvr;
 mod telemetry;
+mod unpack;
 mod updater;
 mod vr;
 mod vr_access;
@@ -91,9 +92,15 @@ pub fn initialize(state: &AppState) {
     xylarblox_rosemary::look_for_update(state);
     fast_flag_allowlist::initialize();
     fast_flags::initialize(state);
-    discord_presence::initialize(state);
     server_history::initialize(state);
-    server_location::initialize(state);
+    game_activity::notify_of_events(
+        state,
+        [
+            Box::new(discord_presence::follower(state)),
+            Box::new(server_history::follow_game),
+            Box::new(server_location::follow_game),
+        ],
+    );
     gpus::refresh(state);
     refresh(state);
     refresh_desktop_entries();
@@ -196,12 +203,12 @@ pub fn install(state: &AppState, client: Client) {
             };
 
             if let Some(rosemary) = rosemary.filter(|_| xylarblox_prefix_needs_darwin_base) {
-                progress.step("Setting up the prefix");
+                progress.step("Preparing the prefix");
                 prefix::install_darwin_base(&rosemary, &paths::xylarblox_prefix_directory())?;
             }
 
             if client_is_missing {
-                progress.step(format!("Finding the latest {} version", client.name()));
+                progress.step(format!("Looking up the newest {} release", client.name()));
                 let latest = roblox::latest_release(client)?;
                 roblox::install(client, &latest, progress)?;
             }
@@ -238,15 +245,11 @@ fn update_xylarblox_rosemary_before_launch(runner: &Runner, progress: &Progress)
 }
 
 pub fn install_darwin_base(state: &AppState) {
-    run_prefix_task(
-        state,
-        "Installing the Darwin base",
-        prefix::install_darwin_base,
-    );
+    run_prefix_task(state, "Adding the Darwin base", prefix::install_darwin_base);
 }
 
 pub fn repair_prefix(state: &AppState) {
-    run_prefix_task(state, "Repairing the prefix", prefix::repair);
+    run_prefix_task(state, "Fixing the prefix", prefix::repair);
 }
 
 pub fn update_xylarblox_rosemary(state: &AppState) {
@@ -271,7 +274,7 @@ pub fn installed_xylarblox_rosemary_version() -> Option<String> {
 pub fn update_darwin_base(state: &AppState) {
     run_prefix_task(
         state,
-        "Updating the Darwin base",
+        "Refreshing the Darwin base",
         prefix::update_darwin_base,
     );
 }
@@ -389,7 +392,7 @@ pub fn collect_diagnostics_in_background(state: &AppState) {
     run_task(
         state,
         move |progress| {
-            progress.step("Collecting diagnostics");
+            progress.step("Gathering diagnostics");
             diagnostics::collect(&summary, &directory)
         },
         |_, archive| {
@@ -413,7 +416,7 @@ fn start_playing(state: &AppState, destination: Destination) {
         return;
     }
     let Some(runner) = selected_runner(state) else {
-        state.report_error("The selected runner can't be found. Choose another one in Settings.");
+        state.report_error("Your runner is missing. Pick a different one in Settings.");
         return;
     };
     let should_install_xylarblox_rosemary = runner.is_xylarblox() && !runner.is_installed();
@@ -435,7 +438,7 @@ fn start_playing(state: &AppState, destination: Destination) {
 
             update_darwin_base_before_launch(&rosemary, prefix_to_update.as_deref(), progress);
             roblox::install_or_update(Client::Player, installed.as_ref(), update_check, progress)?;
-            progress.step("Applying mods");
+            progress.step("Putting mods in place");
             mods::prepare(&mod_settings)?;
             let vr_session = vr_settings.map(|settings| vr::prepare(settings, &rosemary));
             Ok((destination.resolve(progress), vr_session, runner))
@@ -459,9 +462,7 @@ pub fn open_studio(state: &AppState, target: StudioTarget) {
         return;
     }
     let Some(runner) = studio_runner(state) else {
-        state.report_error(
-            "The runner chosen for Studio can't be found. Choose another one in Settings.",
-        );
+        state.report_error("The Studio runner is missing. Pick a different one in Settings.");
         return;
     };
     let should_install_xylarblox_rosemary = runner.is_xylarblox() && !runner.is_installed();
@@ -543,7 +544,7 @@ pub fn stop(state: &AppState) {
 pub fn use_custom_runner(state: &AppState, executable: &Path) {
     if !is_executable_file(executable) {
         state.report_error(&format!(
-            "{} isn't an executable file, so it can't be used as a runner.",
+            "{} can't act as a runner because it isn't executable.",
             executable.display()
         ));
         return;
@@ -624,7 +625,7 @@ fn run_prefix_task(
         return;
     }
     let Some(runner) = selected_runner(state).filter(Runner::is_installed) else {
-        state.report_error("The selected runner isn't installed. Install it first.");
+        state.report_error("That runner isn't on this computer yet. Install it first.");
         return;
     };
 

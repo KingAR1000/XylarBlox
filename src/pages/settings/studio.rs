@@ -13,11 +13,11 @@ pub fn studio_section(state: &AppState) -> gtk::Box {
         "Runner",
         None,
     );
-    runner_row.set_subtitle("The Rosemary that runs Roblox Studio.");
+    runner_row.set_subtitle("Which Rosemary build starts Studio.");
 
     let runner_group = adw::PreferencesGroup::builder()
         .title("Roblox Studio")
-        .description("These settings apply to Roblox Studio only. Everything else is shared.")
+        .description("Only for Studio. All other settings count for both.")
         .build();
     runner_group.add(&runner_row);
 

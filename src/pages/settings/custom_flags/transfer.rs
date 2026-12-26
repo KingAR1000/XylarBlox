@@ -17,8 +17,8 @@ pub fn show_import(
 ) {
     let (view, scroller) = text_box(true);
     let dialog = adw::AlertDialog::builder()
-        .heading("Import FastFlags")
-        .body("Paste JSON like {\"FlagName\": value}. The flags are added to your current ones.")
+        .heading("Load FastFlags")
+        .body("Paste a list such as {\"FlagName\": value}. It's merged with the flags you have.")
         .extra_child(&scroller)
         .build();
     dialog.add_response(CLOSE_RESPONSE, "Cancel");
@@ -43,7 +43,7 @@ pub fn show_import(
                         when_imported(&state);
                     }
                     Err(error) => {
-                        state.report_error(&format!("Couldn't import the flags: {error}"))
+                        state.report_error(&format!("Those flags couldn't be loaded: {error}"))
                     }
                 }
             }
@@ -59,12 +59,12 @@ pub fn show_export(parent: &impl IsA<gtk::Widget>, state: &AppState, flags_for: 
     view.buffer().set_text(&json);
 
     let dialog = adw::AlertDialog::builder()
-        .heading("Export FastFlags")
-        .body("Copy your flags or save them to a file.")
+        .heading("Share FastFlags")
+        .body("Copy the list, or keep it as a file.")
         .extra_child(&scroller)
         .build();
     dialog.add_response(CLOSE_RESPONSE, "Close");
-    dialog.add_response(SAVE_RESPONSE, "Save to file…");
+    dialog.add_response(SAVE_RESPONSE, "Save as…");
     dialog.add_response(COPY_RESPONSE, "Copy");
     dialog.set_response_appearance(COPY_RESPONSE, adw::ResponseAppearance::Suggested);
     dialog.set_close_response(CLOSE_RESPONSE);
@@ -108,7 +108,7 @@ fn save_to_file(state: &AppState, window: Option<&gtk::Window>, json: String) {
                     return;
                 };
                 if let Err(error) = std::fs::write(&path, json) {
-                    state.report_error(&format!("Couldn't save to {}: {error}", path.display()));
+                    state.report_error(&format!("Saving to {} failed: {error}", path.display()));
                 }
             }
         ),

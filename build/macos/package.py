@@ -113,6 +113,7 @@ def main():
         executable = macos / "xylarblox"
         shutil.copy(args.executable, executable)
         shutil.copy(project / "LICENSE", resources)
+        shutil.copy(project / "LICENSE-QUADRA", resources)
         bundle(executable, contents, args.cellar)
         bundle_runtime_data(contents, args.cellar)
         binaries = verify(executable, contents, architecture)

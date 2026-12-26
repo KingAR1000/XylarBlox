@@ -3,7 +3,8 @@ use crate::state::{FastFlagValue, FastFlags};
 #[cfg(target_os = "linux")]
 pub use rosemary::{Tuning, fastest_useful_refresh_rate, without_renderer_flags};
 
-pub const ULTRA_PERFORMANCE_FLAG_COUNT: usize = 13;
+pub const ULTRA_PERFORMANCE_FLAG_COUNT: usize = 11;
+const LOWEST_QUALITY_LEVEL_WITH_SHADOWS: i64 = 11;
 
 pub fn ultra_performance_flags() -> FastFlags {
     let mut flags = FastFlags::default();
@@ -30,7 +31,7 @@ pub fn ultra_performance_flags() -> FastFlags {
     flags = flags
         .with(
             "DFIntDebugFRMQualityLevelOverride",
-            Some(FastFlagValue::Number(1)),
+            Some(FastFlagValue::Number(LOWEST_QUALITY_LEVEL_WITH_SHADOWS)),
         )
         .with("FIntDebugForceMSAASamples", Some(FastFlagValue::Number(1)))
         .with("FIntFRMMaxGrassDistance", Some(FastFlagValue::Number(0)))
@@ -38,12 +39,7 @@ pub fn ultra_performance_flags() -> FastFlags {
         .with(
             "FIntGrassMovementReducedMotionFactor",
             Some(FastFlagValue::Number(0)),
-        )
-        .with(
-            "DFFlagDebugPauseVoxelizer",
-            Some(FastFlagValue::Toggle(true)),
-        )
-        .with("FFlagDebugSkyGray", Some(FastFlagValue::Toggle(true)));
+        );
 
     flags
 }
@@ -158,7 +154,7 @@ mod tests {
         assert_eq!(flags.0.len(), ULTRA_PERFORMANCE_FLAG_COUNT);
         assert_eq!(
             flags.get("DFIntDebugFRMQualityLevelOverride"),
-            Some(FastFlagValue::Number(1))
+            Some(FastFlagValue::Number(LOWEST_QUALITY_LEVEL_WITH_SHADOWS))
         );
         assert_eq!(
             flags.get("DFFlagTextureQualityOverrideEnabled"),
@@ -168,10 +164,13 @@ mod tests {
             flags.get("FIntDebugForceMSAASamples"),
             Some(FastFlagValue::Number(1))
         );
-        assert_eq!(
-            flags.get("DFFlagDebugPauseVoxelizer"),
-            Some(FastFlagValue::Toggle(true))
-        );
+    }
+
+    #[test]
+    fn preset_keeps_lights_shadows_and_the_sky() {
+        let flags = ultra_performance_flags();
+        assert!(flags.get("DFFlagDebugPauseVoxelizer").is_none());
+        assert!(flags.get("FFlagDebugSkyGray").is_none());
     }
 
     #[test]
@@ -206,8 +205,6 @@ mod tests {
             "FIntFRMMaxGrassDistance",
             "FIntFRMMinGrassDistance",
             "FIntGrassMovementReducedMotionFactor",
-            "DFFlagDebugPauseVoxelizer",
-            "FFlagDebugSkyGray",
         ];
         for name in ultra_performance_flags().0.keys() {
             assert!(

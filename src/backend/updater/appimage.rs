@@ -15,23 +15,22 @@ pub fn replace(
 ) -> anyhow::Result<()> {
     let directory = running_appimage
         .parent()
-        .context("The AppImage has no folder")?;
+        .context("The AppImage's folder couldn't be determined")?;
     ensure!(
         is_writable(directory),
-        "XylarBlox can't write to {}. Move the AppImage to a folder you own, or download the new \
-         one from the releases page.",
+        "{} is read-only for you. Put the AppImage somewhere you can write, or get the new one from the releases page.",
         directory.display()
     );
     let checksums_url = update
         .checksums_url
         .as_deref()
-        .context("This release has no checksums, so XylarBlox won't install it.")?;
+        .context("This release was published without checksums, so it was skipped.")?;
 
     let staged = staged_path(running_appimage);
-    progress.step(format!("Downloading XylarBlox {}", update.version));
+    progress.step(format!("Fetching XylarBlox {}", update.version));
     let installed = download_file(&update.url, &staged, progress)
         .and_then(|()| {
-            progress.step("Checking the download");
+            progress.step("Verifying the download");
             release::download_checksums(checksums_url)
         })
         .and_then(|checksums| {
@@ -51,15 +50,15 @@ pub fn verify_and_install(
     checksums: &str,
 ) -> anyhow::Result<()> {
     let expected = checksum_listed_for(checksums, file_name)
-        .with_context(|| format!("The release's checksums don't list {file_name}"))?;
+        .with_context(|| format!("{file_name} has no checksum in this release"))?;
     let actual = sha256_of_file(staged)?;
     if actual != expected {
-        bail!("The downloaded {file_name} doesn't match its checksum, so it wasn't installed.");
+        bail!("{file_name} failed its checksum and was thrown away.");
     }
 
     fs::set_permissions(staged, fs::Permissions::from_mode(EXECUTABLE_MODE))?;
     fs::rename(staged, running_appimage)
-        .with_context(|| format!("Couldn't replace {}", running_appimage.display()))
+        .with_context(|| format!("Replacing {} failed", running_appimage.display()))
 }
 
 fn staged_path(running_appimage: &Path) -> PathBuf {

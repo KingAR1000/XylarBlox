@@ -6,13 +6,13 @@ use adw::prelude::*;
 const AUDIO_EXTENSIONS: [&str; 3] = ["ogg", "mp3", "wav"];
 
 pub fn sounds_group(state: &AppState) -> adw::PreferencesGroup {
-    let death_sound_row = choice_row::<DeathSound>(state, "death-sound", "Death sound");
-    death_sound_row.set_subtitle("The sound played when your character resets or dies");
+    let death_sound_row = choice_row::<DeathSound>(state, "death-sound", "Oof sound");
+    death_sound_row.set_subtitle("What you hear when your character dies");
 
     let custom_death_sound_row = file_row(
         state,
         "custom-death-sound",
-        "Custom death sound",
+        "Your oof sound",
         &[Pick::File(&AUDIO_EXTENSIONS)],
     );
     show_when(
@@ -28,7 +28,7 @@ pub fn sounds_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&switch_row(
         state,
         "old-character-sounds",
-        "Classic movement sounds",
+        "Old-school footsteps",
     ));
     group
 }

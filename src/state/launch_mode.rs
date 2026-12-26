@@ -16,8 +16,8 @@ impl Choice for LaunchMode {
 
     fn label(self) -> &'static str {
         match self {
-            Self::OpenXylarBlox => "Open XylarBlox",
-            Self::LaunchRoblox => "Launch Roblox",
+            Self::OpenXylarBlox => "Show the launcher",
+            Self::LaunchRoblox => "Go straight into Roblox",
         }
     }
 }

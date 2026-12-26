@@ -66,7 +66,7 @@ impl FastFlags {
         let Value::Object(imported) =
             serde_json::from_str(json).map_err(|error| error.to_string())?
         else {
-            return Err("The text isn't a JSON object of flags.".to_owned());
+            return Err("That isn't a JSON object with flags.".to_owned());
         };
 
         let mut count = 0;

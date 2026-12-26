@@ -11,7 +11,7 @@ const CLOSE_RESPONSE: &str = "close";
 
 pub fn mangohud_row(state: &AppState) -> adw::SwitchRow {
     let row = switch_row(state, "mangohud", "MangoHud");
-    row.set_subtitle("Show an overlay with the frame rate, frame times and GPU usage");
+    row.set_subtitle("FPS, frame times and GPU load on top of the game");
 
     row.connect_active_notify(|row| {
         let flatpak_extension_is_missing =
@@ -26,14 +26,13 @@ pub fn mangohud_row(state: &AppState) -> adw::SwitchRow {
 
 fn show_flatpak_install_dialog(row: &adw::SwitchRow) {
     let dialog = adw::AlertDialog::builder()
-        .heading("Install MangoHud for Flatpak")
+        .heading("MangoHud needs a Flatpak extension")
         .body(format!(
-            "XylarBlox runs as a Flatpak, so it can't use the MangoHud installed on your system. \
-             Install the MangoHud Flatpak extension, then restart XylarBlox:\n\n{FLATPAK_INSTALL_COMMAND}"
+            "Your system's MangoHud isn't reachable from a Flatpak. Add the extension, then reopen XylarBlox:\n\n{FLATPAK_INSTALL_COMMAND}"
         ))
         .build();
     dialog.add_response(CLOSE_RESPONSE, "Close");
-    dialog.add_response(COPY_RESPONSE, "Copy command");
+    dialog.add_response(COPY_RESPONSE, "Copy");
     dialog.set_response_appearance(COPY_RESPONSE, adw::ResponseAppearance::Suggested);
     dialog.set_default_response(Some(COPY_RESPONSE));
     dialog.set_close_response(CLOSE_RESPONSE);

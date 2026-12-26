@@ -7,7 +7,7 @@ pub fn typography_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&file_row(
         state,
         "custom-font",
-        "Custom font",
+        "Game font",
         &[Pick::File(&["ttf", "otf"])],
     ));
     group

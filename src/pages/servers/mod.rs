@@ -24,13 +24,11 @@ pub fn servers_page(state: &AppState) -> gtk::Widget {
     #[cfg(target_os = "linux")]
     if backend::ROVALRA_IS_ENABLED {
         joining_group.set_description(Some(
-            "With a preferred region, games started from this page join a server there, \
-             picked from RoValra's server list (apis.rovalra.com). RoValra sees the game and \
-             the region, not your account.",
+            "Games you start here look for a server in your region through RoValra (apis.rovalra.com). It learns which game and region you want, never your account.",
         ));
     } else {
         region_row.set_sensitive(false);
-        region_row.set_subtitle("Unavailable for now");
+        region_row.set_subtitle("Not available at the moment");
     }
     #[cfg(target_os = "linux")]
     joining_group.add(&region_row);

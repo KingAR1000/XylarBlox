@@ -54,7 +54,7 @@ const PROPERTIES_THAT_DECIDE_CAN_PLAY: [&str; 4] = [
 pub use crate::theme::Theme;
 
 impl Choice for Theme {
-    const ALL: &'static [Self] = &[Self::Monochrome, Self::MacTahoe, Self::Noctalia];
+    const ALL: &'static [Self] = Self::ALL;
     fn label(self) -> &'static str {
         self.label()
     }
@@ -581,17 +581,17 @@ impl SettingsProblem {
     fn explanation(&self, kept_copy: Option<&Path>) -> String {
         let what_happened = match self {
             Self::Unparsable => {
-                "XylarBlox couldn't read your settings file, so every setting is back to its default."
+                "Your settings file was unreadable, so everything starts from the defaults."
                     .to_owned()
             }
             Self::InvalidValues(names) => format!(
-                "Some of your settings had values XylarBlox doesn't understand, so they're back to their defaults: {}.",
+                "These settings had unknown values and went back to their defaults: {}.",
                 names.join(", ")
             ),
         };
         match kept_copy {
             Some(copy) => format!(
-                "{what_happened} A copy of the old file is at {}.",
+                "{what_happened} The old file is kept at {}.",
                 copy.display()
             ),
             None => what_happened,
@@ -631,7 +631,7 @@ fn read_saved_settings() -> LoadedSettings {
                 settings: SavedSettings::default(),
                 file_existed: true,
                 problem: Some(format!(
-                    "XylarBlox couldn't open your settings file at {} ({error}), so it's using the default settings for now.",
+                    "{} couldn't be opened ({error}), so the defaults are in use for now.",
                     path.display()
                 )),
                 save_repaired_settings: false,

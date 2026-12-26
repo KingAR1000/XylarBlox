@@ -4,7 +4,7 @@ use gtk::glib;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-const NO_PREFERENCE_LABEL: &str = "No preference";
+const NO_PREFERENCE_LABEL: &str = "Any";
 
 struct RegionChoice {
     key: String,
@@ -20,7 +20,7 @@ struct ShownChoices {
 pub fn preferred_region_row(state: &AppState) -> adw::ComboRow {
     let options = gtk::StringList::new(&[]);
     let row = adw::ComboRow::builder()
-        .title("Preferred region")
+        .title("Server region")
         .model(&options)
         .build();
     let shown = ShownChoices::default();

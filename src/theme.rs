@@ -1,3 +1,4 @@
+use crate::components::scenery::Scenery;
 use gtk::glib;
 use serde::{Deserialize, Serialize};
 
@@ -11,14 +12,55 @@ pub enum Theme {
     MacTahoe,
     #[serde(rename = "noctalia")]
     Noctalia,
+    #[serde(rename = "topo_drift")]
+    TopoDrift,
+    #[serde(rename = "white_sakura")]
+    WhiteSakura,
+    #[serde(rename = "event_horizon")]
+    EventHorizon,
+    #[serde(rename = "paper_tide")]
+    PaperTide,
 }
 
 impl Theme {
+    pub const ALL: &'static [Self] = &[
+        Self::Monochrome,
+        Self::MacTahoe,
+        Self::Noctalia,
+        Self::TopoDrift,
+        Self::WhiteSakura,
+        Self::EventHorizon,
+        Self::PaperTide,
+    ];
+
     pub fn label(self) -> &'static str {
         match self {
             Self::Monochrome => "Monochrome",
             Self::MacTahoe => "Mac Tahoe",
             Self::Noctalia => "Noctalia",
+            Self::TopoDrift => "Topo Drift",
+            Self::WhiteSakura => "White Sakura",
+            Self::EventHorizon => "Event Horizon",
+            Self::PaperTide => "Paper Tide",
+        }
+    }
+
+    pub fn css_class(self) -> &'static str {
+        match self {
+            Self::Monochrome => "monochrome",
+            Self::MacTahoe => "mac-tahoe",
+            Self::Noctalia => "noctalia",
+            Self::TopoDrift | Self::WhiteSakura | Self::EventHorizon | Self::PaperTide => "scenery",
+        }
+    }
+
+    pub fn scenery(self) -> Option<Scenery> {
+        match self {
+            Self::Monochrome | Self::MacTahoe | Self::Noctalia => None,
+            Self::TopoDrift => Some(Scenery::TopoDrift),
+            Self::WhiteSakura => Some(Scenery::WhiteSakura),
+            Self::EventHorizon => Some(Scenery::EventHorizon),
+            Self::PaperTide => Some(Scenery::PaperTide),
         }
     }
 }
@@ -65,6 +107,9 @@ pub fn apply(provider: &ThemeProvider, theme: Theme) {
     if theme == Theme::Noctalia {
         css.push_str(include_str!("styles/noctalia.css"));
     }
+    if theme.scenery().is_some() {
+        css.push_str(include_str!("styles/scenery.css"));
+    }
     css.push_str(include_str!("styles/play_hover.css"));
     if gtk::Settings::default().is_some_and(|s| !s.is_gtk_enable_animations()) {
         css.push_str(
@@ -89,10 +134,10 @@ mod tests {
                 Theme::Monochrome
             );
         }
-        for theme in [Theme::Monochrome, Theme::MacTahoe, Theme::Noctalia] {
+        for theme in Theme::ALL {
             assert_eq!(
-                serde_json::from_str::<Theme>(&serde_json::to_string(&theme).unwrap()).unwrap(),
-                theme
+                serde_json::from_str::<Theme>(&serde_json::to_string(theme).unwrap()).unwrap(),
+                *theme
             );
         }
     }

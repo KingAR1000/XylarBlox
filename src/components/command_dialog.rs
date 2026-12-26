@@ -17,7 +17,7 @@ pub fn show_command_dialog(
         .extra_child(&code_block(command))
         .build();
     dialog.add_response(CLOSE_RESPONSE, "Close");
-    dialog.add_response(COPY_RESPONSE, "Copy command");
+    dialog.add_response(COPY_RESPONSE, "Copy");
     dialog.set_response_appearance(COPY_RESPONSE, adw::ResponseAppearance::Suggested);
     dialog.set_default_response(Some(COPY_RESPONSE));
     dialog.set_close_response(CLOSE_RESPONSE);

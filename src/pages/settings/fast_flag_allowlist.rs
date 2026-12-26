@@ -40,19 +40,19 @@ pub const ALLOWLIST: &[FlagCategory] = &[
         flags: &[
             number(
                 "DFIntCSGLevelOfDetailSwitchingDistance",
-                "Level of detail switching distance",
+                "Model detail distance",
             ),
             number(
                 "DFIntCSGLevelOfDetailSwitchingDistanceL12",
-                "Level 1 to 2 switching distance",
+                "Model detail distance, level 1 to 2",
             ),
             number(
                 "DFIntCSGLevelOfDetailSwitchingDistanceL23",
-                "Level 2 to 3 switching distance",
+                "Model detail distance, level 2 to 3",
             ),
             number(
                 "DFIntCSGLevelOfDetailSwitchingDistanceL34",
-                "Level 3 to 4 switching distance",
+                "Model detail distance, level 3 to 4",
             ),
         ],
     },
@@ -61,30 +61,27 @@ pub const ALLOWLIST: &[FlagCategory] = &[
         flags: &[
             toggle(
                 "FFlagHandleAltEnterFullscreenManually",
-                "Handle Alt+Enter fullscreen manually",
+                "Let Roblox handle Alt+Enter",
             ),
             toggle(
                 "DFFlagTextureQualityOverrideEnabled",
-                "Override texture quality",
+                "Use the texture quality below",
             ),
-            number("DFIntTextureQualityOverride", "Texture quality"),
-            number("FIntDebugForceMSAASamples", "Antialiasing samples"),
-            toggle("DFFlagDisableDPIScale", "Disable DPI scaling"),
-            toggle("FFlagDebugSkyGray", "Gray sky"),
-            toggle("DFFlagDebugPauseVoxelizer", "Pause the voxelizer"),
-            number(
-                "DFIntDebugFRMQualityLevelOverride",
-                "Graphics quality level",
-            ),
-            number("FIntFRMMaxGrassDistance", "Maximum grass distance"),
-            number("FIntFRMMinGrassDistance", "Minimum grass distance"),
+            number("DFIntTextureQualityOverride", "Texture level"),
+            number("FIntDebugForceMSAASamples", "MSAA samples"),
+            toggle("DFFlagDisableDPIScale", "Ignore DPI scaling"),
+            toggle("FFlagDebugSkyGray", "Plain gray sky"),
+            toggle("DFFlagDebugPauseVoxelizer", "Freeze voxel lighting"),
+            number("DFIntDebugFRMQualityLevelOverride", "Fixed graphics level"),
+            number("FIntFRMMaxGrassDistance", "Grass distance, maximum"),
+            number("FIntFRMMinGrassDistance", "Grass distance, minimum"),
         ],
     },
     FlagCategory {
         title: "User interface",
         flags: &[number(
             "FIntGrassMovementReducedMotionFactor",
-            "Grass movement with reduced motion",
+            "Grass sway with reduced motion",
         )],
     },
 ];

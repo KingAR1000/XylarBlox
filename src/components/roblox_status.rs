@@ -50,6 +50,6 @@ pub fn status_text(state: &AppState, client: Client) -> String {
             XYLARBLOX_VERSION
         )
     } else {
-        format!("{} isn't installed", client.name())
+        format!("{} isn't on this computer yet", client.name())
     }
 }

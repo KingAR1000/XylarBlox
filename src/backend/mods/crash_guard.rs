@@ -80,7 +80,7 @@ pub fn enable(mods_directory: &Path, unit: &str) -> io::Result<()> {
     if enabled.exists() {
         return Err(io::Error::new(
             io::ErrorKind::AlreadyExists,
-            format!("{unit} already exists in the modifications folder."),
+            format!("The modifications folder already has {unit}."),
         ));
     }
     fs::rename(disabled, enabled)

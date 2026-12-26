@@ -25,10 +25,10 @@ pub fn initialize(state: &AppState) {
     match INSTALL_KIND.with(Clone::clone) {
         InstallKind::AppImage(_) => check(state),
         InstallKind::Flatpak => {
-            state.set_update_status("Updates come from Flatpak, not from XylarBlox itself");
+            state.set_update_status("Flatpak keeps this copy up to date");
         }
         InstallKind::Other => {
-            state.set_update_status("Updates come from wherever you installed XylarBlox");
+            state.set_update_status("Your package manager keeps this copy up to date");
         }
     }
 }
@@ -48,7 +48,7 @@ pub fn check(state: &AppState) {
     if !can_update_itself() || CHECKING.replace(true) {
         return;
     }
-    state.set_update_status("Checking for updates…");
+    state.set_update_status("Looking for updates…");
 
     let state = state.clone();
     run_quietly(
@@ -56,18 +56,18 @@ pub fn check(state: &AppState) {
         move |newest| {
             match newest {
                 Ok(Some(update)) => {
-                    state.set_update_status(format!("Version {} is available", update.version));
+                    state.set_update_status(format!("{} is out", update.version));
                     state.set_available_update(update.version.clone());
                     AVAILABLE_UPDATE.replace(Some(update));
                 }
                 Ok(None) => {
-                    state.set_update_status("XylarBlox is up to date");
+                    state.set_update_status("You have the newest version");
                     state.set_available_update("");
                     AVAILABLE_UPDATE.replace(None);
                 }
                 Err(error) => {
                     eprintln!("{error:#}");
-                    state.set_update_status("Couldn't check for updates");
+                    state.set_update_status("The update check failed");
                 }
             }
             CHECKING.set(false);
@@ -77,7 +77,7 @@ pub fn check(state: &AppState) {
 
 pub fn install(state: &AppState) {
     if state.busy() || state.running() {
-        state.report_error("Close Roblox and wait for XylarBlox to finish before updating.");
+        state.report_error("Updating has to wait until Roblox is closed and XylarBlox is idle.");
         return;
     }
     let InstallKind::AppImage(running_appimage) = INSTALL_KIND.with(Clone::clone) else {
@@ -103,6 +103,6 @@ fn restart(state: &AppState, appimage: &Path) {
     }
     let error = command.exec();
     state.report_error(&format!(
-        "XylarBlox updated, but couldn't restart itself ({error}). Open it again to use the new version."
+        "The update is in place, but the restart failed ({error}). Reopen XylarBlox to switch to it."
     ));
 }

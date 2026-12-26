@@ -71,7 +71,7 @@ pub fn roblox_settings_section(state: &AppState) -> gtk::Box {
 }
 
 fn status_group(state: &AppState) -> adw::PreferencesGroup {
-    let group = group("Roblox settings");
+    let group = group("In-game settings");
     state.follow_properties(
         &PROPERTIES_THAT_DECIDE_STATUS,
         glib::clone!(
@@ -86,54 +86,53 @@ fn status_group(state: &AppState) -> adw::PreferencesGroup {
 fn status_description(state: &AppState) -> String {
     match state.roblox_settings() {
         RobloxSettings::NotCreated => {
-            "Roblox hasn't saved any settings in this prefix yet. Play once, then come back."
+            "Nothing to show until you've played once."
                 .to_owned()
         }
         RobloxSettings::Unreadable(reason) => {
             let reason = glib::markup_escape_text(&reason);
-            format!("XylarBlox couldn't read Roblox's settings file: {reason}")
+            format!("Roblox's settings file is unreadable: {reason}")
         }
         RobloxSettings::Found(_) if state.running() => {
-            "Close Roblox to change these. It overwrites its settings file while it runs."
+            "Locked while Roblox is open, because it would undo your changes."
                 .to_owned()
         }
-        RobloxSettings::Found(_) => "The settings Roblox keeps in its GlobalBasicSettings file. \
-             Change them while Roblox is closed. Some may have no effect."
+        RobloxSettings::Found(_) => "The same options as Roblox's own menu, read from GlobalBasicSettings. Not all of them work on every setup."
             .to_owned(),
     }
 }
 
 fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
-    let group = group("Graphics and display");
+    let group = group("Picture");
     let (frame_rate_row, custom_frame_rate_row) = frame_rate_rows(state);
     group.add(&frame_rate_row);
     group.add(&custom_frame_rate_row);
     group.add(&token_row(
         state,
         "SavedQualityLevel",
-        "Graphics quality",
-        "The level Roblox applies when it next starts",
+        "Graphics level",
+        "Used from the next launch",
         SAVED_QUALITY_LEVELS,
     ));
     group.add(&token_row(
         state,
         "GraphicsOptimizationMode",
-        "Manual quality preference",
-        "Has no effect while graphics quality is automatic",
+        "Manual level",
+        "Ignored when the graphics level is automatic",
         OPTIMIZATION_MODES,
     ));
     group.add(&number_row(
         state,
         RobloxSetting::integer("GraphicsQualityLevel"),
-        "Current quality level",
-        "A separate value from graphics quality, on its own scale",
+        "Level in use",
+        "Counted on a different scale from the graphics level",
         ENGINE_QUALITY,
     ));
     group.add(&toggle(state, "Fullscreen", "Fullscreen"));
     group.add(&toggle(
         state,
         "PerformanceStatsVisible",
-        "Show performance stats",
+        "Performance stats",
     ));
     group
 }
@@ -141,17 +140,9 @@ fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
 fn audio_group(state: &AppState) -> adw::PreferencesGroup {
     let group = group("Audio");
     for (name, title, range) in [
-        ("MasterVolume", "Volume (%)", FRACTION_VOLUME),
-        (
-            "VoiceChatVolume",
-            "Voice chat volume (%)",
-            VOICE_CHAT_VOLUME,
-        ),
-        (
-            "PartyVoiceVolume",
-            "Party voice volume (%)",
-            FRACTION_VOLUME,
-        ),
+        ("MasterVolume", "Master volume (%)", FRACTION_VOLUME),
+        ("VoiceChatVolume", "Voice volume (%)", VOICE_CHAT_VOLUME),
+        ("PartyVoiceVolume", "Party volume (%)", FRACTION_VOLUME),
     ] {
         let setting = RobloxSetting::decimal(name);
         group.add(&number_row(state, setting, title, "", range));
@@ -160,7 +151,7 @@ fn audio_group(state: &AppState) -> adw::PreferencesGroup {
 }
 
 fn camera_group(state: &AppState) -> adw::PreferencesGroup {
-    let group = group("Camera and movement");
+    let group = group("Controls");
     group.add(&token_row(
         state,
         "ComputerCameraMovementMode",
@@ -171,45 +162,42 @@ fn camera_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&token_row(
         state,
         "CameraMode",
-        "Custom camera mode",
-        "Stored separately from camera mode",
+        "Extra camera mode",
+        "Roblox saves this apart from the camera mode",
         CUSTOM_CAMERA_MODES,
     ));
     group.add(&token_row(
         state,
         "ComputerMovementMode",
-        "Movement mode",
+        "Movement",
         "",
         MOVEMENT_MODES,
     ));
     group.add(&token_row(
         state,
         "ControlMode",
-        "Control mode",
-        "Mouse lock switch lets you toggle locking the mouse",
+        "Mouse lock",
+        "Mouse lock switch adds a key that locks the pointer",
         CONTROL_MODES,
     ));
-    group.add(&toggle(state, "CameraYInverted", "Invert vertical camera"));
+    group.add(&toggle(state, "CameraYInverted", "Flip camera up and down"));
     for (setting, title) in [
-        (
-            RobloxSetting::decimal("MouseSensitivity"),
-            "Camera sensitivity",
-        ),
+        (RobloxSetting::decimal("MouseSensitivity"), "Camera speed"),
         (
             RobloxSetting::vector_x("MouseSensitivityFirstPerson"),
-            "First person sensitivity (X)",
+            "First person, horizontal",
         ),
         (
             RobloxSetting::vector_y("MouseSensitivityFirstPerson"),
-            "First person sensitivity (Y)",
+            "First person, vertical",
         ),
         (
             RobloxSetting::vector_x("MouseSensitivityThirdPerson"),
-            "Third person sensitivity (X)",
+            "Third person, horizontal",
         ),
         (
             RobloxSetting::vector_y("MouseSensitivityThirdPerson"),
-            "Third person sensitivity (Y)",
+            "Third person, vertical",
         ),
     ] {
         group.add(&number_row(state, setting, title, "", MOUSE_SENSITIVITY));
@@ -222,14 +210,14 @@ fn controller_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&number_row(
         state,
         RobloxSetting::decimal("GamepadCameraSensitivity"),
-        "Gamepad camera sensitivity",
+        "Gamepad camera speed",
         "",
         GAMEPAD_SENSITIVITY,
     ));
     group.add(&number_row(
         state,
         RobloxSetting::decimal("HapticStrength"),
-        "Vibration strength (%)",
+        "Rumble (%)",
         "",
         FRACTION_VOLUME,
     ));
@@ -237,12 +225,12 @@ fn controller_group(state: &AppState) -> adw::PreferencesGroup {
 }
 
 fn interface_group(state: &AppState) -> adw::PreferencesGroup {
-    let group = group("Interface and chat");
+    let group = group("Screen and chat");
     for (name, title) in [
-        ("ChatVisible", "Show chat"),
-        ("PlayerListVisible", "Show the player list"),
-        ("PlayerNamesEnabled", "Show player names"),
-        ("BadgeVisible", "Show badge notifications"),
+        ("ChatVisible", "Chat"),
+        ("PlayerListVisible", "Player list"),
+        ("PlayerNamesEnabled", "Player names"),
+        ("BadgeVisible", "Badge pop-ups"),
     ] {
         group.add(&toggle(state, name, title));
     }
@@ -254,10 +242,10 @@ fn interface_group(state: &AppState) -> adw::PreferencesGroup {
         PEOPLE_PAGE_LAYOUTS,
     ));
     for (name, title) in [
-        ("ChatTranslationEnabled", "Chat translation"),
-        ("ChatTranslationToggleEnabled", "Chat translation toggle"),
+        ("ChatTranslationEnabled", "Translate chat"),
+        ("ChatTranslationToggleEnabled", "Translate button in chat"),
         ("UiNavigationKeyBindEnabled", "UI navigation key"),
-        ("AllTutorialsDisabled", "Disable all tutorials"),
+        ("AllTutorialsDisabled", "Skip tutorials"),
     ] {
         group.add(&toggle(state, name, title));
     }
@@ -269,19 +257,19 @@ fn accessibility_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&token_row(
         state,
         "PreferredTextSize",
-        "Text size",
+        "Font size",
         "",
         TEXT_SIZES,
     ));
     group.add(&number_row(
         state,
         RobloxSetting::decimal("PreferredTransparency"),
-        "Background transparency (%)",
-        "100 is the default, 0 makes backgrounds solid",
+        "See-through panels (%)",
+        "0 is fully solid, 100 is Roblox's default",
         FRACTION_VOLUME,
     ));
-    group.add(&toggle(state, "ReducedMotion", "Reduce motion"));
-    group.add(&toggle(state, "ReadAloud", "Read aloud"));
+    group.add(&toggle(state, "ReducedMotion", "Less motion"));
+    group.add(&toggle(state, "ReadAloud", "Screen reader"));
     group
 }
 
@@ -290,8 +278,8 @@ fn vr_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&token_row(
         state,
         "VRComfortSetting",
-        "Comfort preset",
-        "Custom lets the options be set one by one",
+        "Comfort level",
+        "Pick Custom to tune each option yourself",
         VR_COMFORT_PRESETS,
     ));
     for (name, title) in [
@@ -321,12 +309,12 @@ fn profiler_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&toggle(
         state,
         "OnScreenProfilerEnabled",
-        "On-screen profiler",
+        "Profiler overlay",
     ));
     group.add(&toggle(
         state,
         "MicroProfilerWebServerEnabled",
-        "Profiler web server",
+        "Profiler in the browser",
     ));
     group
 }

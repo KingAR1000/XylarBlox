@@ -1,0 +1,84 @@
+# Building XylarBlox
+
+Only the Ubuntu package is released for now. Everything else can be built from source.
+
+**Prerequisites:**
+
+- Git
+- Rust 1.88+
+- GTK4, `gtk4-layer-shell` and libadwaita
+- clang for VR support (optional; without it XylarBlox builds without VR)
+- flatpak-builder for building Flatpaks
+- curl for building AppImages
+
+**Fetch source:**
+
+```
+git clone https://github.com/XylarBloxHQ/XylarBlox && cd XylarBlox
+```
+
+**Build directly from source:**
+
+```
+cargo build
+```
+
+**Build Flatpak:**
+
+```
+cd build/flatpak && flatpak-builder --force-clean --user --install-deps-from=flathub --repo=repo --install build-dir org.xylarblox.XylarBlox.yml
+```
+
+**Build AppImage:**
+
+```
+./build/appimage/build.sh
+```
+
+The AppImage is written to `build/appimage/XylarBlox-x86_64.AppImage`.
+
+**Build a Debian package (as root in an Ubuntu 24.04 container):**
+
+```
+./build/deb/prepare.sh
+./build/deb/build.sh
+```
+
+The package is written to `build/deb/XylarBlox-v<version>-amd64.deb`. `prepare.sh` installs the build dependencies and builds the GTK and libadwaita that the package carries, because Ubuntu 24.04 ships older ones. The package needs glibc 2.39-0ubuntu8.14 or newer; when it is missing, XylarBlox offers to update it from the system's repositories.
+
+**Nix:**
+
+Try it without installing:
+
+```sh
+nix run github:XylarBloxHQ/XylarBlox
+```
+
+Flake input:
+
+```Nix
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    xylarblox.url = "github:XylarBloxHQ/XylarBlox";
+  };
+}
+```
+
+```Nix
+{
+  environment.systemPackages = with pkgs; [
+    inputs.xylarblox.packages.${pkgs.stdenv.hostPlatform.system}.xylarblox
+  ];
+}
+```
+
+## Rosemary builds
+
+XylarBlox downloads its own build of Rosemary from [rosemary-xbhq](https://github.com/XylarBloxHQ/rosemary-xbhq/releases), for x86-64 and aarch64.
+
+A release is picked up when:
+
+- it's public, and neither a draft nor a prerelease
+- its tag looks like `v0.6.2-xbhq.1`
+- it has `SHA256SUMS` and `rosemary-steam-tool-<version>-<architecture>.tar.zst` (or `.tar.gz`)

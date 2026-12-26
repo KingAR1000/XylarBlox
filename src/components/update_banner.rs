@@ -25,7 +25,7 @@ pub fn update_banner(state: &AppState) -> adw::Banner {
 
 fn show_update(banner: &adw::Banner, state: &AppState) {
     let version = state.available_update();
-    banner.set_title(&format!("XylarBlox {version} is available"));
+    banner.set_title(&format!("XylarBlox {version} is out"));
     banner.set_revealed(!version.is_empty());
     banner.set_sensitive(!state.busy());
 }

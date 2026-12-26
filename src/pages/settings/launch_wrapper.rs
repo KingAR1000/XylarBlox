@@ -3,8 +3,7 @@ use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
 
-const DESCRIPTION: &str =
-    "Programs that start Rosemary, like gamemoderun or gamescope -f --. They can be chained.";
+const DESCRIPTION: &str = "A command placed in front of Rosemary, such as gamemoderun or gamescope -f --. Combine as many as you like.";
 
 pub fn launch_wrapper_group(state: &AppState, property: &'static str) -> adw::PreferencesGroup {
     let row = adw::EntryRow::builder().title("Launch wrapper").build();

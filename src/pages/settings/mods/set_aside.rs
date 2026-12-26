@@ -8,8 +8,8 @@ type Rows = Rc<RefCell<Vec<adw::ActionRow>>>;
 
 pub fn set_aside_group() -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
-        .title("Set aside by the crash guard")
-        .description("Roblox crashed soon after these were added, so they are no longer applied.")
+        .title("Switched off after a crash")
+        .description("Roblox stopped working right after you added these.")
         .build();
 
     let rows = Rows::default();
@@ -46,7 +46,9 @@ fn unit_row(unit: &str, group: &adw::PreferencesGroup, rows: &Rows) -> adw::Acti
         move |button| match backend::enable_mod(&unit_name) {
             Ok(()) => show_units(&group, &rows),
             Err(error) => {
-                button.set_tooltip_text(Some(&format!("Couldn't re-enable {unit_name}: {error}")))
+                button.set_tooltip_text(Some(&format!(
+                    "{unit_name} couldn't be switched back on: {error}"
+                )))
             }
         }
     ));

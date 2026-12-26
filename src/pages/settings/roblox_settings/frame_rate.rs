@@ -8,8 +8,8 @@ use std::rc::Rc;
 
 const SETTING: RobloxSetting = RobloxSetting::integer("FramerateCap");
 const CUSTOM_LABEL: &str = "Custom";
-const CUSTOM_HINT: &str = "Press Enter to apply";
-const INVALID_HINT: &str = "Enter a whole number from 1 to 2147483647";
+const CUSTOM_HINT: &str = "Enter confirms";
+const INVALID_HINT: &str = "Use a whole number between 1 and 2147483647";
 const INVALID_STYLE: &str = "error";
 
 #[derive(Clone, glib::Downgrade)]
@@ -40,7 +40,7 @@ pub fn frame_rate_rows(state: &AppState) -> (adw::ComboRow, adw::ActionRow) {
         .chain([CUSTOM_LABEL])
         .collect();
     let preset_row = adw::ComboRow::builder()
-        .title("Frame rate limit")
+        .title("FPS cap")
         .subtitle(
             "Requested Player FPS. The client and presentation mode determine the achievable rate.",
         )
@@ -55,7 +55,7 @@ pub fn frame_rate_rows(state: &AppState) -> (adw::ComboRow, adw::ActionRow) {
         .valign(gtk::Align::Center)
         .build();
     let custom_row = adw::ActionRow::builder()
-        .title("Custom frame rate limit")
+        .title("Your FPS cap")
         .subtitle(CUSTOM_HINT)
         .activatable_widget(&entry)
         .build();

@@ -1,3 +1,4 @@
+use super::glass::{TahoeAxis, tahoe_color};
 use crate::{state::AppState, theme::Theme};
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
@@ -34,44 +35,77 @@ fn displacement(x: f64, y: f64, width: f64, height: f64, strength: f64) -> (f64,
     )
 }
 
-fn texture(geometry: [i32; 6], strength: f64) -> gdk::MemoryTexture {
+const SAMPLE_OFFSETS: [f64; 2] = [-0.3, 0.3];
+
+fn pixels(geometry: [i32; 6], strength: f64) -> Vec<u8> {
     let [left, top, width, height, scene_width, scene_height] = geometry;
+    let [lens_width, lens_height] = [width, height].map(f64::from);
+    let across = |x: i32, shift: f64| {
+        SAMPLE_OFFSETS.map(|offset| {
+            TahoeAxis::horizontal(f64::from(left + x) + shift + offset, f64::from(scene_width))
+        })
+    };
+    let down = |y: i32, shift: f64| {
+        SAMPLE_OFFSETS.map(|offset| {
+            TahoeAxis::vertical(f64::from(top + y) + shift + offset, f64::from(scene_height))
+        })
+    };
+
+    let straight_half = lens_width / 2.0 - lens_width.min(lens_height) / 2.0;
+    let straight_columns: Vec<Option<[TahoeAxis; 2]>> = (0..width)
+        .map(|x| {
+            let from_center = f64::from(x) + 0.5 - lens_width / 2.0;
+            (from_center.abs() <= straight_half).then(|| across(x, 0.0))
+        })
+        .collect();
+
     let mut pixels = Vec::with_capacity((width * height * 4) as usize);
     for y in 0..height {
-        for x in 0..width {
-            let (dx, dy) = displacement(
-                f64::from(x) + 0.5,
-                f64::from(y) + 0.5,
-                f64::from(width),
-                f64::from(height),
-                strength,
-            );
-            let mut channels = [0.0; 3];
-            for (sx, sy) in [(-0.3, -0.3), (0.3, -0.3), (-0.3, 0.3), (0.3, 0.3)] {
-                let color = super::glass::sample_tahoe(
-                    f64::from(left + x) + dx + sx,
-                    f64::from(top + y) + dy + sy,
-                    f64::from(scene_width),
-                    f64::from(scene_height),
-                    true,
-                );
-                for channel in 0..3 {
-                    channels[channel] += f64::from(color[channel]) / 4.0;
+        let center_y = f64::from(y) + 0.5;
+        let (_, straight_shift) = displacement(
+            lens_width / 2.0,
+            center_y,
+            lens_width,
+            lens_height,
+            strength,
+        );
+        let straight_down = down(y, straight_shift);
+        for (x, straight_column) in (0..width).zip(&straight_columns) {
+            let (across, down) = match straight_column {
+                Some(straight_across) => (*straight_across, straight_down),
+                None => {
+                    let center_x = f64::from(x) + 0.5;
+                    let (dx, dy) =
+                        displacement(center_x, center_y, lens_width, lens_height, strength);
+                    (across(x, dx), down(y, dy))
                 }
-            }
-            pixels.extend_from_slice(&[
-                channels[0] as u8,
-                channels[1] as u8,
-                channels[2] as u8,
-                255,
-            ]);
+            };
+            pixels.extend_from_slice(&averaged_color(across, down));
         }
     }
+    pixels
+}
+
+fn averaged_color(across: [TahoeAxis; 2], down: [TahoeAxis; 2]) -> [u8; 4] {
+    let mut sums = [0; 4];
+    for vertical in down {
+        for horizontal in across {
+            let color = tahoe_color(horizontal, vertical, true);
+            for (sum, channel) in sums.iter_mut().zip(color) {
+                *sum += u16::from(channel);
+            }
+        }
+    }
+    sums.map(|sum| (sum / 4) as u8)
+}
+
+fn texture(geometry: [i32; 6], strength: f64) -> gdk::MemoryTexture {
+    let [_, _, width, height, _, _] = geometry;
     gdk::MemoryTexture::new(
         width,
         height,
         gdk::MemoryFormat::R8g8b8a8,
-        &glib::Bytes::from_owned(pixels),
+        &glib::Bytes::from_owned(pixels(geometry, strength)),
         width as usize * 4,
     )
 }
@@ -196,5 +230,55 @@ mod tests {
         let right = displacement(449.5, 24.0, 450.0, 48.0, 16.0);
         assert!(left.0 > 0.0 && right.0 < 0.0);
         assert!((left.0 + right.0).abs() < 0.0001);
+    }
+
+    fn directly_sampled(x: f64, y: f64, width: f64, height: f64) -> [f64; 3] {
+        let u = (x / width).clamp(0.0, 1.0);
+        let v = (y / height).clamp(0.0, 1.0);
+        let light = 12.0 * (-8.0 * (u * u + v * v)).exp();
+        let gray = 236.0 - 82.0 * (u * 0.55 + v * 0.45) + light;
+        let on_grid = (x - 22.0).rem_euclid(74.0) < 1.0 || (y - 16.0).rem_euclid(74.0) < 1.0;
+        let opacity = if on_grid { f64::from(0.13f32) } else { 0.0 };
+        [(gray, 25.0), (gray + 2.0, 27.0), (gray + 6.0, 34.0)]
+            .map(|(light, dark)| (light * (1.0 - opacity) + dark * opacity).floor())
+    }
+
+    #[test]
+    fn reused_axis_samples_match_sampling_every_pixel() {
+        for geometry in [
+            [170, 4, 450, 48, 800, 600],
+            [31, 90, 201, 35, 1280, 717],
+            [5, 5, 30, 64, 400, 300],
+        ] {
+            let [left, top, width, height, scene_width, scene_height] = geometry;
+            let pixels = pixels(geometry, 16.0);
+            assert_eq!(pixels.len(), (width * height * 4) as usize);
+            for (index, pixel) in pixels.as_chunks::<4>().0.iter().enumerate() {
+                let (x, y) = (index as i32 % width, index as i32 / width);
+                let (dx, dy) = displacement(
+                    f64::from(x) + 0.5,
+                    f64::from(y) + 0.5,
+                    f64::from(width),
+                    f64::from(height),
+                    16.0,
+                );
+                let mut expected = [0.0; 3];
+                for (sx, sy) in [(-0.3, -0.3), (0.3, -0.3), (-0.3, 0.3), (0.3, 0.3)] {
+                    let color = directly_sampled(
+                        f64::from(left + x) + dx + sx,
+                        f64::from(top + y) + dy + sy,
+                        f64::from(scene_width),
+                        f64::from(scene_height),
+                    );
+                    for (sum, channel) in expected.iter_mut().zip(color) {
+                        *sum += channel / 4.0;
+                    }
+                }
+                for (actual, expected) in pixel.iter().zip(expected) {
+                    assert!((f64::from(*actual) - expected).abs() <= 1.0, "{x},{y}");
+                }
+                assert_eq!(pixel[3], 255);
+            }
+        }
     }
 }

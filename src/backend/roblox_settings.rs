@@ -27,12 +27,11 @@ pub fn change(state: &AppState, setting: RobloxSetting, value: SettingValue) {
 
 fn try_change(state: &AppState, setting: RobloxSetting, value: SettingValue) -> anyhow::Result<()> {
     if state.running() {
-        bail!("Close Roblox before changing its settings, or it would overwrite them.");
+        bail!("Quit Roblox first. It rewrites its settings when it closes.");
     }
-    let file = player_file(state)
-        .context("Roblox hasn't created its settings file in this prefix yet.")?;
+    let file = player_file(state).context("This prefix has no Roblox settings file so far.")?;
     file::save(&file, setting, value)
-        .with_context(|| format!("Couldn't change Roblox's settings in {}", file.display()))
+        .with_context(|| format!("Saving Roblox's settings to {} failed", file.display()))
 }
 
 pub fn player_file(state: &AppState) -> Option<PathBuf> {

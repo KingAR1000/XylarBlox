@@ -33,7 +33,7 @@ Source references
 - Reworked the single Monochrome stylesheet so main buttons, tabs, dialog buttons and spin buttons use white surfaces, dark text, visible hover, pressed, focus, disabled and suggested/destructive states. Every page shares the same stylesheet.
 - Added CSS transitions to buttons, tabs, list rows, entries, switches, check boxes, scrollbars, popovers, cards and status dots. Switching pages fades the incoming page over 160 ms with an ease-out curve; the fade is skipped when GTK animations are disabled.
 - The line-field backdrop still allocates its pixel buffer only when the widget maps and stops its timer once the intro finishes. Idle CPU measured 0.00% over five seconds on the running Linux build.
-- Page construction was measured at about 3.9 ms for Home and Servers and 31 ms for Settings. A lazy-settings experiment was attempted and reverted because replacing the visible ViewStack child crashed libadwaita; the eager, stable build is kept.
+- Settings sections are built the first time they are shown. Each section keeps its own scrolled window in the ViewStack and only fills it, because replacing the visible ViewStack child crashed libadwaita in an earlier attempt.
 
 ### FPS, VSync and presentation
 
@@ -44,7 +44,7 @@ Source references
 ### Ultra Performance preset
 
 - Added an opt-in `ultra_performance` setting, shown in Settings → FastFlags → Performance preset.
-- When enabled, `src/backend/performance.rs` merges 13 allowlisted FastFlags over the user's flags at Player launch: texture quality override at level 1, all four CSG level-of-detail distances at 0, graphics quality locked to 1, 1x MSAA, no grass, stopped grass motion, paused voxel lighting updates and a gray sky.
+- When enabled, `src/backend/performance.rs` merges 11 allowlisted FastFlags over the user's flags at Player launch: texture quality override at level 1, all four CSG level-of-detail distances at 0, graphics quality locked to 11, 1x MSAA, no grass and stopped grass motion. Voxel lighting and the sky are left alone. Level 11 is graphics slider position 5, the lowest one that players report still draws shadows.
 - The preset wins over conflicting user flags and is recorded in `roblox.log`. It is not written into the saved FastFlags list, so turning it off restores the user's values.
 - The preset applies only to the Linux Player path, the one that runs the Android client through Rosemary.
 - Names and value ranges were checked against Roblox's public FastFlag allowlist and a Sober FastFlags reference. Flag names outside that allowlist are not used.
@@ -95,7 +95,7 @@ Source references
 - `rcodesign verify` on Linux reports its own known CMS bug. Signature presence and structure were verified instead.
 - The Intel and ARM bundles are separate single-architecture builds, not a universal binary.
 - The real Rosemary cadence integration test was not rerun this session because its runner is a macOS executable; its logic is covered by unit tests and the earlier probe measurements.
-- The Ultra Performance preset's effect on real frame rate was not measured. It is opt-in, aggressive and can cause visible pop-in, a gray sky and a locked graphics slider while enabled.
+- The Ultra Performance preset's effect on real frame rate was not measured. It is opt-in, aggressive and can cause visible pop-in and a locked graphics slider while enabled.
 - Native Windows and macOS runtime testing, physical GPU testing and notarization remain outstanding. The native desktop interface still has fewer features than the Linux launcher.
 - Unlimited FPS is unresolved. The supported setting remains a finite requested cap.
 

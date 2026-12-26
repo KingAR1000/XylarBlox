@@ -35,18 +35,16 @@ impl FlagsFor {
 
     fn description(self) -> &'static str {
         match self {
-            Self::Player => {
-                "Any other FastFlag, written as NAME=value. Roblox only honours allowlisted flags."
-            }
-            Self::Studio => "FastFlags for Roblox Studio, written as NAME=value.",
+            Self::Player => "Type any flag as NAME=value. Flags outside the allowlist do nothing.",
+            Self::Studio => "Type Studio flags as NAME=value.",
         }
     }
 }
 
 pub fn custom_flags_group(state: &AppState, flags_for: FlagsFor) -> adw::PreferencesGroup {
-    let add_button = header_button("Add a flag", Some("list-add-symbolic"), None);
-    let import_button = header_button("Import flags from JSON", None, Some("Import"));
-    let export_button = header_button("Export flags as JSON", None, Some("Export"));
+    let add_button = header_button("New flag", Some("list-add-symbolic"), None);
+    let import_button = header_button("Load flags from JSON", None, Some("Import"));
+    let export_button = header_button("Share flags as JSON", None, Some("Export"));
 
     let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     buttons.append(&add_button);
@@ -54,7 +52,7 @@ pub fn custom_flags_group(state: &AppState, flags_for: FlagsFor) -> adw::Prefere
     buttons.append(&export_button);
 
     let group = adw::PreferencesGroup::builder()
-        .title("Custom flags")
+        .title("Your own flags")
         .description(flags_for.description())
         .header_suffix(&buttons)
         .build();

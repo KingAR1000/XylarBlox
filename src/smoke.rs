@@ -9,12 +9,8 @@ pub fn schedule_if_requested(app: &impl IsA<gtk::Application>, state: &crate::st
     }
     if let Ok(theme) = std::env::var("XYLARBLOX_SMOKE_THEME") {
         let state = state.clone();
-        let selected = match theme.as_str() {
-            "monochrome" => crate::theme::Theme::Monochrome,
-            "noctalia" => crate::theme::Theme::Noctalia,
-            "mac_tahoe" => crate::theme::Theme::MacTahoe,
-            _ => panic!("Unknown smoke theme"),
-        };
+        let selected: crate::theme::Theme =
+            serde_json::from_value(theme.into()).expect("Unknown smoke theme");
         glib::timeout_add_local_once(Duration::from_millis(450), move || {
             state.set_theme(selected)
         });

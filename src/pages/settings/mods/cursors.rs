@@ -4,13 +4,13 @@ use crate::state::{AppState, CursorStyle};
 use adw::prelude::*;
 
 pub fn cursors_group(state: &AppState) -> adw::PreferencesGroup {
-    let style_row = choice_row::<CursorStyle>(state, "cursor-style", "Cursor style");
-    style_row.set_subtitle("Replaces the mouse cursors inside the game");
+    let style_row = choice_row::<CursorStyle>(state, "cursor-style", "Pointer");
+    style_row.set_subtitle("Changes the in-game mouse pointer");
 
     let custom_row = file_row(
         state,
         "custom-cursor",
-        "Custom cursor",
+        "Your pointer",
         &[Pick::File(&["png"]), Pick::Folder],
     );
     show_when(&custom_row, state, "cursor-style", |style: CursorStyle| {

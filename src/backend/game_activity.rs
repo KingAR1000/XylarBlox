@@ -1,4 +1,5 @@
 use super::bloxstrap_rpc::{self, PresenceUpdate};
+use crate::state::AppState;
 
 const JOINING_GAME: &str = "! Joining game '";
 const PLACE_AFTER_JOB_ID: &str = "' place ";
@@ -28,7 +29,21 @@ pub enum GameEvent {
     PresenceUpdated(PresenceUpdate),
 }
 
-pub fn events_in(output: &str) -> impl Iterator<Item = GameEvent> + '_ {
+pub type EventFollower = Box<dyn Fn(&AppState, &[GameEvent])>;
+
+pub fn notify_of_events(state: &AppState, followers: [EventFollower; 3]) {
+    state.connect_log_appended(move |state, output| {
+        let events: Vec<GameEvent> = events_in(output).collect();
+        if events.is_empty() {
+            return;
+        }
+        for follower in &followers {
+            follower(state, &events);
+        }
+    });
+}
+
+fn events_in(output: &str) -> impl Iterator<Item = GameEvent> + '_ {
     output.lines().filter_map(event_in_line)
 }
 

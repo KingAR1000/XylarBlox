@@ -48,7 +48,7 @@ fn add_row(
     let ignored_icon = ignored_flag_icon();
     let remove_button = gtk::Button::builder()
         .icon_name("user-trash-symbolic")
-        .tooltip_text("Remove this flag")
+        .tooltip_text("Delete flag")
         .css_classes(["flat"])
         .valign(gtk::Align::Center)
         .build();

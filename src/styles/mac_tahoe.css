@@ -30,25 +30,32 @@
 }
 
 window, popover, tooltip { font-family: "SF Pro Text", "Inter", "Adwaita Sans", sans-serif; font-size: 14px; color: #000000; }
-window.background, toolbarview, stack, scrolledwindow, viewport { background: transparent; }
+window.background { background: #d4d6db; border-radius: 18px; }
+window.csd { box-shadow: 0 0 0 1px alpha(#1d2a44, 0.16), 0 18px 50px alpha(#1d2a44, 0.22); }
+toolbarview, stack, scrolledwindow, viewport { background: transparent; }
 label, text, row .title, row .subtitle, .dim-label, .dimmed, .heading,
 preferencesgroup > box > box.header label.title,
 preferencesgroup > box > box.header label.heading,
 preferencesgroup > box > box.header label.description,
 preferencesgroup > box > box.header > box.labels > label.body,
 preferencespage > scrolledwindow > viewport > clamp > box > label.description { color: #000000; opacity: 1; }
+row .subtitle { color: #4d5464; }
+.dim-label, .dimmed,
+preferencesgroup > box > box.header label.description,
+preferencesgroup > box > box.header > box.labels > label.body,
+preferencespage > scrolledwindow > viewport > clamp > box > label.description { color: #2b2f39; }
 label.error, .error label, row.error .title { color: #c4001d; }
 label.warning, image.warning { color: #8a5200; }
 label.success, image.success { color: #12702b; }
 selection { background-color: alpha(#0a7aff, 0.28); color: #000000; }
 
-headerbar { min-height: 52px; padding: 0 6px; background: transparent; border-bottom: 1px solid alpha(black, 0.06); }
+headerbar { min-height: 52px; padding: 0 6px; background: transparent; border-bottom: none; }
 headerbar viewswitcher, inline-view-switcher toggle-group {
   padding: 4px;
   border-radius: 999px;
   background: alpha(white, 0.2);
-  border: 1px solid alpha(#464a54, 0.16);
-  box-shadow: inset 0 1px 1px white, inset 0 -1px 2px alpha(white, 0.7), 0 1px 2px alpha(#14161e, 0.08), 0 8px 22px alpha(#14161e, 0.12);
+  border: 1px solid alpha(white, 0.75);
+  box-shadow: inset 0 1px 1px white, inset 0 -1px 2px alpha(white, 0.7), 0 0 0 1px alpha(#1d2a44, 0.06), 0 6px 18px alpha(#1d2a44, 0.1);
 }
 headerbar viewswitcher button { min-width: 128px; min-height: 32px; border-radius: 999px; }
 inline-view-switcher toggle {
@@ -64,9 +71,9 @@ inline-view-switcher toggle:checked {
   box-shadow: inset 0 1px 1px white, 0 1px 2px alpha(#14161e, 0.14), 0 3px 10px alpha(#14161e, 0.12);
 }
 
-.client-surface { padding: 0; margin-bottom: 60px; border: none; background: none; box-shadow: none; }
-.client-surface .title-1 { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; }
-.client-surface .app-icon { filter: drop-shadow(0 10px 18px alpha(#14161e, 0.24)); }
+.client-surface { margin: 0 0 60px; padding: 0; border: none; background: none; box-shadow: none; }
+.client-surface .title-1 { color: #000000; font-size: 32px; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; }
+.client-surface .app-icon { filter: drop-shadow(0 0 1px alpha(#14161e, 0.55)) drop-shadow(0 6px 14px alpha(#14161e, 0.42)); }
 .client-surface button.flat {
   padding: 9px 14px; border: none; border-radius: 999px;
   background: transparent; color: #000000; font-size: 13px; font-weight: 600; box-shadow: none;
@@ -89,7 +96,9 @@ dialog button:not(.flat):not(.link):not(.tab):not(.traffic-light):hover { backgr
 dialog button:not(.flat):not(.link):not(.tab):not(.traffic-light):active { background-color: #dfe3ea; }
 .mac-tahoe button:not(.flat):not(.link):not(.tab):not(.traffic-light):disabled,
 dialog button:not(.flat):not(.link):not(.tab):not(.traffic-light):disabled { background-color: #e6e8ed; border-color: transparent; box-shadow: none; }
-.mac-tahoe .app-header viewswitcher button { padding: 4px 10px; border: none; background-color: transparent; color: #000000; box-shadow: none; }
+.mac-tahoe button.flat { border-radius: 999px; }
+.mac-tahoe .client-surface button.play-launch.pill:not(.flat):not(.link):not(.tab):not(.traffic-light) { border-radius: 999px; }
+.mac-tahoe .app-header viewswitcher button { padding: 4px 10px; border-radius: 999px; border: none; background-color: transparent; color: #000000; box-shadow: none; }
 .mac-tahoe .app-header viewswitcher button:hover { background-color: alpha(white, 0.35); }
 .mac-tahoe .app-header viewswitcher button:checked {
   background-color: alpha(white, 0.78);
@@ -109,14 +118,24 @@ button:focus-visible, toggle:focus-visible, row:focus-visible, switch:focus-visi
   outline: 3px solid alpha(#0a7aff, 0.55); outline-offset: 1px;
 }
 
-.settings-sidebar { padding: 8px; background-color: alpha(#f4f5f8, 0.82); color: #000000; }
-.settings-sidebar row { margin: 1px 0; border-radius: 10px; background-color: transparent; }
-.settings-sidebar row:hover { background-color: alpha(black, 0.05); }
-.settings-sidebar row:selected { background-color: #0063d6; }
+.settings-page > stack > scrolledwindow > viewport > clamp { margin-top: 10px; margin-bottom: 14px; }
+.settings-page separator.vertical { background: transparent; }
+.settings-sidebar {
+  margin: 8px 4px 12px 12px;
+  padding: 0;
+  border: 1px solid alpha(white, 0.8);
+  border-radius: 18px;
+  background-color: alpha(white, 0.55);
+  color: #000000;
+  box-shadow: 0 0 0 1px alpha(#1d2a44, 0.05), 0 8px 24px alpha(#1d2a44, 0.1);
+}
+.settings-sidebar row { min-height: 36px; margin: 1px 8px; padding: 0 4px; border-radius: 10px; background-color: transparent; }
+.settings-sidebar row image { color: #0a6cf0; }
+.settings-sidebar row:hover { background-color: alpha(#1d2a44, 0.06); }
+.settings-sidebar row:selected { background-color: #0a6cf0; }
 .settings-sidebar row:selected label, .settings-sidebar row:selected image { color: #ffffff; }
-.settings-page separator.vertical { background-color: alpha(black, 0.1); }
 
-preferencesgroup > box > box.header { margin: 0 4px 8px; }
+preferencesgroup > box > box.header { min-height: 0; margin: 4px 14px 8px; }
 preferencesgroup > box > box.header label.title,
 preferencesgroup > box > box.header label.heading { font-size: 14px; font-weight: 700; letter-spacing: 0; }
 list.boxed-list, .card {
@@ -136,7 +155,7 @@ list.boxed-list > row:first-child { border-top-left-radius: 15px; border-top-rig
 list.boxed-list > row:last-child { border-bottom: none; border-bottom-left-radius: 15px; border-bottom-right-radius: 15px; }
 list.boxed-list > row.activatable:hover { background-color: alpha(black, 0.04); }
 list.boxed-list > row.activatable:active { background-color: alpha(black, 0.08); }
-list.boxed-list > row:disabled { background-color: alpha(#d9dce3, 0.45); }
+list.boxed-list > row:disabled { background-color: alpha(#d4d6db, 0.5); }
 row > box.header { min-height: 46px; }
 
 switch {
@@ -166,12 +185,13 @@ entry, spinbutton, searchbar entry, text.search {
 entry:focus-within, spinbutton:focus-within { border-color: #0a7aff; box-shadow: 0 0 0 3px alpha(#0a7aff, 0.25); }
 entry > text > placeholder { color: #555a65; }
 row.entry text { border: none; background: none; box-shadow: none; }
+row.combo label:not(.subtitle), row.combo dropdown > button { font-size: 13px; }
 row.combo dropdown > button { color: #000000; }
 .mac-tahoe row.spin spinbutton > button:not(.flat):not(.link):not(.tab):not(.traffic-light) {
   min-width: 24px; min-height: 24px; margin-left: 5px; padding: 0;
 }
-.mac-tahoe row button.flat { border-radius: 999px; color: #000000; }
-.mac-tahoe row button.flat:hover { background-color: alpha(black, 0.07); color: #000000; }
+.mac-tahoe preferencesgroup button.flat { border-radius: 999px; color: #000000; }
+.mac-tahoe preferencesgroup button.flat:hover { background-color: alpha(black, 0.07); color: #000000; }
 checkbutton > check { border-radius: 5px; border-color: #7b818d; background-color: #ffffff; }
 checkbutton > radio { border-radius: 999px; border-color: #7b818d; background-color: #ffffff; }
 checkbutton > check:checked, checkbutton > radio:checked { border-color: #0a7aff; background-color: #0a7aff; color: #ffffff; }
@@ -236,3 +256,22 @@ toast {
 banner > revealer > widget { border-bottom: 1px solid alpha(black, 0.1); background-color: #f7f8fb; color: #000000; }
 avatar { border: 1px solid alpha(black, 0.1); border-radius: 999px; background-color: #dfe3ea; color: #000000; }
 avatar > image, avatar > label { border-radius: 999px; }
+
+.mac-tahoe .client-surface button.play-launch.suggested-action.pill:not(.flat):not(.link):not(.tab):not(.traffic-light) {
+  min-width: 150px;
+  border-color: transparent;
+  background-color: #0a6cf0;
+  color: #ffffff;
+  box-shadow: inset 0 1px 1px alpha(white, 0.45), 0 8px 22px alpha(#0a6cf0, 0.32);
+}
+.mac-tahoe .client-surface button.play-launch.suggested-action.pill * { color: #ffffff; }
+.mac-tahoe .client-surface button.play-launch.suggested-action.pill:not(.flat):not(.link):not(.tab):not(.traffic-light):not(:disabled):hover,
+.mac-tahoe .client-surface button.play-launch.suggested-action.pill:not(.flat):not(.link):not(.tab):not(.traffic-light):not(:disabled):focus-visible {
+  border-color: transparent;
+  background-color: #005bd6;
+  box-shadow: inset 0 1px 1px alpha(white, 0.45), 0 10px 26px alpha(#0a6cf0, 0.42);
+}
+.mac-tahoe .client-surface button.play-launch.suggested-action.pill:not(.flat):not(.link):not(.tab):not(.traffic-light):disabled {
+  background-color: #8db8f2;
+  box-shadow: none;
+}

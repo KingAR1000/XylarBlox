@@ -29,8 +29,8 @@ pub fn prepare(settings: &ModSettings) -> anyhow::Result<()> {
 
     forget_backups_of_other_versions(&release.version)?;
     let backups = paths::mods_backup_directory().join(&release.version);
-    let mut files =
-        ContentFiles::open_clean(content, backups).context("Couldn't undo the previous mods")?;
+    let mut files = ContentFiles::open_clean(content, backups)
+        .context("Restoring the files from earlier mods failed")?;
 
     report(
         "death sound",
@@ -51,7 +51,9 @@ pub fn prepare(settings: &ModSettings) -> anyhow::Result<()> {
             folder_overlay::apply(&mut files, &paths::mods_directory()),
         );
     }
-    files.finish().context("Couldn't record the applied mods")?;
+    files
+        .finish()
+        .context("Saving the list of active mods failed")?;
 
     crash_guard::begin_session(&paths::mods_directory());
     Ok(())
@@ -90,6 +92,6 @@ fn forget_backups_of_other_versions(current_version: &str) -> anyhow::Result<()>
 
 fn report(step: &str, result: io::Result<()>) {
     if let Err(error) = result {
-        eprintln!("Couldn't apply the mods for the {step}: {error}");
+        eprintln!("The {step} couldn't be put in place: {error}");
     }
 }

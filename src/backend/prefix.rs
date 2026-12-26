@@ -82,7 +82,7 @@ pub fn update_darwin_base_if_outdated(
     let Some(newer_release) = newer_darwin_base(rosemary, prefix_directory)? else {
         return Ok(());
     };
-    progress.step(format!("Updating the Darwin base to {newer_release}"));
+    progress.step(format!("Refreshing the Darwin base to {newer_release}"));
     update_darwin_base(rosemary, prefix_directory)
 }
 
@@ -122,7 +122,7 @@ fn ask_for_newer_darwin_base(
         .args(["prefix", "info"])
         .arg(prefix_directory)
         .output()
-        .with_context(|| format!("Couldn't start {}", rosemary.display()))?;
+        .with_context(|| format!("{} failed to start", rosemary.display()))?;
     if !output.status.success() {
         bail!(
             "`rosemary prefix info` failed ({}):\n{}",
@@ -154,7 +154,7 @@ fn run_prefix_command(
         .arg(prefix_directory)
         .env("ROSEMARY_PREFIX_SETUP", "download")
         .output()
-        .with_context(|| format!("Couldn't start {}", rosemary.display()))?;
+        .with_context(|| format!("{} failed to start", rosemary.display()))?;
 
     if !output.status.success() {
         let error_output = String::from_utf8_lossy(&output.stderr);

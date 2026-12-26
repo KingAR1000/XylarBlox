@@ -1,36 +1,101 @@
-@define-color accent_bg_color #16171d;
-@define-color accent_fg_color #f1f1f5;
-@define-color accent_color #e1e2e8;
+@define-color accent_bg_color #b9a8f7;
+@define-color accent_fg_color #17122b;
+@define-color accent_color #cbbdff;
 :root {
-  --accent-bg-color: #16171d;
-  --accent-fg-color: #f1f1f5;
-  --accent-color: #e1e2e8;
+  --accent-bg-color: #b9a8f7;
+  --accent-fg-color: #17122b;
+  --accent-color: #cbbdff;
 }
-window.background, toolbarview, stack, scrolledwindow, viewport {
+window.background { background: #11141d; border-radius: 18px; }
+window.csd { box-shadow: 0 0 0 1px alpha(white, 0.12), 0 18px 50px alpha(black, 0.5); }
+toolbarview, stack, scrolledwindow, viewport {
   background-color: transparent;
   background-image: none;
 }
-headerbar { background: #202734; border-bottom: 1px solid alpha(white, 0.12); }
-.client-surface { padding: 0; border: none; background: none; box-shadow: none; }
+headerbar { min-height: 48px; background: transparent; border-bottom: 1px solid alpha(white, 0.07); }
+.client-surface { margin: 0; padding: 0; border: none; background: none; box-shadow: none; }
+
 button:not(.flat):not(.link):not(.tab) {
   border-radius: 12px;
-  background-color: #111217;
+  background-color: #2a2d3c;
   background-image: none;
-  border: 1px solid #30313b;
+  border: 1px solid alpha(white, 0.1);
   color: #f2f2f5;
   box-shadow: 0 2px 6px alpha(black, 0.18);
 }
-button:not(.flat):not(.link):not(.tab):hover { background-color: #23252e; }
-button:not(.flat):not(.link):not(.tab):active { background-color: #08090d; }
-viewswitcher button { background: transparent; border: none; color: #a7aab2; box-shadow: none; }
-viewswitcher button:checked { background-color: #373f4c; color: #f5f5f7; border-radius: 6px; }
-.noctalia .settings-page .boxed-list,
-.noctalia .servers-page .boxed-list,
-.noctalia .settings-page row,
-.noctalia .servers-page row { background-color: #171a23; color: #f0f1f5; }
-.noctalia .settings-page button,
-.noctalia .servers-page button { opacity: 1; }
-.noctalia .settings-page button:disabled,
-.noctalia .servers-page button:disabled,
-.noctalia .settings-page row:disabled,
-.noctalia .servers-page row:disabled { opacity: 0.8; }
+button:not(.flat):not(.link):not(.tab):hover { background-color: #363a4d; }
+button:not(.flat):not(.link):not(.tab):active { background-color: #20222e; }
+button:focus-visible { outline-color: #b9a8f7; }
+
+headerbar viewswitcher { padding: 0; border: none; background: none; }
+headerbar viewswitcher button { border-radius: 12px; background: transparent; border: none; color: #b3b6c4; box-shadow: none; }
+headerbar viewswitcher button:hover { background-color: alpha(white, 0.06); color: #f0f1f5; }
+.noctalia .app-header viewswitcher button { border-radius: 12px; }
+.noctalia .app-header viewswitcher button:checked { background-color: alpha(#b9a8f7, 0.2); color: #e2d9ff; }
+inline-view-switcher toggle-group { padding: 3px; border: 1px solid alpha(white, 0.08); border-radius: 999px; background-color: alpha(#0b0d14, 0.55); }
+inline-view-switcher toggle { padding: 3px 14px; border-radius: 999px; }
+inline-view-switcher toggle:checked { background-color: alpha(#b9a8f7, 0.24); color: #e2d9ff; }
+
+.settings-page separator.vertical { background: transparent; }
+.settings-sidebar {
+  margin: 10px 4px 12px 12px;
+  border: 1px solid alpha(white, 0.08);
+  border-radius: 16px;
+  background-color: alpha(#0b0d14, 0.5);
+}
+.settings-sidebar row { margin: 1px 8px; border-radius: 10px; color: #c6c9d6; }
+.settings-sidebar row:hover { background-color: alpha(white, 0.06); }
+.settings-sidebar row:selected { background-color: #b9a8f7; }
+.settings-sidebar row:selected label, .settings-sidebar row:selected image { color: #17122b; }
+
+list.boxed-list, .card {
+  border: 1px solid alpha(white, 0.08);
+  border-radius: 16px;
+  background-color: alpha(#1b1e2a, 0.88);
+  color: #f0f1f5;
+}
+list.boxed-list > row { border-bottom: 1px solid alpha(white, 0.06); color: #f0f1f5; }
+list.boxed-list > row:first-child { border-top-left-radius: 15px; border-top-right-radius: 15px; }
+list.boxed-list > row:last-child { border-bottom: none; border-bottom-left-radius: 15px; border-bottom-right-radius: 15px; }
+list.boxed-list > row.activatable:hover { background-color: alpha(white, 0.05); }
+row .subtitle, .dimmed, .dim-label,
+preferencesgroup > box > box.header label.description { color: #aaaec0; }
+preferencesgroup > box > box.header { margin: 4px 14px 8px; }
+
+switch { min-width: 42px; min-height: 20px; padding: 3px; border: none; border-radius: 999px; background-color: #454a5e; }
+switch > slider { min-width: 20px; min-height: 18px; border-radius: 999px; background-color: #e6e7ee; }
+switch:checked { background-color: #b9a8f7; }
+switch:checked > slider { background-color: #17122b; }
+scale > trough > highlight, progressbar > trough > progress { background-color: #b9a8f7; }
+scale > trough, scale > trough > highlight, scale > trough > slider,
+progressbar > trough, progressbar > trough > progress { border-radius: 999px; }
+checkbutton > check { border-radius: 4px; }
+checkbutton > radio { border-radius: 999px; }
+checkbutton > check:checked, checkbutton > radio:checked { border-color: #b9a8f7; background-color: #b9a8f7; }
+entry, spinbutton { border-color: alpha(white, 0.12); border-radius: 10px; }
+entry:focus-within, spinbutton:focus-within { border-color: #b9a8f7; }
+
+popover > contents, popover.menu > contents { border-color: alpha(white, 0.1); border-radius: 14px; background-color: #1b1e2a; }
+popover > arrow { border-color: alpha(white, 0.1); background-color: #1b1e2a; }
+popover modelbutton, popover listview > row, popover list > row { border-radius: 9px; color: #dfe1ea; }
+popover modelbutton:hover, popover listview > row:hover, popover list > row:hover,
+popover listview > row:selected { background-color: alpha(#b9a8f7, 0.2); color: #ffffff; }
+dialog.alert sheet, dialog sheet { border-color: alpha(white, 0.1); border-radius: 22px; background-color: #1b1e2a; }
+toast { border-color: alpha(white, 0.1); border-radius: 999px; background-color: #242837; }
+tooltip, tooltip.background { border-color: alpha(white, 0.1); border-radius: 8px; background-color: #242837; color: #e6e7ee; }
+
+.noctalia .client-surface button.play-launch.suggested-action.pill:not(.flat):not(.link):not(.tab) {
+  min-width: 140px;
+  border-color: transparent;
+  border-radius: 999px;
+  background-color: #b9a8f7;
+  color: #17122b;
+  box-shadow: 0 8px 24px alpha(#b9a8f7, 0.22);
+}
+.noctalia .client-surface button.play-launch.suggested-action.pill:not(.flat):not(.link):not(.tab):not(:disabled):hover,
+.noctalia .client-surface button.play-launch.suggested-action.pill:not(.flat):not(.link):not(.tab):not(:disabled):focus-visible {
+  border-color: transparent;
+  background-color: #cbbdff;
+  color: #17122b;
+}
+.noctalia .client-surface button.play-launch.suggested-action.pill:not(.flat):not(.link):not(.tab):not(:disabled):not(.destructive-action) * { color: #17122b; }

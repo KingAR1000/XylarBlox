@@ -8,7 +8,7 @@ const PROPERTIES_THAT_DECIDE_UPDATE_ROW: [&str; 3] = ["update-status", "availabl
 
 pub fn launcher_version_row(state: &AppState) -> adw::ActionRow {
     let check_button = gtk::Button::builder()
-        .label("Check for updates")
+        .label("Look for updates")
         .valign(gtk::Align::Center)
         .build();
     check_button.connect_clicked(glib::clone!(
@@ -28,7 +28,7 @@ pub fn launcher_version_row(state: &AppState) -> adw::ActionRow {
         move |_| backend::install_update(&state)
     ));
 
-    let row = adw::ActionRow::builder().title("Launcher version").build();
+    let row = adw::ActionRow::builder().title("Version").build();
     row.add_suffix(&check_button);
     row.add_suffix(&update_button);
 

@@ -20,7 +20,7 @@ pub fn performance_group(state: &AppState) -> adw::PreferencesGroup {
 
     let ultra_performance_row = switch_row(state, "ultra-performance", "Ultra Performance");
     ultra_performance_row.set_subtitle(
-        "Much simpler graphics: lowest textures and graphics level, no grass, no antialiasing and a gray sky. Overrides conflicting FastFlags",
+        "Simpler graphics that keep lights and shadows: low textures, simpler shapes, no grass and no antialiasing. Overrides conflicting FastFlags",
     );
     group.add(&ultra_performance_row);
 

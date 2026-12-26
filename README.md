@@ -1,129 +1,101 @@
-<p align="center">
-  <img src="data/icons/hicolor/256x256/apps/org.xylarblox.XylarBlox.png" alt="XylarBlox logo" width="160">
-</p>
+<div align="center">
 
-<h1 align="center">
- XylarBlox, by XylarBloxHQ.
-</h1>
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="assets/XylarBloxDARK.png">
+  <img src="assets/XylarBloxWHITE.png" alt="XylarBlox logo" width="128">
+</picture>
 
- <p align="center">
-    <a href="https://discord.gg/CQ6Et3Kws7">
-      <img src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white" alt="Discord" width="140">
-   </a>
- </p>
+# XylarBlox
 
-<p align="center">
-  A bootstrapper for the macOS Roblox Player & Studio client, running on Linux through <a href="https://github.com/microlift/rosemary">Rosemary</a>.
-</p>
+**Roblox and Roblox Studio on Linux, with a launcher you'll want to look at.**
+
+[![Release](https://img.shields.io/github/v/release/XylarBloxHQ/XylarBlox?style=for-the-badge&color=111111)](https://github.com/XylarBloxHQ/XylarBlox/releases/latest)
+[![License](https://img.shields.io/badge/license-GPL--3.0-111111?style=for-the-badge)](LICENSE)
+[![Discord](https://img.shields.io/badge/discord-join-111111?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/CQ6Et3Kws7)
+
+[Install](#install) · [Themes](#themes) · [Features](#features) · [Build](docs/building.md) · [Help](#help)
+
+<img src="assets/screenshots/launcher.png" alt="The XylarBlox home page and settings" width="860">
+
+</div>
+
+XylarBlox downloads the macOS Roblox client, keeps it up to date and runs it on Linux through [Rosemary](https://github.com/microlift/rosemary). You press one button and play.
 
 ## Install
 
-**For the moment, XylarBlox is only available for Ubuntu** (24.04 and 26.04, x86-64).
+XylarBlox is released for **Ubuntu 24.04 and 26.04** on x86-64.
 
-<a href="https://github.com/Raye-Linux/store">
-  <img src="assets/raye-store-badge.png" alt="Get it on Raye Store" width="220">  ///// NOT YET
-</a>
+1. Download the `.deb` from the [latest release](https://github.com/XylarBloxHQ/XylarBlox/releases/latest).
+2. Open it to install it, or run this in the folder you saved it to:
 
-You can also download the `.deb` package from [Releases](https://github.com/XylarBloxHQ/XylarBlox/releases/latest) and open it to install it.
+   ```sh
+   sudo apt install ./XylarBlox-v*-amd64.deb
+   ```
 
-## Build instructions
+3. Start XylarBlox and press **Get Roblox**.
 
-These are for developers. Only the Ubuntu package is released for the moment.
+On another distribution? You can [build it yourself](docs/building.md) as a Flatpak, an AppImage or with Nix.
 
-**Prerequisites:**
+## Themes
 
-- Git
-- Rust 1.88+
-- GTK4, `gtk4-layer-shell` and libadwaita
-- clang for VR support (optional; without it XylarBlox builds without VR)
-- flatpak-builder for building Flatpaks
-- curl for building AppImages
+Seven looks, four of them with a live background. The motion pauses while you play and follows your system's reduced animation setting.
 
-**Fetch source:**
+<img src="assets/screenshots/themes.webp" alt="The XylarBlox themes side by side" width="860">
 
-```
-git clone https://github.com/XylarBloxHQ/XylarBlox && cd xylarblox
-```
+| Theme | What it looks like |
+| --- | --- |
+| **Monochrome** | Black and white, with lines that draw themselves in |
+| **Mac Tahoe** | Light glass over a gray grid |
+| **Noctalia** | Midnight blue with lilac accents |
+| **Topo Drift** | Contour lines of a landscape that keeps shifting |
+| **White Sakura** | A white tree over misty water, with falling petals |
+| **Event Horizon** | A black hole and its spinning disk |
+| **Paper Tide** | Layers of gray paper moving like waves |
 
-**Build directly from source:**
+Pick yours in **Settings → General → App theme**.
 
-```
-cargo build
-```
+## Features
 
-**Build Flatpak:**
+**Play**
+- Roblox Player and Roblox Studio, installed and updated for you
+- Opens Roblox links from your browser and place files from your file manager
+- Recent servers, with one click to go back
+- VR through OpenXR
 
-```
-cd build/flatpak && flatpak-builder --force-clean --user --install-deps-from=flathub --repo=repo --install build-dir org.xylarblox.XylarBlox.yml
-```
+**Tune**
+- Ultra Performance preset that lightens the graphics and keeps lights and shadows
+- FPS cap, renderer, frame pacing and graphics card selection
+- FastFlags editor that knows Roblox's allowlist
+- MangoHud overlay and launch wrappers such as gamescope and gamemode
 
-**Build AppImage:**
+**Make it yours**
+- Custom sounds, cursors, fonts and textures
+- Mods are switched off automatically if they make Roblox crash
+- Discord status, playtime counter and system tray
 
-```
-./build/appimage/build.sh
-```
+**Stay in control**
+- Optional blocking of Roblox telemetry
+- Your sign-in stays on your computer
+- Diagnostics archives leave out cookies and join tickets
 
-The AppImage is written to `build/appimage/XylarBlox-x86_64.AppImage`.
+## Help
 
-**Build a Debian package (as root in an Ubuntu 24.04 container):**
+- Ask on [Discord](https://discord.gg/CQ6Et3Kws7).
+- Found a bug? Create an archive in **Settings → General** with the diagnostics button and attach it to an [issue](https://github.com/XylarBloxHQ/XylarBlox/issues).
+- Looking for logs or mods? See [where XylarBlox keeps its files](docs/files.md).
 
-```
-./build/deb/prepare.sh
-./build/deb/build.sh
-```
+## Contributing
 
-The package is written to `build/deb/XylarBlox-v<version>-amd64.deb`. `prepare.sh` installs the build dependencies and builds the GTK and libadwaita that the package carries, because Ubuntu 24.04 ships older ones. The package needs glibc 2.39-0ubuntu8.14 or newer; when it is missing, XylarBlox offers to update it from the system's repositories.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [AI usage policy](AI_USAGE_POLICY.md) first, then follow [the build guide](docs/building.md).
 
-**Nix:**
+## Credits
 
-Try it without installing:
-
-```sh
-nix run github:XylarBloxHQ/XylarBlox
-```
-
-Flake input:
-
-```Nix
-{
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    xylarblox.url = "github:XylarBloxHQ/XylarBlox";
-  };
-}
-```
-
-```Nix
-{
-  environment.systemPackages = with pkgs; [
-    inputs.xylarblox.packages.${pkgs.stdenv.hostPlatform.system}.xylarblox
-  ];
-}
-```
-
-## Rosemary builds
-
-XylarBlox downloads its own build of Rosemary from [rosemary-xbhq](https://github.com/XylarBloxHQ/rosemary-xbhq/releases), for x86-64 and aarch64.
-
-A release is picked up when:
-
-- it's public, and neither a draft nor a prerelease
-- its tag looks like `v0.6.2-xbhq.1`
-- it has `SHA256SUMS` and `rosemary-steam-tool-<version>-<architecture>.tar.zst` (or `.tar.gz`)
-
-## Relevant directories
-
-- `~/.local/share/xylarblox`: Where XylarBlox stores its data
-- `~/.local/share/xylarblox/prefix`: The Rosemary prefix Roblox runs in
-- `~/.local/share/xylarblox/rosemary/<version>`: Installed Rosemary versions
-- `~/.local/share/xylarblox/roblox`: The Roblox Player installation
-- `~/.local/share/xylarblox/logs`: XylarBlox and Roblox logs
-- `~/.local/share/xylarblox/modifications`: Your own files that XylarBlox overlays onto the Roblox client (see the Mods settings)
-- `~/.local/share/xylarblox/mods-backup`: The original Roblox files that mods replaced, so they can be put back
-- `~/.cache/xylarblox/downloads`: Downloaded files, such as Rosemary and Roblox packages
-- `~/.cache/xylarblox/vr`: The VR library Rosemary loads into Roblox
-- `~/.local/share/butter/runners` and `~/.var/app/io.github.microlift.butter/data/butter/runners`: Butter runner directories that XylarBlox also detects runners from
+- [Quadra](https://github.com/QuadraHQ/Quadra), the MIT-licensed launcher XylarBlox is based on
+- [Rosemary](https://github.com/microlift/rosemary), which runs macOS apps on Linux
+- [GTK](https://gtk.org) and [libadwaita](https://gnome.pages.gitlab.gnome.org/libadwaita/)
 
 ## License
 
-GPL-3.0-only.
+XylarBlox is licensed under [GPL-3.0-only](LICENSE). The parts that come from Quadra keep their [MIT license notice](LICENSE-QUADRA).
+
+XylarBlox isn't affiliated with or endorsed by Roblox Corporation.

@@ -18,16 +18,14 @@ pub fn environment_variables_group(
 ) -> adw::PreferencesGroup {
     let add_button = gtk::Button::builder()
         .icon_name("list-add-symbolic")
-        .tooltip_text("Add a variable")
+        .tooltip_text("New variable")
         .css_classes(["flat"])
         .valign(gtk::Align::Center)
         .build();
 
     let group = adw::PreferencesGroup::builder()
         .title("Environment variables")
-        .description(
-            "Extra variables passed to Rosemary when Roblox starts, written as NAME=value.",
-        )
+        .description("Handed to Rosemary at launch. Type them as NAME=value.")
         .header_suffix(&add_button)
         .build();
 
@@ -67,12 +65,12 @@ fn add_variable_row(
 ) -> adw::EntryRow {
     let enabled_switch = gtk::Switch::builder()
         .active(variable.enabled)
-        .tooltip_text("Pass this variable to Rosemary")
+        .tooltip_text("Use this variable")
         .valign(gtk::Align::Center)
         .build();
     let remove_button = gtk::Button::builder()
         .icon_name("user-trash-symbolic")
-        .tooltip_text("Remove this variable")
+        .tooltip_text("Delete variable")
         .css_classes(["flat"])
         .valign(gtk::Align::Center)
         .build();

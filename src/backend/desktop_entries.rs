@@ -167,19 +167,19 @@ impl Shortcut {
             Self::XylarBlox => (
                 "org.xylarblox.XylarBlox.desktop",
                 "XylarBlox",
-                "Opens XylarBlox",
+                "Shows the XylarBlox window",
                 None,
             ),
             Self::Roblox => (
                 "org.xylarblox.XylarBlox.Roblox.desktop",
                 "Roblox",
-                "Starts Roblox without opening XylarBlox",
+                "Goes straight into Roblox",
                 Some("--roblox"),
             ),
             Self::Studio => (
                 "org.xylarblox.XylarBlox.Studio.desktop",
                 "Roblox Studio",
-                "Starts Roblox Studio without opening XylarBlox",
+                "Goes straight into Roblox Studio",
                 Some("--studio"),
             ),
         };

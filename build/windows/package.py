@@ -31,5 +31,6 @@ with tempfile.TemporaryDirectory(dir=args.archive.parent) as temp:
     for directory in ("glib-2.0/schemas", "icons", "licenses"):
         shutil.copytree(args.gtk_prefix / "share" / directory, root / "share" / directory)
     subprocess.run(["glib-compile-schemas", root / "share/glib-2.0/schemas"], check=True)
-    shutil.copy(Path(__file__).resolve().parents[2] / "LICENSE", root)
+    for license_file in ("LICENSE", "LICENSE-QUADRA"):
+        shutil.copy(Path(__file__).resolve().parents[2] / license_file, root)
     shutil.make_archive(str(args.archive.with_suffix("")), "zip", temp, "XylarBlox")

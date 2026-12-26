@@ -3,7 +3,7 @@ use anyhow::anyhow;
 use gtk::glib;
 use std::cell::Cell;
 
-const TASK_STOPPED_UNEXPECTEDLY: &str = "The background task stopped unexpectedly.";
+const TASK_STOPPED_UNEXPECTEDLY: &str = "A background job ended before it was done.";
 
 enum ProgressUpdate {
     Step(String),

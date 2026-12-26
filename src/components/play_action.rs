@@ -57,7 +57,7 @@ impl PlayAction {
                 Client::Studio => Some("Roblox Studio is already running."),
             },
             Self::Play(client) if !state.can_start(client) => {
-                Some("The selected runner isn't installed. Choose another one in Settings.")
+                Some("That runner isn't on this computer. Pick a different one in Settings.")
             }
             _ => None,
         }
@@ -65,8 +65,8 @@ impl PlayAction {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Install(Client::Player) => "Install Roblox",
-            Self::Install(Client::Studio) => "Install Roblox Studio",
+            Self::Install(Client::Player) => "Get Roblox",
+            Self::Install(Client::Studio) => "Get Roblox Studio",
             Self::Play(_) => "Play",
             Self::Opening => "Opening…",
             Self::Stop => "Stop",

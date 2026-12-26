@@ -13,20 +13,19 @@ pub fn ask_for_discord_access_when_turned_on(row: &adw::SwitchRow) {
 
 fn show_discord_access_dialog(row: &adw::SwitchRow, missing: &MissingDiscordAccess) {
     let found = if missing.discords.is_empty() {
-        "XylarBlox couldn't find Discord running, so this allows every Discord app it supports. \
-         To allow only yours, open Discord and turn this on again."
+        "No Discord app is open, so the command covers all supported ones. Open yours and try again to cover just that one."
             .to_owned()
     } else {
         format!(
-            "XylarBlox found {} running, but runs as a Flatpak, so it can't reach it yet.",
+            "{} is open, but Flatpak blocks the connection.",
             missing.discords.join(" and ")
         )
     };
 
     show_command_dialog(
         row,
-        "Let XylarBlox reach Discord",
-        &format!("{found} Run this in a terminal to allow it, then restart XylarBlox:"),
+        "Grant access to Discord",
+        &format!("{found} Paste this into a terminal, then reopen XylarBlox:"),
         &missing.command,
     );
 }

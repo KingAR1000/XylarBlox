@@ -46,7 +46,7 @@ pub fn settings_properties(xml: &str) -> anyhow::Result<Vec<Property<'_>>> {
         {
             let length = markup[opening.len()..]
                 .find(closing)
-                .context("The file ends in the middle of a section.")?;
+                .context("The file stops partway through a section.")?;
             if let Some(element) = open.last_mut() {
                 element.has_markup_inside = true;
             }
@@ -54,14 +54,14 @@ pub fn settings_properties(xml: &str) -> anyhow::Result<Vec<Property<'_>>> {
             continue;
         }
 
-        let length = tag_length(markup).context("The file ends in the middle of a tag.")?;
+        let length = tag_length(markup).context("The file stops partway through a tag.")?;
         position = start + length;
         let inside = &markup[1..length - 1];
 
         if let Some(tag) = inside.strip_prefix('/') {
             let element = open
                 .pop()
-                .context("A tag is closed but was never opened.")?;
+                .context("There's a closing tag without an opening one.")?;
             if element.tag != tag.trim_end() {
                 bail!("<{}> is closed by </{}>.", element.tag, tag.trim_end());
             }
@@ -102,7 +102,7 @@ pub fn settings_properties(xml: &str) -> anyhow::Result<Vec<Property<'_>>> {
     }
 
     if !open.is_empty() || !closed_root {
-        bail!("The file is incomplete.");
+        bail!("Part of the file is missing.");
     }
     if !found_settings {
         bail!("The file has no {SETTINGS_ITEM_CLASS}.");

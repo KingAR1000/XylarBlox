@@ -5,7 +5,7 @@ use gtk::glib;
 
 pub fn logs_button(state: &AppState) -> gtk::Button {
     let content = adw::ButtonContent::builder()
-        .label("Show Logs")
+        .label("Logs")
         .icon_name("utilities-terminal-symbolic")
         .build();
 

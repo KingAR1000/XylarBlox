@@ -5,10 +5,9 @@ use gtk::glib;
 
 pub fn integration_section(state: &AppState) -> gtk::Box {
     let group = adw::PreferencesGroup::builder()
-        .title("App menu")
+        .title("Shortcuts")
         .description(
-            "Adds entries to your app menu. The Roblox and Roblox Studio entries start them \
-             straight away, showing only their progress while they open.",
+            "Put launchers in your app menu. The Roblox ones skip this window and go right into the game.",
         )
         .build();
     for shortcut in Shortcut::ALL {
@@ -16,8 +15,8 @@ pub fn integration_section(state: &AppState) -> gtk::Box {
     }
 
     let handlers_group = adw::PreferencesGroup::builder()
-        .title("Links and files")
-        .description("Makes XylarBlox the app your system uses for these.")
+        .title("Default app")
+        .description("Choose what your system hands over to XylarBlox.")
         .build();
     for handler in Handler::ALL {
         handlers_group.add(&handler_row(state, handler));

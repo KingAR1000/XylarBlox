@@ -56,7 +56,7 @@ pub fn install(progress: &Progress) -> anyhow::Result<()> {
          Install Rosemary yourself or with Butter instead.",
         SUPPORTED_ARCHITECTURES.join(" and ")
     );
-    progress.step("Finding the latest Rosemary");
+    progress.step("Looking up the newest Rosemary");
     let latest =
         release::newest()?.context("No XylarBlox build of Rosemary has been released yet.")?;
     update(&latest, progress)
@@ -145,7 +145,7 @@ fn install_archive(archive: &Archive, progress: &Progress) -> anyhow::Result<()>
     let version = archive.version;
 
     let downloaded = paths::downloads_directory().join(archive.name);
-    progress.step(format!("Downloading Rosemary {version}"));
+    progress.step(format!("Fetching Rosemary {version}"));
     let checksum = download_file_and_hash(archive.url, &downloaded, progress)?;
     if checksum != archive.sha256 {
         let _ = fs::remove_file(&downloaded);
@@ -155,7 +155,7 @@ fn install_archive(archive: &Archive, progress: &Progress) -> anyhow::Result<()>
         );
     }
 
-    progress.step(format!("Unpacking Rosemary {version}"));
+    progress.step(format!("Extracting Rosemary {version}"));
     let destination = paths::xylarblox_rosemary_directory(version);
     let unpacking = destination.with_file_name(format!(".{version}.unpacking"));
     remove_directory_if_present(&unpacking)?;
@@ -175,17 +175,17 @@ fn unpack(archive: &Path, unpacking: &Path) -> anyhow::Result<()> {
         let path = entry.path()?.into_owned();
         let stayed_inside = entry
             .unpack_in(unpacking)
-            .with_context(|| format!("Couldn't unpack {}", path.display()))?;
+            .with_context(|| format!("Extracting {} failed", path.display()))?;
         ensure!(
             stayed_inside,
-            "Refused to unpack {}: it points outside the archive.",
+            "Skipped {}: its path leaves the archive.",
             path.display()
         );
     }
 
     ensure!(
         unpacking.join(EXECUTABLE_INSIDE_ARCHIVE).is_file(),
-        "The Rosemary download has no {EXECUTABLE_INSIDE_ARCHIVE}."
+        "{EXECUTABLE_INSIDE_ARCHIVE} is missing from the Rosemary download."
     );
     Ok(())
 }

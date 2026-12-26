@@ -259,39 +259,41 @@ statuspage, toastoverlay, clamp {
 }
 preferencespage > scrolledwindow > viewport > clamp > box { margin: 14px 15px; border-spacing: 16px; }
 
-preferencesgroup > box > box.header { margin-bottom: 7px; }
+preferencesgroup > box > box.header { min-height: 0; margin: 4px 2px 8px; }
 preferencesgroup > box > box.header label.title,
 preferencesgroup > box > box.header label.heading {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  color: #5c5c5c;
+  letter-spacing: 0;
+  color: #ffffff;
 }
 preferencesgroup > box > box.header > box.labels > label.body,
 preferencesgroup > box > box.header label.description,
 preferencespage > scrolledwindow > viewport > clamp > box > label.description {
   font-size: 12px;
-  color: #9a9a9a;
+  color: #b0b0b0;
   opacity: 1;
 }
 
 list.boxed-list, list.boxed-list-separate > row, .card {
-  background-color: rgba(30, 30, 30, 0.4);
-  border: 1px solid #1e1e1e;
+  background-color: rgba(17, 17, 17, 0.92);
+  border: 1px solid #2c2c2c;
+  border-radius: 8px;
   box-shadow: none;
   color: #e8e8e8;
 }
 list.boxed-list > row {
   background-color: transparent;
-  border-bottom: 1px solid #1e1e1e;
+  border-bottom: 1px solid #242424;
   outline-offset: -2px;
   transition: background-color 120ms ease;
 }
-list.boxed-list > row:last-child { border-bottom: none; }
+list.boxed-list > row:first-child { border-top-left-radius: 7px; border-top-right-radius: 7px; }
+list.boxed-list > row:last-child { border-bottom: none; border-bottom-left-radius: 7px; border-bottom-right-radius: 7px; }
 list.boxed-list > row.activatable:hover { background-color: #1c1c1c; }
 list.boxed-list > row.activatable:active { background-color: rgba(240, 240, 240, 0.08); }
 row .title { font-size: 13px; font-weight: 400; color: #e8e8e8; }
-row .subtitle { font-size: 11.5px; color: #9a9a9a; opacity: 1; }
+row .subtitle { font-size: 11.5px; color: #a8a8a8; opacity: 1; }
 row.mono-subtitle .subtitle { font-family: "JetBrains Mono", "Adwaita Mono", "Source Code Pro", monospace; font-size: 10.5px; }
 row.error .title { color: #ffffff; font-weight: 600; }
 row.expander > box > list > row { background-color: transparent; }
@@ -307,15 +309,17 @@ switch {
   padding: 2px;
   background-color: transparent;
   background-image: none;
-  border: 1px solid #5c5c5c;
+  border: 1px solid #6a6a6a;
+  border-radius: 5px;
   box-shadow: none;
   transition: background-color 160ms ease, border-color 160ms ease;
 }
 switch > slider {
-  min-width: 13px;
-  min-height: 9px;
+  min-width: 16px;
+  min-height: 14px;
   margin: 0;
-  background-color: #5c5c5c;
+  border-radius: 3px;
+  background-color: #8a8a8a;
   background-image: none;
   border: none;
   box-shadow: none;
@@ -323,8 +327,8 @@ switch > slider {
 }
 switch > image { -gtk-icon-size: 9px; min-width: 0; min-height: 0; margin: 0; padding: 0; opacity: 0; }
 switch:hover { border-color: #9a9a9a; }
-switch:checked { background-color: rgba(240, 240, 240, 0.14); border-color: #f0f0f0; }
-switch:checked > slider { background-color: #f0f0f0; }
+switch:checked { background-color: #f0f0f0; border-color: #f0f0f0; }
+switch:checked > slider { background-color: #111111; }
 switch:disabled { opacity: 0.45; filter: none; }
 
 entry, spinbutton, searchbar entry, text.search, row.entry text {
@@ -621,3 +625,57 @@ button:not(.flat):not(.link):not(.tab):hover { background-color: #ffffff; }
 button:not(.flat):not(.link):not(.tab):active { background-color: #d7d7d7; }
 button:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
 button:disabled { opacity: 0.45; }
+
+headerbar { min-height: 48px; background-color: transparent; border-bottom: none; }
+headerbar viewswitcher {
+  padding: 3px;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  background-color: rgba(14, 14, 14, 0.9);
+}
+headerbar viewswitcher button { min-width: 112px; min-height: 28px; border-radius: 9px; color: #a8a8a8; }
+headerbar viewswitcher button:hover { background-color: rgba(255, 255, 255, 0.07); color: #ffffff; }
+.monochrome .app-header viewswitcher button:checked { background-color: #f0f0f0; color: #111111; }
+inline-view-switcher toggle-group { padding: 3px; border: 1px solid #2a2a2a; border-radius: 12px; background-color: rgba(14, 14, 14, 0.9); }
+inline-view-switcher toggle { padding: 3px 14px; border-radius: 9px; color: #a8a8a8; }
+inline-view-switcher toggle:checked { background-color: #2c2c2c; color: #ffffff; }
+
+.client-surface {
+  margin: 20px;
+  padding: 30px 46px;
+  border: 1px solid #2a2a2a;
+  border-radius: 22px;
+  background-color: rgba(12, 12, 12, 0.86);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+.client-surface .title-1 { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; color: #ffffff; }
+.client-surface .app-icon { filter: drop-shadow(0 0 22px rgba(255, 255, 255, 0.16)); }
+.client-surface button.flat { border-radius: 9px; color: #b8b8b8; }
+.client-surface button.play-launch.pill:not(.flat):not(.link):not(.tab) { min-width: 150px; border-radius: 12px; }
+
+.settings-page separator.vertical { background: transparent; }
+.settings-sidebar {
+  margin: 10px 4px 12px 12px;
+  border: 1px solid #2a2a2a;
+  border-radius: 14px;
+  background-color: rgba(12, 12, 12, 0.9);
+}
+.settings-sidebar row { margin: 1px 7px; border-radius: 9px; color: #b8b8b8; }
+.settings-sidebar row:hover { background-color: rgba(255, 255, 255, 0.07); }
+.settings-sidebar row:selected { background-color: #f0f0f0; }
+.settings-sidebar row:selected label, .settings-sidebar row:selected image { color: #111111; }
+.settings-page > stack > scrolledwindow > viewport > clamp { margin-top: 10px; margin-bottom: 14px; }
+list.boxed-list, .card { border-radius: 14px; }
+list.boxed-list > row:first-child { border-top-left-radius: 13px; border-top-right-radius: 13px; }
+list.boxed-list > row:last-child { border-bottom-left-radius: 13px; border-bottom-right-radius: 13px; }
+preferencesgroup > box > box.header { margin: 4px 12px 8px; }
+switch { padding: 3px; border-radius: 999px; }
+switch > slider { min-width: 16px; min-height: 16px; border-radius: 999px; }
+popover > contents, popover.menu > contents { border-radius: 14px; }
+popover modelbutton, popover listview > row, popover list > row { border-radius: 9px; }
+dialog.alert sheet, dialog sheet { border-radius: 20px; }
+entry, spinbutton, tooltip, tooltip.background { border-radius: 9px; }
+toast { border-radius: 999px; }
+button.flat { border-radius: 9px; }
+row button:not(.flat):not(.link):not(.tab) { padding: 5px 13px; }
+row.spin spinbutton > button:not(.flat):not(.link):not(.tab) { min-width: 26px; min-height: 26px; padding: 0; border-radius: 8px; }

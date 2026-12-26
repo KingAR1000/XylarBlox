@@ -39,17 +39,17 @@ pub fn account_group(state: &AppState) -> adw::PreferencesGroup {
 
 fn show_account(row: &adw::ActionRow, sign_out_button: &gtk::Button, state: &AppState) {
     row.set_subtitle(if state.signed_in() {
-        "Signed in. The session is stored only on this computer"
+        "You're signed in. The session never leaves this computer"
     } else {
-        "Not signed in"
+        "Signed out"
     });
     sign_out_button.set_sensitive(state.signed_in() && !state.running());
 }
 
 fn confirm_sign_out(button: &gtk::Button, state: &AppState) {
     let dialog = adw::AlertDialog::builder()
-        .heading("Sign out of Roblox?")
-        .body("XylarBlox deletes the saved session. You'll sign in again the next time you play.")
+        .heading("Leave your Roblox account?")
+        .body("The saved session is erased, so Roblox asks you to sign in next time.")
         .build();
     dialog.add_response(CANCEL_RESPONSE, "Cancel");
     dialog.add_response(SIGN_OUT_RESPONSE, "Sign out");

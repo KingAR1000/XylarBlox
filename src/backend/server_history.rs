@@ -1,5 +1,5 @@
 use super::background::run_quietly;
-use super::game_activity::{self, GameEvent};
+use super::game_activity::GameEvent;
 use super::game_details;
 use super::paths;
 use super::regions::PickedServer;
@@ -16,19 +16,19 @@ thread_local! {
 
 pub fn initialize(state: &AppState) {
     state.set_server_history(read());
+}
 
-    state.connect_log_appended(|state, output| {
-        for event in game_activity::events_in(output) {
-            if let GameEvent::Joining {
-                place_id,
-                job_id,
-                server_address,
-            } = event
-            {
-                remember_join(state, place_id, job_id, server_address);
-            }
+pub fn follow_game(state: &AppState, events: &[GameEvent]) {
+    for event in events {
+        if let GameEvent::Joining {
+            place_id,
+            job_id,
+            server_address,
+        } = event
+        {
+            remember_join(state, *place_id, job_id.clone(), server_address.clone());
         }
-    });
+    }
 }
 
 pub fn expect_join_to(picked_server: PickedServer) {

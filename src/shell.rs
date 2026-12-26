@@ -1,3 +1,4 @@
+use crate::theme::Theme;
 use adw::prelude::*;
 use gtk::glib;
 
@@ -42,19 +43,21 @@ pub fn surface(content: &impl IsA<gtk::Widget>, state: &crate::state::AppState) 
         Some("monochrome"),
     );
     backgrounds.add_named(&backdrop, Some("glass"));
+    backgrounds.add_named(
+        &crate::components::scenery::scenery_backdrop(state),
+        Some("scenery"),
+    );
     state.follow_properties(
         &["theme"],
         gtk::glib::clone!(
             #[weak]
             backgrounds,
             move |state| {
-                backgrounds.set_visible_child_name(
-                    if state.theme() != crate::theme::Theme::Monochrome {
-                        "glass"
-                    } else {
-                        "monochrome"
-                    },
-                );
+                backgrounds.set_visible_child_name(match state.theme() {
+                    Theme::Monochrome => "monochrome",
+                    Theme::MacTahoe | Theme::Noctalia => "glass",
+                    _ => "scenery",
+                });
             }
         ),
     );
@@ -65,14 +68,10 @@ pub fn surface(content: &impl IsA<gtk::Widget>, state: &crate::state::AppState) 
             #[weak]
             overlay,
             move |state| {
-                for class in ["monochrome", "mac-tahoe", "noctalia"] {
-                    overlay.remove_css_class(class);
+                for theme in Theme::ALL {
+                    overlay.remove_css_class(theme.css_class());
                 }
-                overlay.add_css_class(match state.theme() {
-                    crate::theme::Theme::Monochrome => "monochrome",
-                    crate::theme::Theme::MacTahoe => "mac-tahoe",
-                    crate::theme::Theme::Noctalia => "noctalia",
-                });
+                overlay.add_css_class(state.theme().css_class());
             }
         ),
     );

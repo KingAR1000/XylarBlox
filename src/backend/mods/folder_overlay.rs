@@ -6,10 +6,7 @@ use std::path::Path;
 
 const IGNORED_NAMES: [&str; 2] = ["README.txt", ".DS_Store"];
 const DELETE_MARKER: &str = "_Delete";
-const README: &str = "Place custom files here to override Roblox content.\n\
-For example: textures/Cursors/KeyboardMouse/ArrowCursor.png\n\
-or sounds/ouch.ogg\n\
-Name a file like ouch_Delete.ogg to remove the original sounds/ouch.ogg.\n";
+const README: &str = "Files in this folder replace the ones Roblox ships.\nKeep the same path, such as sounds/ouch.ogg\nor textures/Cursors/KeyboardMouse/ArrowCursor.png\nTo drop an original file, add _Delete to its name: ouch_Delete.ogg removes sounds/ouch.ogg.\n";
 
 pub fn create_folder(mods_directory: &Path) -> io::Result<()> {
     std::fs::create_dir_all(mods_directory)?;

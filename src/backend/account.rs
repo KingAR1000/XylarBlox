@@ -17,11 +17,11 @@ pub fn refresh(state: &AppState) {
 
 pub fn sign_out(state: &AppState) {
     if state.running() {
-        state.report_error("Close Roblox before signing out, or it would save the session again.");
+        state.report_error("Quit Roblox first. While it's open it would write the session back.");
         return;
     }
     let Some(prefix_directory) = prefix::directory_for(&state.prefix()) else {
-        state.report_error("XylarBlox can only sign out of its own prefix.");
+        state.report_error("Signing out only works for the prefix XylarBlox manages.");
         return;
     };
 
@@ -34,7 +34,7 @@ pub fn sign_out(state: &AppState) {
         })
         .collect();
     if !failed.is_empty() {
-        state.report_error(&format!("Couldn't sign out:\n{}", failed.join("\n")));
+        state.report_error(&format!("Signing out failed:\n{}", failed.join("\n")));
     }
     refresh(state);
 }

@@ -7,7 +7,7 @@ use gtk::glib;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-const UNKNOWN_LOCATION: &str = "Unknown location";
+const UNKNOWN_LOCATION: &str = "Location unknown";
 
 type ShownRows = Rc<RefCell<Vec<gtk::Widget>>>;
 
@@ -16,15 +16,14 @@ pub fn history_groups(
     join_availability: &JoinAvailability,
 ) -> [adw::PreferencesGroup; 2] {
     let history_group = adw::PreferencesGroup::builder()
-        .title("Server history")
+        .title("Recent servers")
         .description(
-            "Servers you joined with XylarBlox. Rejoining asks Roblox for the same server, \
-             and Roblox picks a new one if it has closed.",
+            "Go back to a server you've played on. If it's gone, Roblox puts you in another one.",
         )
         .build();
 
     let forget_row = adw::ButtonRow::builder()
-        .title("Clear history")
+        .title("Forget all")
         .css_classes(["destructive-action"])
         .build();
     forget_row.connect_activated(glib::clone!(
@@ -96,8 +95,8 @@ fn show_history(
 
 fn nothing_played_row() -> adw::ActionRow {
     adw::ActionRow::builder()
-        .title("No servers yet")
-        .subtitle("Games you join will show up here.")
+        .title("Nothing here yet")
+        .subtitle("Servers appear once you join a game.")
         .build()
 }
 

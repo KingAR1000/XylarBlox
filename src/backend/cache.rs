@@ -22,18 +22,18 @@ pub fn clear(state: &AppState, when_finished: impl FnOnce(u64) + 'static) {
         return;
     }
     if state.running() {
-        state.report_error("Close Roblox before clearing its cache.");
+        state.report_error("Quit Roblox before you clear its cache.");
         return;
     }
     let Some(prefix_directory) = prefix::directory_for(&state.prefix()) else {
-        state.report_error("XylarBlox can only clear the cache of its own prefix.");
+        state.report_error("Only the cache of the prefix XylarBlox manages can be cleared.");
         return;
     };
 
     run_task(
         state,
         move |progress| {
-            progress.step("Clearing the Roblox cache");
+            progress.step("Emptying the Roblox cache");
             remove_cached(&prefix_directory)
         },
         move |_, freed| when_finished(freed),
@@ -51,7 +51,7 @@ fn remove_cached(prefix_directory: &Path) -> anyhow::Result<u64> {
         }
     }
     if !failures.is_empty() {
-        bail!("Couldn't clear the cache:\n{}", failures.join("\n"));
+        bail!("Emptying the cache failed:\n{}", failures.join("\n"));
     }
     Ok(freed)
 }

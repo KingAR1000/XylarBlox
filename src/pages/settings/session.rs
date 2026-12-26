@@ -3,29 +3,24 @@ use crate::state::AppState;
 use adw::prelude::*;
 
 pub fn session_group(state: &AppState) -> adw::PreferencesGroup {
-    let hide_row = switch_row(
-        state,
-        "hide-launcher-while-playing",
-        "Hide XylarBlox while playing",
-    );
-    hide_row.set_subtitle("Closes the window once Roblox opens. XylarBlox quits with the game");
+    let hide_row = switch_row(state, "hide-launcher-while-playing", "Get out of the way");
+    hide_row.set_subtitle("The window closes when Roblox opens, and XylarBlox ends with the game");
 
-    let reopen_row = switch_row(
-        state,
-        "open-after-exit",
-        "Open XylarBlox after Roblox exits",
-    );
-    let playtime_row = switch_row(state, "show-playtime", "Show playtime");
-    playtime_row.set_subtitle("Show your total Roblox playtime on the home page");
+    let reopen_row = switch_row(state, "open-after-exit", "Come back after the game");
+    let playtime_row = switch_row(state, "show-playtime", "Playtime counter");
+    playtime_row.set_subtitle("Your total time in Roblox, on the home page");
 
-    let location_row = switch_row(state, "notify-server-location", "Notify of server location");
+    let location_row = switch_row(
+        state,
+        "notify-server-location",
+        "Tell me where the server is",
+    );
     location_row.set_subtitle(
-        "Looks up where your server is through ipinfo.io and shows a notification. \
-         ipinfo.io is sent the server's address and sees your own",
+        "A notification with the server's city. ipinfo.io receives the server's address and sees yours too",
     );
 
     let group = adw::PreferencesGroup::builder()
-        .title("While playing")
+        .title("During the game")
         .build();
     group.add(&hide_row);
     group.add(&reopen_row);
@@ -38,8 +33,8 @@ pub fn session_group(state: &AppState) -> adw::PreferencesGroup {
 
 fn cpu_core_limit_row(state: &AppState) -> adw::SpinRow {
     let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get() as u32);
-    let row = number_row(state, "cpu-core-limit", "Limit CPU cores", 0..=cores, 1);
-    row.set_subtitle("Experimental. 0 lets Roblox use every core");
+    let row = number_row(state, "cpu-core-limit", "CPU core limit", 0..=cores, 1);
+    row.set_subtitle("Experimental. 0 means no limit");
     row
 }
 
@@ -55,8 +50,7 @@ fn video_memory_row(state: &AppState) -> adw::SpinRow {
         VIDEO_MEMORY_STEP_MB,
     );
     row.set_subtitle(
-        "Tells Roblox how much video memory you have. 0 detects it. \
-         Raise it if textures look blurry on an integrated GPU",
+        "0 is automatic. A higher number can sharpen blurry textures on integrated graphics",
     );
     row
 }

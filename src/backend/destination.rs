@@ -46,18 +46,18 @@ impl Destination {
                 region_label,
                 avoided_job_ids,
             } => {
-                progress.step(format!("Looking for a server in {region_label}"));
+                progress.step(format!("Searching {region_label} for a server"));
                 match regions::pick_server(place_id, &region_key, &avoided_job_ids) {
                     Ok(Some(picked_server)) => Launch {
                         uri: Some(game_uri(place_id, Some(&picked_server.job_id))),
                         picked_server: Some(picked_server),
                     },
                     Ok(None) => {
-                        eprintln!("No server found in {region_label}, Roblox will choose one");
+                        eprintln!("Nothing open in {region_label}, leaving the choice to Roblox");
                         any_server_in(place_id)
                     }
                     Err(error) => {
-                        eprintln!("{error:#}, Roblox will choose a server");
+                        eprintln!("{error:#}, leaving the choice to Roblox");
                         any_server_in(place_id)
                     }
                 }

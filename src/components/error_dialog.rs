@@ -8,7 +8,7 @@ pub fn show_errors_from(state: &AppState, window: &adw::ApplicationWindow) {
         window,
         move |state| {
             let dialog =
-                adw::AlertDialog::new(Some("Something went wrong"), Some(&state.error_message()));
+                adw::AlertDialog::new(Some("That didn't work"), Some(&state.error_message()));
             dialog.add_response("close", "Close");
             dialog.present(Some(&window));
         }

@@ -6,7 +6,7 @@ use super::roblox_settings::roblox_settings_section;
 use super::studio::studio_section;
 use super::vr::vr_section;
 use crate::state::AppState;
-use crate::utils::{is_running_in_flatpak, scrollable};
+use crate::utils::{is_running_in_flatpak, scrollable_filled_once_shown};
 use adw::prelude::*;
 
 pub fn settings_page(state: &AppState) -> gtk::Widget {
@@ -14,44 +14,44 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
     stack.set_vexpand(true);
 
     stack.add_titled_with_icon(
-        &scrollable(&general_section(state)),
+        &section_page(state, general_section),
         Some("general"),
         "General",
         "preferences-system-symbolic",
     );
     let roblox = stack.add_titled_with_icon(
-        &scrollable(&roblox_settings_section(state)),
+        &section_page(state, roblox_settings_section),
         Some("roblox"),
         "Roblox",
         "video-display-symbolic",
     );
     stack.add_titled_with_icon(
-        &scrollable(&mods_section(state)),
+        &section_page(state, mods_section),
         Some("mods"),
         "Mods",
         "application-x-addon-symbolic",
     );
     stack.add_titled_with_icon(
-        &scrollable(&vr_section(state)),
+        &section_page(state, vr_section),
         Some("vr"),
         "VR",
         "input-gaming-symbolic",
     );
     stack.add_titled_with_icon(
-        &scrollable(&studio_section(state)),
+        &section_page(state, studio_section),
         Some("studio"),
         "Studio",
         "applications-engineering-symbolic",
     );
     if !is_running_in_flatpak() {
         stack.add_titled_with_icon(
-            &scrollable(&integration_section(state)),
+            &section_page(state, integration_section),
             Some("integration"),
             "Integration",
             "view-app-grid-symbolic",
         );
     }
-    let advanced_content = scrollable(&advanced_section(state));
+    let advanced_content = section_page(state, advanced_section);
     stack.add_titled_with_icon(
         &advanced_content,
         Some("advanced"),
@@ -73,4 +73,9 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
     stack.set_hexpand(true);
 
     crate::shell::settings(&stack)
+}
+
+fn section_page(state: &AppState, section: fn(&AppState) -> gtk::Box) -> gtk::ScrolledWindow {
+    let state = state.clone();
+    scrollable_filled_once_shown(move || section(&state))
 }

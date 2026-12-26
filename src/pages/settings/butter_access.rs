@@ -6,20 +6,20 @@ pub fn butter_access_row() -> Option<adw::ActionRow> {
     let command = backend::missing_butter_access()?;
 
     let button = gtk::Button::builder()
-        .label("Show how")
+        .label("Instructions")
         .valign(gtk::Align::Center)
         .build();
     let row = adw::ActionRow::builder()
-        .title("Looking for Butter runners?")
-        .subtitle("XylarBlox runs as a Flatpak, so it can only list the runners Butter installed once you allow it.")
+        .title("Using Butter?")
+        .subtitle("Flatpak keeps Butter's runners hidden until you grant access.")
         .build();
     row.add_suffix(&button);
 
     button.connect_clicked(move |button| {
         show_command_dialog(
             button,
-            "Let XylarBlox see Butter runners",
-            "Run this in a terminal to let XylarBlox read the runners Butter installed, then restart XylarBlox:",
+            "Grant access to Butter's runners",
+            "Paste this into a terminal, then reopen XylarBlox to see Butter's runners:",
             &command,
         );
     });

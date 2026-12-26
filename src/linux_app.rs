@@ -12,6 +12,7 @@ pub fn run() -> glib::ExitCode {
     if let Some(exit_code) = command_line::run_report_if_requested() {
         return exit_code;
     }
+    keep_libadwaita_styles();
 
     let app = Application::builder()
         .application_id(APP_ID)
@@ -62,4 +63,8 @@ pub fn run() -> glib::ExitCode {
     });
 
     app.run()
+}
+
+fn keep_libadwaita_styles() {
+    unsafe { glib::unsetenv("GTK_THEME") };
 }

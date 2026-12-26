@@ -14,17 +14,30 @@ pub enum LaunchRequest {
 
 const SIGN_IN_LINK_PREFIXES: [&str; 2] = ["roblox://single-sign-on/", "roblox-studio-auth:"];
 
+const PLACE_ID_FIELDS: [&str; 3] = ["placeid=", "placeid%3d", "placeid:"];
+
 impl LaunchRequest {
     pub fn sign_in_link(&self) -> Option<&str> {
-        let link = match self {
-            Self::Roblox { link } => link.as_deref()?,
-            Self::Studio(StudioTarget::Link(link)) => link,
-            Self::Studio(_) => return None,
-        };
+        let link = self.link()?;
         SIGN_IN_LINK_PREFIXES
             .iter()
             .any(|prefix| link.starts_with(prefix))
             .then_some(link)
+    }
+
+    pub fn link(&self) -> Option<&str> {
+        match self {
+            Self::Roblox { link } => link.as_deref(),
+            Self::Studio(StudioTarget::Link(link)) => Some(link),
+            Self::Studio(_) => None,
+        }
+    }
+
+    pub fn destination(&self) -> String {
+        match self.link().and_then(place_id_in) {
+            Some(place_id) => format!("game {place_id} in {}", self.client().name()),
+            None => self.client().name().to_owned(),
+        }
     }
 
     pub fn client(&self) -> Client {
@@ -35,6 +48,15 @@ impl LaunchRequest {
     }
 }
 
+fn place_id_in(link: &str) -> Option<String> {
+    let link = link.to_ascii_lowercase();
+    PLACE_ID_FIELDS.iter().find_map(|field| {
+        let (_, value) = link.split_once(field)?;
+        let place_id: String = value.chars().take_while(char::is_ascii_digit).collect();
+        (!place_id.is_empty()).then_some(place_id)
+    })
+}
+
 #[cfg(test)]
 mod sign_in_tests {
     use super::*;
@@ -43,6 +65,15 @@ mod sign_in_tests {
         LaunchRequest::Roblox {
             link: Some(link.to_owned()),
         }
+    }
+
+    #[test]
+    fn names_the_game_without_showing_the_rest_of_the_link() {
+        let website_link = "roblox-player:1+launchmode:play+gameinfo:SECRET+placelauncherurl:https%3A%2F%2Fwww.roblox.com%2FGame%2FPlaceLauncher.ashx%3Frequest%3DRequestGame%26placeId%3D1818%26isPlayTogetherGame%3Dfalse";
+        for link in ["roblox://experiences/start?placeId=1818", website_link] {
+            assert_eq!(roblox(link).destination(), "game 1818 in Roblox");
+        }
+        assert_eq!(roblox("roblox://home").destination(), "Roblox");
     }
 
     #[test]

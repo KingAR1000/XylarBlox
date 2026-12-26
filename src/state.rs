@@ -202,6 +202,12 @@ mod imp {
             cpu_core_limit: u32,
             video_memory_mb: u32,
             block_telemetry: bool,
+            isolate_files: bool,
+            lock_data_folders: bool,
+            confirm_links: bool,
+            skip_server_history: bool,
+            clear_traces_after_playing: bool,
+            sign_out_after_playing: bool,
             web_window: bool,
             web_compositing: bool,
             advanced_settings_visible: bool,
@@ -717,6 +723,12 @@ mod tests {
         assert_eq!(settings.runner, XYLARBLOX_RUNNER);
         assert_eq!(settings.prefix, XYLARBLOX_PREFIX);
         assert!(!settings.discord_rich_presence);
+        assert!(!settings.isolate_files);
+        assert!(!settings.lock_data_folders);
+        assert!(!settings.confirm_links);
+        assert!(!settings.skip_server_history);
+        assert!(!settings.clear_traces_after_playing);
+        assert!(!settings.sign_out_after_playing);
         assert!(settings.vr_mirror);
         assert!(settings.show_menu_bar);
         assert_eq!(settings.vr_render_scale, DEFAULT_VR_RENDER_SCALE);

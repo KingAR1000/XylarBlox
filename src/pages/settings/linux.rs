@@ -2,6 +2,7 @@ use super::advanced::advanced_section;
 use super::general::general_section;
 use super::integration::integration_section;
 use super::mods::mods_section;
+use super::privacy::privacy_section;
 use super::roblox_settings::roblox_settings_section;
 use super::studio::studio_section;
 use super::vr::vr_section;
@@ -18,6 +19,12 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
         Some("general"),
         "General",
         "preferences-system-symbolic",
+    );
+    stack.add_titled_with_icon(
+        &section_page(state, privacy_section),
+        Some("privacy"),
+        "Privacy",
+        "security-high-symbolic",
     );
     let roblox = stack.add_titled_with_icon(
         &section_page(state, roblox_settings_section),

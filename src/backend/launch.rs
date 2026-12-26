@@ -1,10 +1,11 @@
+use super::after_playing::Cleanup;
 use super::launch_request::StudioTarget;
 use super::runners::Runner;
 use super::vr::{self, VrSession};
 use super::web_window::{RunningWebWindow, WebWindow};
 use super::{
-    cpu_limit, fast_flags, gpus, live_log, mods, paths, performance, prefix, release_channel,
-    roblox, telemetry,
+    cpu_limit, fast_flags, file_isolation, gpus, live_log, mods, paths, performance, prefix,
+    release_channel, roblox, telemetry,
 };
 use crate::state::{
     AppState, Client, CommandKey, FastFlags, PresentationMode, Renderer, SwapInterval, TitleBar,
@@ -12,7 +13,7 @@ use crate::state::{
 };
 use crate::utils::{find_in_path, is_executable_file};
 use anyhow::Context;
-use gtk::glib;
+use gtk::{gio, glib};
 use nix::sys::prctl::set_pdeathsig;
 use nix::sys::signal::{Signal, killpg, raise};
 use nix::unistd::{Pid, getppid};
@@ -35,12 +36,17 @@ const GIO_MODULES_VARIABLE: &str = "GIO_EXTRA_MODULES";
 
 struct RunningRoblox {
     process_group: i32,
+    isolation: Vec<OsString>,
     rosemary: PathBuf,
     prefix_directory: Option<PathBuf>,
 }
 
 thread_local! {
     static RUNNING_ROBLOX: RefCell<Option<RunningRoblox>> = const { RefCell::new(None) };
+}
+
+pub fn log_file() -> PathBuf {
+    paths::logs_directory().join(LOG_FILE)
 }
 
 pub fn start_roblox(
@@ -127,7 +133,7 @@ fn run(
     web_window: Option<WebWindow>,
 ) -> anyhow::Result<()> {
     fs::create_dir_all(paths::logs_directory())?;
-    let log_path = paths::logs_directory().join(LOG_FILE);
+    let log_path = log_file();
     let mut log = File::create(&log_path)?;
     if let Some(first_log_line) = first_log_line {
         writeln!(log, "{first_log_line}")?;
@@ -156,6 +162,7 @@ fn run(
         .process_group(0);
     cpu_limit::limit(&mut command, state.cpu_core_limit());
     end_when_xylarblox_ends(&mut command);
+    let isolation = isolation_words(state, client, &runner.executable)?;
     let started_at = Instant::now();
 
     let mut child = command
@@ -163,6 +170,7 @@ fn run(
         .with_context(|| format!("{} failed to start", command.get_program().display()))?;
     RUNNING_ROBLOX.replace(Some(RunningRoblox {
         process_group: child.id() as i32,
+        isolation,
         rosemary: runner.executable.clone(),
         prefix_directory: prefix::directory_for(&state.prefix()),
     }));
@@ -185,6 +193,7 @@ fn run(
     glib::spawn_future_local(async move {
         let exited_cleanly = exit_receiver.recv().await.unwrap_or(true);
         RUNNING_ROBLOX.replace(None);
+        clean_up(&state).await;
         let crashed = !exited_cleanly && !state.stopping();
         if client == Client::Player {
             state.set_playtime_seconds(state.playtime_seconds() + started_at.elapsed().as_secs());
@@ -197,6 +206,21 @@ fn run(
     });
 
     Ok(())
+}
+
+async fn clean_up(state: &AppState) {
+    let Some(cleanup) = Cleanup::wanted_by(state) else {
+        return;
+    };
+    let failures = gio::spawn_blocking(move || cleanup.run())
+        .await
+        .unwrap_or_else(|_| vec!["The cleanup stopped unexpectedly.".to_owned()]);
+    if !failures.is_empty() {
+        state.report_error(&format!(
+            "Some of Roblox's files are still there:\n{}",
+            failures.join("\n")
+        ));
+    }
 }
 
 fn start_web_window(
@@ -243,6 +267,7 @@ pub fn hand_to_running_roblox(client: Client, link: &str) -> anyhow::Result<()> 
     RUNNING_ROBLOX.with_borrow(|running_roblox| {
         let running_roblox = running_roblox.as_ref().context("Roblox isn't running.")?;
         let mut handover = second_launch(
+            &running_roblox.isolation,
             &running_roblox.rosemary,
             &roblox::app_path(client),
             running_roblox.prefix_directory.as_deref(),
@@ -257,12 +282,13 @@ pub fn hand_to_running_roblox(client: Client, link: &str) -> anyhow::Result<()> 
 }
 
 fn second_launch(
+    isolation: &[OsString],
     rosemary: &Path,
     app: &Path,
     prefix_directory: Option<&Path>,
     link: &str,
 ) -> Command {
-    let mut command = Command::new(rosemary);
+    let mut command = command_through(isolation, rosemary);
     command
         .arg(app)
         .arg(link)
@@ -352,7 +378,12 @@ fn tuning(state: &AppState) -> performance::Tuning {
 }
 
 fn rosemary_command(state: &AppState, client: Client, rosemary: &Path) -> anyhow::Result<Command> {
-    let mut command = wrapped_command(&launch_wrapper_for(state, client), rosemary)?;
+    let mut words: Vec<OsString> = launch_wrapper_words(&launch_wrapper_for(state, client))?
+        .into_iter()
+        .map(OsString::from)
+        .collect();
+    words.extend(isolation_words(state, client, rosemary)?);
+    let mut command = command_through(&words, rosemary);
     command.env_remove(GIO_MODULES_VARIABLE);
     Ok(command)
 }
@@ -364,14 +395,26 @@ fn launch_wrapper_for(state: &AppState, client: Client) -> String {
     }
 }
 
-fn wrapped_command(wrapper: &str, rosemary: &Path) -> anyhow::Result<Command> {
-    let words = launch_wrapper_words(wrapper)?;
+fn isolation_words(
+    state: &AppState,
+    client: Client,
+    rosemary: &Path,
+) -> anyhow::Result<Vec<OsString>> {
+    if !state.isolate_files() || client == Client::Studio || state.vr() {
+        return Ok(Vec::new());
+    }
+    let prefix_directory =
+        prefix::location_of(&state.prefix()).context("The prefix couldn't be found.")?;
+    file_isolation::command_words(rosemary, &prefix_directory)
+}
+
+fn command_through(words: &[OsString], rosemary: &Path) -> Command {
     let Some((program, arguments)) = words.split_first() else {
-        return Ok(Command::new(rosemary));
+        return Command::new(rosemary);
     };
     let mut command = Command::new(program);
     command.args(arguments).arg(rosemary);
-    Ok(command)
+    command
 }
 
 fn launch_wrapper_words(wrapper: &str) -> anyhow::Result<Vec<String>> {
@@ -702,6 +745,7 @@ mod tests {
     #[test]
     fn a_link_for_running_roblox_launches_its_app_again_in_the_same_prefix() {
         let command = second_launch(
+            &[],
             Path::new("/rosemary"),
             Path::new("/RobloxPlayer.app"),
             Some(Path::new("/prefix")),
@@ -715,6 +759,39 @@ mod tests {
         assert!(command.get_envs().any(|(name, value)| {
             name == "ROSEMARY_PREFIX" && value == Some("/prefix".as_ref())
         }));
+    }
+
+    #[test]
+    fn rosemary_comes_last_after_everything_that_wraps_it() {
+        let words = ["gamemoderun", "bwrap", "--tmpfs", "/home"].map(OsString::from);
+        let command = command_through(&words, Path::new("/rosemary"));
+        assert_eq!(command.get_program(), "gamemoderun");
+        assert_eq!(
+            command.get_args().collect::<Vec<_>>(),
+            ["bwrap", "--tmpfs", "/home", "/rosemary"]
+        );
+        assert_eq!(
+            command_through(&[], Path::new("/rosemary")).get_program(),
+            "/rosemary"
+        );
+    }
+
+    #[test]
+    fn studio_and_vr_are_never_isolated() {
+        let state: AppState = glib::Object::new();
+        state.set_isolate_files(true);
+        let rosemary = Path::new("/rosemary");
+        assert!(
+            isolation_words(&state, Client::Studio, rosemary)
+                .unwrap()
+                .is_empty()
+        );
+        state.set_vr(true);
+        assert!(
+            isolation_words(&state, Client::Player, rosemary)
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]

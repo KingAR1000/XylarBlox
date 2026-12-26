@@ -1,4 +1,4 @@
-use super::{background::run_task, prefix};
+use super::{background::run_task, launch, prefix};
 use crate::state::AppState;
 use anyhow::bail;
 use std::fs;
@@ -7,6 +7,10 @@ use std::path::{Path, PathBuf};
 const USERS_INSIDE_PREFIX: &str = "root/Users";
 const ROBLOX_INSIDE_USER: &str = "Library/Roblox";
 const TEMPORARY_STORAGE_INSIDE_PREFIX: &str = "root/private/tmp/Roblox/rbx-storage";
+const TEMPORARY_FILES_INSIDE_PREFIX: &str = "root/private/tmp/Roblox";
+const LOGS_INSIDE_USER: &str = "Library/Logs/Roblox";
+const APP_CACHES_INSIDE_USER: &str = "Library/Caches";
+const ROBLOX_APP_PREFIX: &str = "com.roblox.";
 const CACHED_ENTRIES: [&str; 7] = [
     "OTAPatchBackups",
     "rbx-storage",
@@ -40,10 +44,24 @@ pub fn clear(state: &AppState, when_finished: impl FnOnce(u64) + 'static) {
     );
 }
 
+pub fn remove_traces(prefix_directory: &Path) -> anyhow::Result<u64> {
+    let mut paths = cached_paths(prefix_directory);
+    paths.extend(trace_paths(prefix_directory));
+    paths.push(launch::log_file());
+    remove_all(paths)
+}
+
 fn remove_cached(prefix_directory: &Path) -> anyhow::Result<u64> {
+    remove_all(cached_paths(prefix_directory))
+}
+
+fn remove_all(paths: Vec<PathBuf>) -> anyhow::Result<u64> {
     let mut freed = 0;
     let mut failures = Vec::new();
-    for path in cached_paths(prefix_directory) {
+    for path in paths {
+        if path.symlink_metadata().is_err() {
+            continue;
+        }
         let size = size_of(&path);
         match remove(&path) {
             Ok(()) => freed += size,
@@ -65,6 +83,32 @@ fn cached_paths(prefix_directory: &Path) -> Vec<PathBuf> {
     }
     paths.retain(|path| path.symlink_metadata().is_ok());
     paths
+}
+
+fn trace_paths(prefix_directory: &Path) -> Vec<PathBuf> {
+    let mut paths = vec![prefix_directory.join(TEMPORARY_FILES_INSIDE_PREFIX)];
+    for user in entries_of(&prefix_directory.join(USERS_INSIDE_PREFIX)) {
+        paths.push(user.join(LOGS_INSIDE_USER));
+        paths.extend(
+            entries_of(&user.join(APP_CACHES_INSIDE_USER))
+                .into_iter()
+                .filter(|cache| {
+                    cache
+                        .file_name()
+                        .is_some_and(|name| name.to_string_lossy().starts_with(ROBLOX_APP_PREFIX))
+                }),
+        );
+    }
+    paths
+}
+
+fn entries_of(directory: &Path) -> Vec<PathBuf> {
+    fs::read_dir(directory)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+        .collect()
 }
 
 fn remove(path: &Path) -> std::io::Result<()> {
@@ -93,6 +137,34 @@ fn size_of(path: &Path) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn traces_are_logs_and_caches_of_roblox_only() {
+        let root = std::env::temp_dir().join(format!("xylarblox-traces-{}", std::process::id()));
+        let library = root.join(USERS_INSIDE_PREFIX).join("someone/Library");
+        for directory in [
+            "Logs/Roblox",
+            "Logs/Other",
+            "Caches/com.roblox.RobloxPlayer",
+            "Caches/com.other",
+            "Cookies",
+            "Roblox/LocalStorage",
+        ] {
+            fs::create_dir_all(library.join(directory)).unwrap();
+        }
+
+        let mut paths = trace_paths(&root);
+        paths.sort();
+        assert_eq!(
+            paths,
+            [
+                library.join("Caches/com.roblox.RobloxPlayer"),
+                library.join("Logs/Roblox"),
+                root.join(TEMPORARY_FILES_INSIDE_PREFIX),
+            ]
+        );
+        fs::remove_dir_all(&root).unwrap();
+    }
 
     #[test]
     fn clears_only_the_cache_and_counts_what_it_freed() {

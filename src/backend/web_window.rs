@@ -28,7 +28,7 @@ impl WebWindow {
         Some(Self {
             program: program()?,
             socket: glib::user_runtime_dir().join(format!("xylarblox-web-{}.sock", process::id())),
-            data_directory: paths::web_window_directory().join(data_name(prefix_directory)),
+            data_directory: data_directory(prefix_directory),
         })
     }
 
@@ -56,6 +56,10 @@ impl Drop for RunningWebWindow {
         let _ = self.process.wait();
         let _ = fs::remove_file(&self.socket);
     }
+}
+
+pub fn data_directory(prefix_directory: Option<&Path>) -> PathBuf {
+    paths::web_window_directory().join(data_name(prefix_directory))
 }
 
 pub fn is_installed() -> bool {

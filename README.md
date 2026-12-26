@@ -73,9 +73,12 @@ Pick yours in **Settings → General → App theme**.
 - Mods are switched off automatically if they make Roblox crash
 - Discord status, playtime counter and system tray
 
-**Stay in control**
-- Optional blocking of Roblox telemetry
-- Your sign-in stays on your computer
+**Stay private** (all optional, in **Settings → Privacy**)
+- Hide your personal files from Roblox, which can otherwise see your whole disk
+- Block Roblox's telemetry and crash-report servers
+- Ask before a website opens Roblox
+- Keep no server history, and clean up or sign out after every session
+- Lock XylarBlox's folders so other accounts on your computer can't read them
 - Diagnostics archives leave out cookies and join tickets
 
 ## Help

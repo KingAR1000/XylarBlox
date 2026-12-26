@@ -1,4 +1,3 @@
-use super::account::account_group;
 use super::bound_rows::{choice_row, switch_row};
 use super::discord_access::ask_for_discord_access_when_turned_on;
 use super::performance::performance_group;
@@ -45,8 +44,6 @@ pub fn general_section(state: &AppState) -> gtk::Box {
     section.append(&input_group(state));
 
     section.append(&session_group(state));
-    section.append(&super::privacy::privacy_group(state));
-    section.append(&account_group(state));
     section.append(&support_group(state));
 
     section

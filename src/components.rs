@@ -17,6 +17,8 @@ pub mod launch_window;
 pub mod line_field_backdrop;
 pub mod logs_dialog;
 #[cfg(target_os = "linux")]
+pub mod open_link_dialog;
+#[cfg(target_os = "linux")]
 pub mod play_action;
 pub mod roblox_status;
 pub mod scenery;

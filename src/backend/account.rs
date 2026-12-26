@@ -1,4 +1,5 @@
-use super::prefix;
+use super::download::remove_directory_if_present;
+use super::{prefix, web_window};
 use crate::state::AppState;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -25,18 +26,27 @@ pub fn sign_out(state: &AppState) {
         return;
     };
 
-    let failed: Vec<String> = cookie_files(&prefix_directory)
+    let failed = remove_session(&prefix_directory);
+    if !failed.is_empty() {
+        state.report_error(&format!("Signing out failed:\n{}", failed.join("\n")));
+    }
+    refresh(state);
+}
+
+pub fn remove_session(prefix_directory: &Path) -> Vec<String> {
+    let web_window_data = web_window::data_directory(Some(prefix_directory));
+    let web_window_failure = remove_directory_if_present(&web_window_data)
+        .err()
+        .map(|error| format!("{}: {error:#}", web_window_data.display()));
+    cookie_files(prefix_directory)
         .into_iter()
         .filter_map(|file| {
             fs::remove_file(&file)
                 .err()
                 .map(|error| format!("{}: {error}", file.display()))
         })
-        .collect();
-    if !failed.is_empty() {
-        state.report_error(&format!("Signing out failed:\n{}", failed.join("\n")));
-    }
-    refresh(state);
+        .chain(web_window_failure)
+        .collect()
 }
 
 fn is_signed_in(prefix_directory: &Path) -> bool {

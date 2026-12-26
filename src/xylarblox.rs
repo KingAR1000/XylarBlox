@@ -3,6 +3,7 @@ use crate::components::close_roblox_dialog::confirm_closing_roblox;
 use crate::components::error_dialog::show_errors_from;
 use crate::components::header::bar;
 use crate::components::launch_window::{launch_window, present_unless_launch_finishes_soon};
+use crate::components::open_link_dialog::ask_before_opening_link;
 use crate::components::play_action::PlayAction;
 use crate::components::tray::{TrayIcon, TrayRequest};
 use crate::components::update_banner::update_banner;
@@ -107,13 +108,38 @@ impl XylarBlox {
 
     pub fn activate(&self) {
         if self.state.launch_mode() == LaunchMode::LaunchRoblox {
-            self.launch_directly(LaunchRequest::Roblox { link: None });
+            self.start_launch(LaunchRequest::Roblox { link: None });
         } else {
             self.show(Page::Home);
         }
     }
 
-    pub fn launch_directly(&self, request: LaunchRequest) {
+    pub fn launch_directly(self: &Rc<Self>, request: LaunchRequest) {
+        if self.state.confirm_links() && request.link().is_some() {
+            self.start_launch_once_confirmed(request);
+        } else {
+            self.start_launch(request);
+        }
+    }
+
+    fn start_launch_once_confirmed(self: &Rc<Self>, request: LaunchRequest) {
+        let window_was_hidden = !self.window.is_visible();
+        self.window.present();
+        let xylarblox = Rc::downgrade(self);
+        ask_before_opening_link(&self.window, &request.destination(), move |confirmed| {
+            let Some(xylarblox) = xylarblox.upgrade() else {
+                return;
+            };
+            if confirmed {
+                xylarblox.start_launch(request);
+            }
+            if window_was_hidden && (!confirmed || xylarblox.state.busy()) {
+                xylarblox.window.set_visible(false);
+            }
+        });
+    }
+
+    fn start_launch(&self, request: LaunchRequest) {
         if backend::finish_sign_in(&self.state, &request) {
             return;
         }

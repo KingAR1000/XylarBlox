@@ -29,8 +29,6 @@ mod launch_wrapper;
 mod mangohud;
 #[cfg(target_os = "linux")]
 mod mods;
-#[cfg(target_os = "linux")]
-mod network;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 mod performance;
 #[cfg(target_os = "linux")]

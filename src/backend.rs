@@ -1,10 +1,12 @@
 mod account;
+mod after_playing;
 mod background;
 mod bloxstrap_rpc;
 mod butter_access;
 mod cache;
 mod controller_access;
 mod cpu_limit;
+mod data_folders;
 mod desktop_entries;
 mod destination;
 mod diagnostics;
@@ -14,6 +16,7 @@ mod discord_presence;
 mod download;
 mod fast_flag_allowlist;
 mod fast_flags;
+mod file_isolation;
 mod flatpak_override;
 mod game_activity;
 mod game_details;
@@ -54,6 +57,7 @@ pub use controller_access::{
 };
 pub use desktop_entries::Shortcut;
 pub use discord_access::{MissingDiscordAccess, missing as missing_discord_access};
+pub use file_isolation::is_available as file_isolation_is_available;
 pub use handlers::Handler;
 pub use launch::launch_wrapper_problem;
 pub use launch_request::{LaunchRequest, StudioTarget};
@@ -93,6 +97,7 @@ pub fn initialize(state: &AppState) {
     fast_flag_allowlist::initialize();
     fast_flags::initialize(state);
     server_history::initialize(state);
+    data_folders::initialize(state);
     game_activity::notify_of_events(
         state,
         [

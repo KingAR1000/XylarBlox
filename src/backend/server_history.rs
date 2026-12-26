@@ -26,6 +26,9 @@ pub fn follow_game(state: &AppState, events: &[GameEvent]) {
             server_address,
         } = event
         {
+            if state.skip_server_history() {
+                continue;
+            }
             remember_join(state, *place_id, job_id.clone(), server_address.clone());
         }
     }

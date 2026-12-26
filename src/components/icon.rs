@@ -1,20 +1,33 @@
-use crate::utils::APP_ICON_PNG;
+use crate::state::Client;
+use crate::utils::{APP_ICON_PNG, STUDIO_ICON_PNG};
 use gtk::gdk;
 use gtk::glib;
 use gtk::prelude::*;
 
-pub fn app_icon_texture() -> Result<gdk::Texture, glib::Error> {
-    gdk::Texture::from_bytes(&glib::Bytes::from_static(APP_ICON_PNG))
+pub fn app_icon_texture(client: Client) -> Result<gdk::Texture, glib::Error> {
+    let png = match client {
+        Client::Player => APP_ICON_PNG,
+        Client::Studio => STUDIO_ICON_PNG,
+    };
+    gdk::Texture::from_bytes(&glib::Bytes::from_static(png))
 }
 
-pub fn app_icon(size: i32) -> gtk::Image {
+pub fn app_icon(client: Client, size: i32) -> gtk::Image {
     let icon = gtk::Image::new();
-    match app_icon_texture() {
-        Ok(texture) => icon.set_paintable(Some(&texture)),
-        Err(error) => eprintln!("Failed to load the app icon: {error}"),
-    }
+    show_client(&icon, client);
     icon.set_pixel_size(size);
     icon.add_css_class("app-icon");
 
     icon
+}
+
+pub fn show_client(icon: &gtk::Image, client: Client) {
+    match client {
+        Client::Player => icon.remove_css_class("studio-icon"),
+        Client::Studio => icon.add_css_class("studio-icon"),
+    }
+    match app_icon_texture(client) {
+        Ok(texture) => icon.set_paintable(Some(&texture)),
+        Err(error) => eprintln!("Failed to load the app icon: {error}"),
+    }
 }

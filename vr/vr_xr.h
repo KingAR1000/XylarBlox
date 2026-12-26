@@ -64,6 +64,11 @@ void vr_xr_request_display_rate(float hertz);
 /* Whether Roblox's display-rate requests reach the headset (default off:
  * the rate chosen in the runtime stays). */
 void vr_xr_follow_requested_rate(int follow);
+void vr_xr_prefer_display_rate(float hertz);
+int vr_xr_is_lost(void);
+void vr_xr_forget_session(void);
+void vr_xr_retry_later(void);
+int vr_xr_release_inputs(VrXrViews *views);
 float vr_xr_display_rate(void);
 /* Nanoseconds between headset frames, from the last xrWaitFrame. */
 long long vr_xr_display_period(void);

@@ -48,51 +48,66 @@ static unsigned int copy_framebuffer;
 typedef struct {
     const char *name, *label;
     int type, slot;
-    const char *touch, *index, *simple, *vive;
+    const char *touch, *index, *simple, *vive, *windows;
 } VrXrInputAction;
 static const VrXrInputAction input_actions[] = {
     {"left_x", "Left X", XR_ACTION_TYPE_BOOLEAN_INPUT, 24,
-     "/user/hand/left/input/x/click", "/user/hand/left/input/a/click", 0, 0},
+     "/user/hand/left/input/x/click", "/user/hand/left/input/a/click", 0, 0,
+     "/user/hand/left/input/trackpad/click"},
     {"left_y", "Left Y", XR_ACTION_TYPE_BOOLEAN_INPUT, 25,
-     "/user/hand/left/input/y/click", "/user/hand/left/input/b/click", 0, 0},
+     "/user/hand/left/input/y/click", "/user/hand/left/input/b/click", 0, 0,
+     0},
     {"left_thumbstick_click", "Left Thumbstick Click", XR_ACTION_TYPE_BOOLEAN_INPUT, 0,
      "/user/hand/left/input/thumbstick/click", "/user/hand/left/input/thumbstick/click", 0,
-     "/user/hand/left/input/trackpad/click"},
+     "/user/hand/left/input/trackpad/click",
+     "/user/hand/left/input/thumbstick/click"},
     {"left_menu", "Menu", XR_ACTION_TYPE_BOOLEAN_INPUT, 26,
-     "/user/hand/left/input/menu/click", 0, "/user/hand/left/input/menu/click",
+     "/user/hand/left/input/menu/click", "/user/hand/left/input/trackpad/force", "/user/hand/left/input/menu/click",
+     "/user/hand/left/input/menu/click",
      "/user/hand/left/input/menu/click"},
     {"right_a", "Right A", XR_ACTION_TYPE_BOOLEAN_INPUT, 22,
-     "/user/hand/right/input/a/click", "/user/hand/right/input/a/click", 0, 0},
+     "/user/hand/right/input/a/click", "/user/hand/right/input/a/click", 0, 0,
+     "/user/hand/right/input/trackpad/click"},
     {"right_b", "Right B", XR_ACTION_TYPE_BOOLEAN_INPUT, 23,
      "/user/hand/right/input/b/click", "/user/hand/right/input/b/click", 0,
+     "/user/hand/right/input/menu/click",
      "/user/hand/right/input/menu/click"},
     {"right_thumbstick_click", "Right Thumbstick Click", XR_ACTION_TYPE_BOOLEAN_INPUT, 9,
      "/user/hand/right/input/thumbstick/click", "/user/hand/right/input/thumbstick/click", 0,
-     "/user/hand/right/input/trackpad/click"},
+     "/user/hand/right/input/trackpad/click",
+     "/user/hand/right/input/thumbstick/click"},
     {"left_trigger", "Left Trigger", XR_ACTION_TYPE_FLOAT_INPUT, 3,
      "/user/hand/left/input/trigger/value", "/user/hand/left/input/trigger/value", "/user/hand/left/input/select/click",
+     "/user/hand/left/input/trigger/value",
      "/user/hand/left/input/trigger/value"},
     {"left_grip", "Left Grip", XR_ACTION_TYPE_FLOAT_INPUT, 4,
      "/user/hand/left/input/squeeze/value", "/user/hand/left/input/squeeze/value", 0,
+     "/user/hand/left/input/squeeze/click",
      "/user/hand/left/input/squeeze/click"},
     {"left_thumbstick_x", "Left Thumbstick X", XR_ACTION_TYPE_FLOAT_INPUT, 1,
      "/user/hand/left/input/thumbstick/x", "/user/hand/left/input/thumbstick/x", 0,
-     "/user/hand/left/input/trackpad/x"},
+     "/user/hand/left/input/trackpad/x",
+     "/user/hand/left/input/thumbstick/x"},
     {"left_thumbstick_y", "Left Thumbstick Y", XR_ACTION_TYPE_FLOAT_INPUT, 2,
      "/user/hand/left/input/thumbstick/y", "/user/hand/left/input/thumbstick/y", 0,
-     "/user/hand/left/input/trackpad/y"},
+     "/user/hand/left/input/trackpad/y",
+     "/user/hand/left/input/thumbstick/y"},
     {"right_trigger", "Right Trigger", XR_ACTION_TYPE_FLOAT_INPUT, 12,
      "/user/hand/right/input/trigger/value", "/user/hand/right/input/trigger/value", "/user/hand/right/input/select/click",
+     "/user/hand/right/input/trigger/value",
      "/user/hand/right/input/trigger/value"},
     {"right_grip", "Right Grip", XR_ACTION_TYPE_FLOAT_INPUT, 13,
      "/user/hand/right/input/squeeze/value", "/user/hand/right/input/squeeze/value", 0,
+     "/user/hand/right/input/squeeze/click",
      "/user/hand/right/input/squeeze/click"},
     {"right_thumbstick_x", "Right Thumbstick X", XR_ACTION_TYPE_FLOAT_INPUT, 10,
      "/user/hand/right/input/thumbstick/x", "/user/hand/right/input/thumbstick/x", 0,
-     "/user/hand/right/input/trackpad/x"},
+     "/user/hand/right/input/trackpad/x",
+     "/user/hand/right/input/thumbstick/x"},
     {"right_thumbstick_y", "Right Thumbstick Y", XR_ACTION_TYPE_FLOAT_INPUT, 11,
      "/user/hand/right/input/thumbstick/y", "/user/hand/right/input/thumbstick/y", 0,
-     "/user/hand/right/input/trackpad/y"},
+     "/user/hand/right/input/trackpad/y",
+     "/user/hand/right/input/thumbstick/y"},
 };
 #define VR_XR_INPUT_ACTIONS (int)(sizeof input_actions / sizeof *input_actions)
 /* Hand position comes from the grip pose and orientation from the aim pose,
@@ -114,9 +129,22 @@ static float refresh_requested_applied, display_rate;
 static float refresh_rates[16];
 static int follow_requested_rate;
 static uint32_t refresh_rate_count;
+static float preferred_rate;
+static int preferred_rate_applied;
+static unsigned int frames_since_rate_check;
+
+#define FRAMES_BETWEEN_SLOW_CHECKS 128
+static VrXrPose known_floor;
+static int floor_known;
+static unsigned int frames_since_floor_check;
+
+static float held_inputs[VR_XR_INPUTS];
+static XrSpace retired_space;
+static int session_lost;
 
 static XrResult (*xrEnumerateInstanceExtensionProperties_)(const char *, uint32_t, uint32_t *, XrExtensionProperties *);
 static XrResult (*xrCreateInstance_)(const XrInstanceCreateInfo *, XrInstance *);
+static XrResult (*xrDestroyInstance_)(XrInstance);
 static XrResult (*xrResultToString_)(XrInstance, XrResult, char *);
 static XrResult (*xrGetSystem_)(XrInstance, const XrSystemGetInfo *, XrSystemId *);
 static XrResult (*xrGetOpenGLGraphicsRequirementsKHR_)(XrInstance, XrSystemId, XrGraphicsRequirementsOpenGLKHR *);
@@ -235,6 +263,7 @@ static int vr_xr_instance(void) {
         return 0;
     }
     int loaded =
+        vr_xr_function("xrDestroyInstance", &xrDestroyInstance_) &&
         vr_xr_function("xrResultToString", &xrResultToString_) &&
         vr_xr_function("xrGetSystem", &xrGetSystem_) &&
         vr_xr_function("xrGetOpenGLGraphicsRequirementsKHR", &xrGetOpenGLGraphicsRequirementsKHR_) &&
@@ -293,7 +322,7 @@ static void vr_xr_suggest(const char *profile, int column) {
     for (int index = 0; index < VR_XR_INPUT_ACTIONS; ++index) {
         const VrXrInputAction *input = &input_actions[index];
         XrPath path = vr_xr_path(column == 0 ? input->touch : column == 1 ? input->index :
-                                  column == 2 ? input->simple : input->vive);
+                                  column == 2 ? input->simple : column == 3 ? input->vive : input->windows);
         if (path) bindings[count++] = (XrActionSuggestedBinding){actions[index], path};
     }
     for (int index = 0; index < 4; ++index)
@@ -344,6 +373,7 @@ static void vr_xr_controllers(void) {
     vr_xr_suggest("/interaction_profiles/valve/index_controller", 1);
     vr_xr_suggest("/interaction_profiles/khr/simple_controller", 2);
     vr_xr_suggest("/interaction_profiles/htc/vive_controller", 3);
+    vr_xr_suggest("/interaction_profiles/microsoft/motion_controller", 4);
     XrSessionActionSetsAttachInfo attach = {XR_TYPE_SESSION_ACTION_SETS_ATTACH_INFO, 0, 1, &action_set};
     if ((result = xrAttachSessionActionSets_(session, &attach)) != XR_SUCCESS) {
         vr_xr_log("attach controller actions", result);
@@ -427,7 +457,7 @@ static int vr_xr_session(void *display, void *context, void *(*get_proc_address)
             return -1;
         }
     }
-    glGenFramebuffers_(1, &copy_framebuffer);
+    if (!copy_framebuffer) glGenFramebuffers_(1, &copy_framebuffer);
     base_space = local_space;
     vr_xr_controllers();
     if (refresh_extension &&
@@ -440,7 +470,7 @@ static int vr_xr_session(void *display, void *context, void *(*get_proc_address)
              stage_space ? "stage space available" : "no stage space");
     vr_host->log(line);
     snprintf(line, sizeof line, "[XylarBlox VR] Controllers: %s\n",
-             action_set ? "Touch, Index, Vive and generic profiles bound" : "unavailable");
+             action_set ? "Touch, Index, Vive, Windows and generic profiles bound" : "unavailable");
     vr_host->log(line);
     return 1;
 }
@@ -518,6 +548,55 @@ void vr_xr_request_display_rate(float hertz) {
     __atomic_store_n(&refresh_request_bits, bits, __ATOMIC_RELAXED);
 }
 
+void vr_xr_prefer_display_rate(float hertz) {
+    preferred_rate = hertz;
+}
+
+int vr_xr_is_lost(void) {
+    return session_lost;
+}
+
+void vr_xr_forget_session(void) {
+    if (session) xrDestroySession_(session);
+    if (instance) xrDestroyInstance_(instance);
+    session = 0;
+    instance = 0;
+    system_id = 0;
+    session_state = 0;
+    session_lost = running = frame_begun = views_located = have_submitted = 0;
+    local_space = view_space = stage_space = base_space = 0;
+    located_space = submitted_space = retired_space = 0;
+    action_set = 0;
+    refresh_extension = preferred_rate_applied = 0;
+    refresh_rate_count = 0;
+    refresh_requested_applied = 0;
+    frames_since_rate_check = frames_since_floor_check = 0;
+    floor_known = 0;
+    for (int hand = 0; hand < 2; ++hand) {
+        swapchains[hand] = 0;
+        haptic_applied[hand] = 0;
+        haptic_refresh[hand] = 0;
+    }
+}
+
+void vr_xr_retry_later(void) {
+    session_lost = 1;
+}
+
+static void vr_xr_set_input(VrXrViews *views, int slot, float value) {
+    if (held_inputs[slot] == value) return;
+    held_inputs[slot] = value;
+    views->input[slot] = value;
+    views->changed |= 1u << slot;
+}
+
+int vr_xr_release_inputs(VrXrViews *views) {
+    views->changed = 0;
+    for (int slot = 0; slot < VR_XR_INPUTS; ++slot) vr_xr_set_input(views, slot, 0);
+    views->controllers = views->changed != 0;
+    return views->controllers;
+}
+
 float vr_xr_display_rate(void) {
     return display_rate;
 }
@@ -555,12 +634,32 @@ int vr_xr_session_state(void) {
     }
 }
 
+static void vr_xr_lose_session(const char *reason) {
+    char line[160];
+    if (session_lost) return;
+    session_lost = 1;
+    running = frame_begun = 0;
+    snprintf(line, sizeof line, "[XylarBlox VR] Headset lost (%s); trying to reconnect\n", reason);
+    vr_host->log(line);
+}
+
+static int vr_xr_is_loss(XrResult result) {
+    return result == XR_ERROR_SESSION_LOST || result == XR_ERROR_INSTANCE_LOST;
+}
+
 static void vr_xr_poll(void) {
     XrEventDataBuffer event;
     for (;;) {
         event.type = XR_TYPE_EVENT_DATA_BUFFER;
         event.next = 0;
         if (xrPollEvent_(instance, &event) != XR_SUCCESS) return;
+        if (event.type == XR_TYPE_EVENT_DATA_DISPLAY_REFRESH_RATE_CHANGED_FB)
+            display_rate = ((const XrEventDataDisplayRefreshRateChangedFB *)&event)->toDisplayRefreshRate;
+        if (event.type == XR_TYPE_EVENT_DATA_REFERENCE_SPACE_CHANGE_PENDING) floor_known = 0;
+        if (event.type == XR_TYPE_EVENT_DATA_INSTANCE_LOSS_PENDING) {
+            vr_xr_lose_session("the VR runtime is closing");
+            return;
+        }
         if (event.type != XR_TYPE_EVENT_DATA_SESSION_STATE_CHANGED) continue;
         const XrEventDataSessionStateChanged *changed = (const XrEventDataSessionStateChanged *)&event;
         static const char *const names[] = {"unknown", "idle", "ready", "synchronized", "visible",
@@ -579,11 +678,33 @@ static void vr_xr_poll(void) {
             running = 0;
             frame_begun = 0;
             xrEndSession_(session);
-        } else if (changed->state == XR_SESSION_STATE_EXITING || changed->state == XR_SESSION_STATE_LOSS_PENDING) {
+        } else if (changed->state == XR_SESSION_STATE_LOSS_PENDING) {
+            vr_xr_lose_session("session loss pending");
+            return;
+        } else if (changed->state == XR_SESSION_STATE_EXITING) {
             running = 0;
             frame_begun = 0;
         }
     }
+}
+
+static float vr_xr_closest_rate(float wanted) {
+    float slowest = refresh_rates[0], best = 0;
+    for (uint32_t index = 0; index < refresh_rate_count; ++index) {
+        if (refresh_rates[index] < slowest) slowest = refresh_rates[index];
+        if (refresh_rates[index] <= wanted + 0.5f && refresh_rates[index] > best) best = refresh_rates[index];
+    }
+    return best > 0 ? best : slowest;
+}
+
+static void vr_xr_apply_preferred_rate(void) {
+    char line[160];
+    float rate = vr_xr_closest_rate(preferred_rate);
+    preferred_rate_applied = 1;
+    XrResult result = rate == display_rate ? XR_SUCCESS : xrRequestDisplayRefreshRateFB_(session, rate);
+    snprintf(line, sizeof line, "[XylarBlox VR] Headset refresh rate: %.0f Hz (%s)\n", (double)rate,
+             result == XR_SUCCESS ? "ok" : "refused");
+    vr_host->log(line);
 }
 
 /* Roblox asks for a display rate through the device; the headset's list
@@ -593,8 +714,14 @@ static void vr_xr_refresh_rate(void) {
         if (frame_state.predictedDisplayPeriod > 0) display_rate = 1e9f / (float)frame_state.predictedDisplayPeriod;
         return;
     }
-    float rate = 0;
-    if (xrGetDisplayRefreshRateFB_(session, &rate) == XR_SUCCESS && rate > 0) display_rate = rate;
+    if (frames_since_rate_check++ % FRAMES_BETWEEN_SLOW_CHECKS == 0) {
+        float rate = 0;
+        if (xrGetDisplayRefreshRateFB_(session, &rate) == XR_SUCCESS && rate > 0) display_rate = rate;
+    }
+    if (preferred_rate > 0) {
+        if (!preferred_rate_applied) vr_xr_apply_preferred_rate();
+        return;
+    }
     uint32_t bits = __atomic_load_n(&refresh_request_bits, __ATOMIC_RELAXED);
     float requested;
     __builtin_memcpy(&requested, &bits, sizeof requested);
@@ -616,12 +743,16 @@ static void vr_xr_refresh_rate(void) {
 }
 
 int vr_xr_begin_frame(void) {
-    if (!session) return 0;
+    if (!session || session_lost) return 0;
     vr_xr_poll();
     if (!running) return 0;
     XrFrameWaitInfo wait = {XR_TYPE_FRAME_WAIT_INFO, 0};
     frame_state = (XrFrameState){XR_TYPE_FRAME_STATE, 0, 0, 0, 0};
     XrResult result = xrWaitFrame_(session, &wait, &frame_state);
+    if (vr_xr_is_loss(result)) {
+        vr_xr_lose_session("the headset stopped answering");
+        return 0;
+    }
     if (result != XR_SUCCESS && result != XR_SESSION_LOSS_PENDING) {
         vr_xr_log("wait frame", result);
         return 0;
@@ -692,10 +823,11 @@ static void vr_xr_recenter_now(XrTime time) {
         return;
     }
     /* The previous base stays alive: a submitted frame may still refer to it. */
-    static XrSpace retired;
-    if (retired && retired != local_space && retired != submitted_space) xrDestroySpace_(retired);
-    retired = base_space;
+    if (retired_space && retired_space != local_space && retired_space != submitted_space)
+        xrDestroySpace_(retired_space);
+    retired_space = base_space;
     base_space = recentered;
+    floor_known = 0;
     vr_host->log("[XylarBlox VR] Recentered on the headset's current position and heading\n");
 }
 
@@ -707,31 +839,29 @@ static void vr_xr_input(VrXrViews *views, XrTime time) {
     if (!action_set) return;
     XrActiveActionSet active = {action_set, 0};
     XrActionsSyncInfo sync = {XR_TYPE_ACTIONS_SYNC_INFO, 0, 1, &active};
-    if (xrSyncActions_(session, &sync) != XR_SUCCESS) return; /* not focused */
+    if (xrSyncActions_(session, &sync) != XR_SUCCESS) {
+        vr_xr_release_inputs(views);
+        return;
+    }
     views->controllers = 1;
     vr_xr_haptics(time);
     for (int index = 0; index < VR_XR_INPUT_ACTIONS; ++index) {
         const VrXrInputAction *input = &input_actions[index];
         XrActionStateGetInfo get = {XR_TYPE_ACTION_STATE_GET_INFO, 0, actions[index], 0};
-        float value;
+        float value = 0;
         if (input->type == XR_ACTION_TYPE_BOOLEAN_INPUT) {
             XrActionStateBoolean state = {.type = XR_TYPE_ACTION_STATE_BOOLEAN};
-            if (xrGetActionStateBoolean_(session, &get, &state) != XR_SUCCESS || !state.isActive ||
-                !state.changedSinceLastSync)
-                continue;
-            value = state.currentState ? 1.0f : 0.0f;
+            if (xrGetActionStateBoolean_(session, &get, &state) == XR_SUCCESS && state.isActive)
+                value = state.currentState ? 1.0f : 0.0f;
         } else {
             XrActionStateFloat state = {.type = XR_TYPE_ACTION_STATE_FLOAT};
-            if (xrGetActionStateFloat_(session, &get, &state) != XR_SUCCESS || !state.isActive ||
-                !state.changedSinceLastSync)
-                continue;
-            value = state.currentState;
+            if (xrGetActionStateFloat_(session, &get, &state) == XR_SUCCESS && state.isActive)
+                value = state.currentState;
             /* Triggers and grips snap to their ends, as on Quest. */
             if (input->slot == 3 || input->slot == 4 || input->slot == 12 || input->slot == 13)
                 value = value > 0.99f ? 1.0f : value < 0.01f ? 0.0f : value;
         }
-        views->input[input->slot] = value;
-        views->changed |= 1u << input->slot;
+        vr_xr_set_input(views, input->slot, value);
     }
     for (int hand = 0; hand < 2; ++hand) {
         XrSpaceLocation grip = {.type = XR_TYPE_SPACE_LOCATION}, aim = {.type = XR_TYPE_SPACE_LOCATION};
@@ -750,6 +880,15 @@ static void vr_xr_input(VrXrViews *views, XrTime time) {
             views->hand_orientation_valid[hand] = 1;
         }
     }
+}
+
+static void vr_xr_offset_from_head(float out[3], const XrPosef *head, const XrVector3f *point) {
+    XrQuaternionf turn = head->orientation;
+    float x = point->x - head->position.x, y = point->y - head->position.y, z = point->z - head->position.z;
+    float a = 2 * (z * turn.y - y * turn.z), b = 2 * (x * turn.z - z * turn.x), c = 2 * (y * turn.x - x * turn.y);
+    out[0] = x - turn.w * a + (turn.y * c - turn.z * b);
+    out[1] = y - turn.w * b + (turn.z * a - turn.x * c);
+    out[2] = z - turn.w * c + (turn.x * b - turn.y * a);
 }
 
 int vr_xr_locate(VrXrViews *views) {
@@ -773,21 +912,22 @@ int vr_xr_locate(VrXrViews *views) {
         vr_xr_copy_pose(&views->head, &head.pose);
         views->head_valid = 1;
     }
-    if (stage_space) {
+    if (stage_space && (!floor_known || ++frames_since_floor_check >= FRAMES_BETWEEN_SLOW_CHECKS)) {
+        frames_since_floor_check = 0;
         XrSpaceLocation floor = {.type = XR_TYPE_SPACE_LOCATION};
         if (xrLocateSpace_(stage_space, base_space, time, &floor) == XR_SUCCESS &&
             (floor.locationFlags & XR_SPACE_LOCATION_POSITION_VALID_BIT)) {
-            vr_xr_copy_pose(&views->floor, &floor.pose);
-            views->floor_valid = 1;
+            vr_xr_copy_pose(&known_floor, &floor.pose);
+            floor_known = 1;
         }
     }
-    XrView eyes[2] = {{.type = XR_TYPE_VIEW}, {.type = XR_TYPE_VIEW}};
-    info.space = view_space;
-    if (xrLocateViews_(session, &info, &state, 2, &count, eyes) == XR_SUCCESS && count == 2) {
+    if (floor_known) {
+        views->floor = known_floor;
+        views->floor_valid = 1;
+    }
+    if (views->head_valid) {
         for (int eye = 0; eye < 2; ++eye) {
-            views->eye_offset[eye][0] = eyes[eye].pose.position.x;
-            views->eye_offset[eye][1] = eyes[eye].pose.position.y;
-            views->eye_offset[eye][2] = eyes[eye].pose.position.z;
+            vr_xr_offset_from_head(views->eye_offset[eye], &head.pose, &located[eye].pose.position);
             const XrFovf *fov = &located[eye].fov;
             views->tangent[eye][0] = tanf(fov->angleUp);
             views->tangent[eye][1] = -tanf(fov->angleDown);

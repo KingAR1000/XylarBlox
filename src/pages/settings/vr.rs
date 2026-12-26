@@ -1,6 +1,6 @@
-use super::bound_rows::{number_row, switch_row};
+use super::bound_rows::{choice_row, number_row, switch_row};
 use super::vr_access::ask_for_vr_access_when_turned_on;
-use crate::state::{AppState, VR_RENDER_SCALE_RANGE};
+use crate::state::{AppState, VR_RENDER_SCALE_RANGE, VrRefreshRate};
 use adw::prelude::*;
 
 const RENDER_SCALE_STEP: u32 = 5;
@@ -14,7 +14,14 @@ pub fn vr_section(state: &AppState) -> gtk::Box {
     ask_for_vr_access_when_turned_on(&vr_row);
 
     let mirror_row = switch_row(state, "vr-mirror", "Show the game in its window too");
-    mirror_row.set_subtitle("Mirrors what the headset shows into Roblox's window");
+    mirror_row.set_subtitle(
+        "Copies the headset's picture about 30 times a second. Turn it off for the smoothest VR",
+    );
+
+    let refresh_rate_row =
+        choice_row::<VrRefreshRate>(state, "vr-refresh-rate", "Headset refresh rate");
+    refresh_rate_row
+        .set_subtitle("A lower rate your PC can hold feels smoother than a higher one it misses");
 
     let zink_row = switch_row(state, "vr-zink", "OpenGL on Vulkan (zink)");
     zink_row.set_subtitle("Runs Roblox's OpenGL renderer on Mesa's Vulkan driver");
@@ -30,6 +37,7 @@ pub fn vr_section(state: &AppState) -> gtk::Box {
     for row in [
         mirror_row.upcast::<gtk::Widget>(),
         render_scale_row(state).upcast(),
+        refresh_rate_row.upcast(),
         zink_row.upcast(),
     ] {
         state
@@ -53,6 +61,8 @@ fn render_scale_row(state: &AppState) -> adw::SpinRow {
         VR_RENDER_SCALE_RANGE,
         RENDER_SCALE_STEP,
     );
-    row.set_subtitle("Percent of the headset's recommended resolution");
+    row.set_subtitle(
+        "Percent of the headset's recommended resolution. The setting that changes FPS the most",
+    );
     row
 }

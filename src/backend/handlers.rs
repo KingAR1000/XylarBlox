@@ -1,5 +1,6 @@
 use super::desktop_entries::{DesktopEntry, Opens};
 use super::{mime_defaults, paths};
+use crate::state::Client;
 use anyhow::{Context, ensure};
 use std::fs;
 use std::path::PathBuf;
@@ -40,6 +41,7 @@ impl Handler {
         match self {
             Self::RobloxLinks => DesktopEntry {
                 file_name: "org.xylarblox.XylarBlox.RobloxLinks.desktop",
+                client: Client::Player,
                 name: "Roblox",
                 description: "Sends Roblox links to XylarBlox",
                 command_line_option: Some("--roblox"),
@@ -49,6 +51,7 @@ impl Handler {
             },
             Self::StudioLinks => DesktopEntry {
                 file_name: "org.xylarblox.XylarBlox.StudioLinks.desktop",
+                client: Client::Studio,
                 name: "Roblox Studio",
                 description: "Sends Roblox Studio links to XylarBlox",
                 command_line_option: Some("--studio"),
@@ -61,6 +64,7 @@ impl Handler {
             },
             Self::StudioPlaces => DesktopEntry {
                 file_name: "org.xylarblox.XylarBlox.StudioPlaces.desktop",
+                client: Client::Studio,
                 name: "Roblox Studio",
                 description: "Sends Roblox place files to Roblox Studio through XylarBlox",
                 command_line_option: Some("--studio"),

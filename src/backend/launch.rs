@@ -4,8 +4,8 @@ use super::runners::Runner;
 use super::vr::{self, VrSession};
 use super::web_window::{RunningWebWindow, WebWindow};
 use super::{
-    cpu_limit, fast_flags, file_isolation, gpus, live_log, mods, paths, performance, prefix,
-    release_channel, roblox, telemetry,
+    blocked_hosts, core_dumps, cpu_limit, fast_flags, file_isolation, gpus, live_log, mods, paths,
+    performance, power_profile, prefix, release_channel, roblox,
 };
 use crate::state::{
     AppState, Client, CommandKey, FastFlags, PresentationMode, Renderer, SwapInterval, TitleBar,
@@ -60,7 +60,11 @@ pub fn start_roblox(
         "Rosemary launching is unavailable"
     );
     let vr_session = vr.and_then(|vr| vr.as_ref().ok());
-    let (chosen_flags, removed_flags) = flags_for_renderer(state.renderer(), state.fast_flags());
+    let renderer = match vr_session {
+        Some(_) => Renderer::OpenGl,
+        None => state.renderer(),
+    };
+    let (chosen_flags, removed_flags) = flags_for_renderer(renderer, state.fast_flags());
     let mut fast_flags = match vr_session {
         Some(_) => vr::with_opengl_renderer(chosen_flags),
         None => chosen_flags,
@@ -161,6 +165,9 @@ fn run(
         .stderr(log)
         .process_group(0);
     cpu_limit::limit(&mut command, state.cpu_core_limit());
+    if state.forbid_core_dumps() {
+        core_dumps::forbid(&mut command);
+    }
     end_when_xylarblox_ends(&mut command);
     let isolation = isolation_words(state, client, &runner.executable)?;
     let started_at = Instant::now();
@@ -177,6 +184,9 @@ fn run(
     state.set_roblox_graphics_started(false);
     state.set_running_client(client);
     state.set_running(true);
+    if state.performance_boost() {
+        power_profile::hold_fastest();
+    }
 
     let roblox_exited = Arc::new(AtomicBool::new(false));
     live_log::follow(state, log_reader, roblox_exited.clone());
@@ -193,6 +203,7 @@ fn run(
     glib::spawn_future_local(async move {
         let exited_cleanly = exit_receiver.recv().await.unwrap_or(true);
         RUNNING_ROBLOX.replace(None);
+        power_profile::release();
         clean_up(&state).await;
         let crashed = !exited_cleanly && !state.stopping();
         if client == Client::Player {
@@ -405,7 +416,7 @@ fn isolation_words(
     }
     let prefix_directory =
         prefix::location_of(&state.prefix()).context("The prefix couldn't be found.")?;
-    file_isolation::command_words(rosemary, &prefix_directory)
+    file_isolation::command_words(rosemary, &prefix_directory, state.isolate_desktop())
 }
 
 fn command_through(words: &[OsString], rosemary: &Path) -> Command {
@@ -493,8 +504,8 @@ fn rosemary_environment(
         environment.push(("ROSEMARY_SCREEN_REFRESH_RATE", rate.to_string()));
     }
 
-    if state.block_telemetry() {
-        environment.push((telemetry::BLOCK_HOST_VARIABLE, telemetry::blocked_hosts()));
+    if let Some(hosts) = blocked_hosts::chosen_in(state) {
+        environment.push((blocked_hosts::BLOCK_HOST_VARIABLE, hosts));
     }
 
     environment.push((

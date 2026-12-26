@@ -17,7 +17,9 @@ pub use launch_mode::LaunchMode;
 pub use mods::{CursorStyle, DeathSound};
 pub use regions::{Region, Regions, country_and_city_of};
 pub use roblox_settings::{RobloxSetting, RobloxSettings, SettingKind, SettingValue};
-pub use rosemary_options::{CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar};
+pub use rosemary_options::{
+    CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar, VrRefreshRate,
+};
 pub use server_history::{JoinedServer, PlayedGame, ServerHistory};
 
 use std::error::Error;
@@ -153,6 +155,7 @@ mod imp {
             renderer: Renderer,
             presentation_mode: PresentationMode,
             opengl_swap_interval: SwapInterval,
+            vr_refresh_rate: VrRefreshRate,
             title_bar: TitleBar,
             command_key: CommandKey,
             death_sound: DeathSound,
@@ -202,7 +205,12 @@ mod imp {
             cpu_core_limit: u32,
             video_memory_mb: u32,
             block_telemetry: bool,
+            block_voice_chat: bool,
+            #[serde(skip_serializing_if = "String::is_empty")]
+            blocked_hosts: String,
+            forbid_core_dumps: bool,
             isolate_files: bool,
+            isolate_desktop: bool,
             lock_data_folders: bool,
             confirm_links: bool,
             skip_server_history: bool,
@@ -314,7 +322,6 @@ impl AppState {
         });
         state.follow_properties(&["available-runners"], Self::offer_runners_to_studio);
         state.follow_properties(&PROPERTIES_THAT_DECIDE_CAN_PLAY, Self::update_can_play);
-        state.follow_properties(&["vr"], Self::use_opengl_while_in_vr);
 
         if state.first_launch() || save_repaired_settings {
             state.schedule_save();
@@ -441,12 +448,6 @@ impl AppState {
             self.running_client()
         } else {
             self.selected_client()
-        }
-    }
-
-    fn use_opengl_while_in_vr(&self) {
-        if self.vr() && self.renderer() != Renderer::OpenGl {
-            self.set_renderer(Renderer::OpenGl);
         }
     }
 
@@ -724,6 +725,10 @@ mod tests {
         assert_eq!(settings.prefix, XYLARBLOX_PREFIX);
         assert!(!settings.discord_rich_presence);
         assert!(!settings.isolate_files);
+        assert!(!settings.isolate_desktop);
+        assert!(!settings.block_voice_chat);
+        assert!(!settings.forbid_core_dumps);
+        assert!(settings.blocked_hosts.is_empty());
         assert!(!settings.lock_data_folders);
         assert!(!settings.confirm_links);
         assert!(!settings.skip_server_history);

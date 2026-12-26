@@ -1,5 +1,6 @@
 use super::{paths, updater};
-use crate::utils::{APP_ICON_PNG, is_running_in_flatpak};
+use crate::state::Client;
+use crate::utils::{APP_ICON_PNG, STUDIO_ICON_PNG, is_running_in_flatpak};
 use anyhow::Context;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -13,6 +14,7 @@ pub enum Opens {
 
 pub struct DesktopEntry {
     pub file_name: &'static str,
+    pub client: Client,
     pub name: &'static str,
     pub description: &'static str,
     pub command_line_option: Option<&'static str>,
@@ -68,20 +70,29 @@ impl DesktopEntry {
             return Ok(());
         }
         let launcher = Launcher::current()?;
-        let wanted = self.contents(&paths::desktop_entry_icon_file(), &launcher);
-        let is_up_to_date = fs::read_to_string(self.path()).is_ok_and(|written| written == wanted);
+        let icon = paths::desktop_entry_icon_file(self.client);
+        let wanted = self.contents(&icon, &launcher);
+        let is_up_to_date = fs::read_to_string(self.path()).is_ok_and(|written| written == wanted)
+            && fs::read(&icon).is_ok_and(|written| written == self.icon_png());
         if is_up_to_date {
             return Ok(());
         }
         self.write(&launcher)
     }
 
+    fn icon_png(&self) -> &'static [u8] {
+        match self.client {
+            Client::Player => APP_ICON_PNG,
+            Client::Studio => STUDIO_ICON_PNG,
+        }
+    }
+
     fn write(&self, launcher: &Launcher) -> anyhow::Result<()> {
-        let icon = paths::desktop_entry_icon_file();
+        let icon = paths::desktop_entry_icon_file(self.client);
         if let Some(directory) = icon.parent() {
             fs::create_dir_all(directory)?;
         }
-        fs::write(&icon, APP_ICON_PNG)
+        fs::write(&icon, self.icon_png())
             .with_context(|| format!("Couldn't save the icon to {}", icon.display()))?;
 
         let path = self.path();
@@ -186,6 +197,10 @@ impl Shortcut {
 
         DesktopEntry {
             file_name,
+            client: match self {
+                Self::Studio => Client::Studio,
+                Self::XylarBlox | Self::Roblox => Client::Player,
+            },
             name,
             description,
             command_line_option,
@@ -222,6 +237,7 @@ mod tests {
     fn entry(opens: Opens, command_line_option: Option<&'static str>) -> DesktopEntry {
         DesktopEntry {
             file_name: "test.desktop",
+            client: Client::Player,
             name: "Test",
             description: "Test",
             command_line_option,

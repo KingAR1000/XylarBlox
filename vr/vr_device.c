@@ -50,6 +50,7 @@ extern void *dlsym(void *, const char *);
 extern void *pthread_self(void);
 extern uint64_t mach_absolute_time(void);
 extern int mach_timebase_info(unsigned int info[2]);
+extern int usleep(unsigned int);
 
 static int vr_slot_shift;
 #define VR_SLOTS_BEFORE_0748 42
@@ -118,6 +119,11 @@ static unsigned long vr_next_start;
 static void *vr_render_thread;
 static int vr_frame_open;
 static int vr_window; /* present the game window too (the mirror) */
+#define NANOSECONDS_BETWEEN_MIRRORED_FRAMES 30000000ull
+#define NANOSECONDS_BETWEEN_IDLE_FRAMES 16666666ull
+#define NANOSECONDS_BETWEEN_RECONNECTIONS 3000000000ull
+static int vr_window_due = 1;
+static uint64_t vr_last_mirrored, vr_last_idle_frame, vr_last_reconnection;
 static void vr_log(const char *text);
 
 /* Per-frame phases, summed over a reporting window (ns). */
@@ -573,6 +579,34 @@ static void vr_update(void *self) {
     (void)self;
 }
 
+static int vr_start_session(void) {
+    return vr_xr_start(&vr_xr_host, vr_egl_get_current_display(), vr_egl_get_current_context(),
+                       vr_egl_get_proc_address, vr_egl_query_context, vr_egl_choose_config);
+}
+
+static void vr_reconnect(void) {
+    uint64_t now = vr_now();
+    if (now - vr_last_reconnection < NANOSECONDS_BETWEEN_RECONNECTIONS) return;
+    vr_last_reconnection = now;
+    vr_xr_forget_session();
+    if (vr_start_session() > 0) vr_log("[XylarBlox VR] Headset reconnected\n");
+    else vr_xr_retry_later();
+}
+
+static void vr_decide_window(void) {
+    uint64_t now = vr_now();
+    vr_window_due = !vr_xr_running() ||
+                    (vr_window && now - vr_last_mirrored >= NANOSECONDS_BETWEEN_MIRRORED_FRAMES);
+    if (vr_window_due) vr_last_mirrored = now;
+}
+
+static void vr_rest_while_idle(void) {
+    uint64_t now = vr_now(), spent = now - vr_last_idle_frame;
+    if (spent < NANOSECONDS_BETWEEN_IDLE_FRAMES)
+        usleep((unsigned int)((NANOSECONDS_BETWEEN_IDLE_FRAMES - spent) / 1000));
+    vr_last_idle_frame = vr_now();
+}
+
 /* Starts the headset frame: xrWaitFrame paces the game to the headset, and
  * the pose predicted for its display time stays in the state until endFrame
  * submits it, so the compositor reprojects from the pose Roblox drew. */
@@ -585,11 +619,15 @@ static void vr_open_frame(void *self) {
      * only while the session is focused. */
     unsigned int session = (unsigned int)vr_xr_session_state();
     __builtin_memcpy((unsigned char *)self + vr_state_offset + STATE_SESSION, &session, 4);
-    if (opened) {
-        vr_frame_open = 1;
-        vr_timing.open_end = vr_timing.draw_start = vr_now();
-        if (vr_xr_locate(&views)) vr_write_state(self, &views);
+    if (!opened) {
+        VrXrViews released = {0};
+        if (vr_xr_release_inputs(&released)) vr_write_state(self, &released);
+        if (vr_xr_is_lost()) vr_reconnect();
+        return;
     }
+    vr_frame_open = 1;
+    vr_timing.open_end = vr_timing.draw_start = vr_now();
+    if (vr_xr_locate(&views)) vr_write_state(self, &views);
 }
 
 /* The render thread reads the state first while preparing the camera,
@@ -604,6 +642,7 @@ static void *vr_begin_frame(void *self, void *a, void *b, void *c, void *d, void
     __atomic_fetch_add(&vr_begins, 1, __ATOMIC_RELAXED);
     if (!vr_openxr) return ((VrForward)vr_debug_vtable[VR_SLOT_BEGIN_FRAME])(self, a, b, c, d, e);
     vr_open_frame(self);
+    vr_decide_window();
     vr_timing.draw_start = vr_now();
     return 0;
 }
@@ -642,7 +681,8 @@ static void *vr_end_frame(void *self, void *a, void *b, void *c, void *d, void *
     void *result = 0;
     if (vr_openxr) vr_submit(self);
     else result = ((VrForward)vr_debug_vtable[VR_SLOT_END_FRAME])(self, a, b, c, d, e);
-    if (vr_window) vr_mirror(self);
+    if (vr_window_due) vr_mirror(self);
+    if (vr_openxr && !vr_xr_running()) vr_rest_while_idle();
     unsigned long ends = __atomic_add_fetch(&vr_ends, 1, __ATOMIC_RELAXED);
     if (!vr_openxr && (ends == 1 || ends % 600 == 0))
         vr_logf2("[XylarBlox VR] Engine VR frames: %lu ended, %lu eye framebuffer requests\n",
@@ -655,7 +695,7 @@ static void *vr_end_frame(void *self, void *a, void *b, void *c, void *d, void *
  * presents it elsewhere, which left XylarBlox's window black. */
 static long vr_present_window(void *self) {
     (void)self;
-    return vr_window;
+    return vr_window_due;
 }
 
 /* HapticService: (hand 0 left / 1 right, amplitude 0..1), 0 stops. */
@@ -715,7 +755,7 @@ static void vr_attach(void *device, int width, int height) {
         vr_render_thread = pthread_self(); /* attach runs inside DeviceGL::beginFrame */
         /* The headset paces the game now; waiting for the desktop's vblank
          * as well only takes time from the headset frame. */
-        if (vr_window && vr_egl_swap_interval && vr_egl_get_current_display &&
+        if (vr_egl_swap_interval && vr_egl_get_current_display &&
             vr_egl_swap_interval(vr_egl_get_current_display(), 0))
             vr_log("[XylarBlox VR] Game window presents without vsync while in VR\n");
     }
@@ -758,8 +798,7 @@ static void *vr_gl_begin_frame_hook(void *device) {
         __atomic_store_n(&vr_state, 3, __ATOMIC_RELEASE);
         return context;
     }
-    int started = vr_xr_start(&vr_xr_host, vr_egl_get_current_display(), vr_egl_get_current_context(),
-                              vr_egl_get_proc_address, vr_egl_query_context, vr_egl_choose_config);
+    int started = vr_start_session();
     if (started < 0) {
         __atomic_store_n(&vr_state, 3, __ATOMIC_RELEASE);
     } else if (started > 0) {
@@ -822,6 +861,11 @@ __attribute__((constructor)) static void vr_install(void) {
         if (value >= 25 && value <= 200) percent = value;
     }
     vr_xr_set_render_scale(percent / 100.0f);
+    const char *rate = getenv("XYLARBLOX_VR_RATE");
+    int hertz = 0;
+    for (const char *digit = rate; digit && *digit >= '0' && *digit <= '9' && hertz < 1000; ++digit)
+        hertz = hertz * 10 + (*digit - '0');
+    vr_xr_prefer_display_rate((float)hertz);
     const char *follow = getenv("XYLARBLOX_VR_FOLLOW_RATE");
     vr_xr_follow_requested_rate(follow && follow[0] == '1');
     vr_gl_vtable = vr_rtti_vtable(&image, "N3RBX8Graphics8DeviceGLE");

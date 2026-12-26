@@ -64,6 +64,7 @@ mod rosemary {
 
     const FEWEST_CORES_FOR_LONG_SPINS: usize = 6;
     const LONG_SPINS: &str = "10000";
+    const SHADER_CACHE_BYTES: u64 = 4 * 1024 * 1024 * 1024;
     const FASTEST_USEFUL_REFRESH_RATE: u32 = 4000;
     const RENDERER_FLAGS: [&str; 4] = [
         "FFlagDebugGraphicsPreferOpenGL",
@@ -79,8 +80,18 @@ mod rosemary {
 
     impl Tuning {
         pub fn environment(&self) -> Vec<(&'static str, String)> {
-            let mut environment = Vec::new();
-            if self.boost && self.usable_cores >= FEWEST_CORES_FOR_LONG_SPINS {
+            if !self.boost {
+                return Vec::new();
+            }
+            let mut environment = vec![
+                ("MESA_SHADER_CACHE_MAX_SIZE", SHADER_CACHE_BYTES.to_string()),
+                (
+                    "__GL_SHADER_DISK_CACHE_SIZE",
+                    SHADER_CACHE_BYTES.to_string(),
+                ),
+            ];
+            environment.retain(|(name, _): &(&str, String)| std::env::var_os(name).is_none());
+            if self.usable_cores >= FEWEST_CORES_FOR_LONG_SPINS {
                 environment.push(("ROSEMARY_ULOCK_SPINS", LONG_SPINS.to_owned()));
             }
             environment
@@ -117,8 +128,8 @@ mod rosemary {
 
         #[test]
         fn long_spins_need_the_boost_and_enough_cores() {
-            assert_eq!(names(true, 6), ["ROSEMARY_ULOCK_SPINS"]);
-            assert!(names(true, 5).is_empty());
+            assert!(names(true, 6).contains(&"ROSEMARY_ULOCK_SPINS"));
+            assert!(!names(true, 5).contains(&"ROSEMARY_ULOCK_SPINS"));
             assert!(names(false, 16).is_empty());
         }
 

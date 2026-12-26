@@ -7,7 +7,7 @@ use crate::state::{AppState, Client};
 use adw::prelude::*;
 
 pub fn client_page(state: &AppState, client: Client) -> gtk::Widget {
-    let logo = app_icon(128);
+    let logo = app_icon(client, 128);
 
     let title = gtk::Label::builder()
         .label(client.home_title())

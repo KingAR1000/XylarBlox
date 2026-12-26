@@ -16,7 +16,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 const FRAME_INTERVAL: Duration = Duration::from_millis(42);
-const PAUSED_INTERVAL: Duration = Duration::from_millis(500);
+const PAUSED_INTERVAL: Duration = Duration::from_millis(250);
 const LONGEST_STEP: Duration = Duration::from_millis(100);
 const MOST_PIXELS: f64 = 1_300_000.0;
 const SECONDS_BEFORE_FIRST_FRAME: f64 = 20.0;
@@ -141,7 +141,7 @@ async fn animate(
             return;
         }
         let started = Instant::now();
-        let moving = should_move(&state);
+        let moving = should_move(&backdrop, &state);
         if moving {
             seconds += (started - last_drawn).min(LONGEST_STEP).as_secs_f64();
         }
@@ -174,9 +174,18 @@ async fn animate(
     }
 }
 
-fn should_move(state: &glib::WeakRef<AppState>) -> bool {
-    gtk::Settings::default().is_none_or(|settings| settings.is_gtk_enable_animations())
+fn should_move(backdrop: &glib::WeakRef<gtk::Picture>, state: &glib::WeakRef<AppState>) -> bool {
+    window_is_active(backdrop)
+        && gtk::Settings::default().is_none_or(|settings| settings.is_gtk_enable_animations())
         && state.upgrade().is_none_or(|state| !state.running())
+}
+
+fn window_is_active(backdrop: &glib::WeakRef<gtk::Picture>) -> bool {
+    backdrop
+        .upgrade()
+        .and_then(|backdrop| backdrop.root())
+        .and_downcast::<gtk::Window>()
+        .is_some_and(|window| window.is_active())
 }
 
 async fn size_once_visible(backdrop: &glib::WeakRef<gtk::Picture>) -> Option<(i32, i32, i32)> {

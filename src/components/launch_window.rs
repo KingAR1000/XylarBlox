@@ -1,4 +1,4 @@
-use super::icon::app_icon;
+use super::icon::{app_icon, show_client};
 use super::roblox_status::{PROPERTIES_THAT_DECIDE_STATUS, status_text};
 use crate::state::AppState;
 use adw::prelude::*;
@@ -118,7 +118,16 @@ pub fn launch_window(app: &adw::Application, state: &AppState) -> adw::Applicati
         .margin_end(32)
         .margin_bottom(32)
         .build();
-    content.append(&app_icon(64));
+    let icon = app_icon(state.current_client(), 64);
+    state.connect_properties_notify(
+        &["running", "selected-client"],
+        glib::clone!(
+            #[weak]
+            icon,
+            move |state| show_client(&icon, state.current_client())
+        ),
+    );
+    content.append(&icon);
     content.append(&progress.title);
     content.append(&progress.status);
     content.append(&progress.progress_bar);

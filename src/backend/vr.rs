@@ -1,5 +1,5 @@
 use super::{paths, steamvr};
-use crate::state::{AppState, FastFlagValue, FastFlags};
+use crate::state::{AppState, FastFlagValue, FastFlags, VrRefreshRate};
 use crate::utils::is_running_in_flatpak;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -57,6 +57,7 @@ pub struct VrSettings {
     mirror: bool,
     render_scale: u32,
     zink: bool,
+    refresh_rate: VrRefreshRate,
 }
 
 impl VrSettings {
@@ -65,6 +66,7 @@ impl VrSettings {
             mirror: state.vr_mirror(),
             render_scale: state.vr_render_scale(),
             zink: state.vr_zink(),
+            refresh_rate: state.vr_refresh_rate(),
         })
     }
 }
@@ -110,6 +112,7 @@ impl VrSession {
         let guest_environment = [
             format!("XYLARBLOX_VR={mode}"),
             format!("XYLARBLOX_VR_SCALE={}", self.settings.render_scale),
+            format!("XYLARBLOX_VR_RATE={}", self.settings.refresh_rate.hertz()),
             format!(
                 "XYLARBLOX_XR_RUNTIME_JSON={}",
                 self.runtime_manifest.display()
@@ -123,6 +126,10 @@ impl VrSession {
                 self.library.display().to_string(),
             ),
             ("ROSEMARY_DYLD_INSERT_FORCE".to_owned(), "1".to_owned()),
+            (
+                "ROSEMARY_EXPOSE_LIBSYSTEM_EXTENSIONS".to_owned(),
+                "1".to_owned(),
+            ),
             ("ROSEMARY_ENVIRON".to_owned(), guest_environment),
             ("SDL_VIDEO_FORCE_EGL".to_owned(), "1".to_owned()),
         ];
@@ -220,7 +227,7 @@ fn check_requirements(rosemary: &Path) -> Result<OpenXrRuntime, String> {
     }
     if !rosemary_supports_vr(rosemary) {
         return Err(
-            "The selected Rosemary can't load VR. Choose XylarBlox's Rosemary under Runtime."
+            "The selected Rosemary can't load VR into Roblox yet. Update it, or choose another one under Runtime."
                 .to_owned(),
         );
     }
@@ -480,6 +487,39 @@ mod tests {
         assert_eq!(
             order(false),
             ["chosen", "configured", "steamvr"].map(PathBuf::from)
+        );
+    }
+    #[test]
+    fn the_headset_is_paced_released_and_reconnected() {
+        let project = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let program =
+            std::env::temp_dir().join(format!("xylarblox-fake-headset-{}", std::process::id()));
+        let Ok(compilation) = std::process::Command::new("cc")
+            .current_dir(project)
+            .args([
+                "-Ivr",
+                "-w",
+                "tests/fake_headset.c",
+                "vr/vr_xr.c",
+                "-lm",
+                "-o",
+            ])
+            .arg(&program)
+            .output()
+        else {
+            return;
+        };
+        assert!(
+            compilation.status.success(),
+            "{}",
+            String::from_utf8_lossy(&compilation.stderr)
+        );
+        let test = std::process::Command::new(&program).output().unwrap();
+        fs::remove_file(&program).unwrap();
+        assert!(
+            test.status.success(),
+            "{}",
+            String::from_utf8_lossy(&test.stderr)
         );
     }
 }

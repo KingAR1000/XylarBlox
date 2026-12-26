@@ -64,6 +64,7 @@ Pick yours in **Settings → General → App theme**.
 
 **Tune**
 - Ultra Performance preset that lightens the graphics and keeps lights and shadows
+- Holds your PC's fastest power profile while you play
 - FPS cap, renderer, frame pacing and graphics card selection
 - FastFlags editor that knows Roblox's allowlist
 - MangoHud overlay and launch wrappers such as gamescope and gamemode
@@ -75,7 +76,8 @@ Pick yours in **Settings → General → App theme**.
 
 **Stay private** (all optional, in **Settings → Privacy**)
 - Hide your personal files from Roblox, which can otherwise see your whole disk
-- Block Roblox's telemetry and crash-report servers
+- Block Roblox's telemetry and crash-report servers, voice chat or any address you choose
+- Cut Roblox off from your keyring, SSH keys and other desktop services, and stop it leaving memory dumps
 - Ask before a website opens Roblox
 - Keep no server history, and clean up or sign out after every session
 - Lock XylarBlox's folders so other accounts on your computer can't read them

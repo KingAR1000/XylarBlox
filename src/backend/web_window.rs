@@ -3,12 +3,14 @@ use crate::utils::{find_in_path, is_executable_file};
 use gtk::glib;
 use sha2::{Digest, Sha256};
 use std::env;
-use std::fs;
+use std::fs::{self, DirBuilder};
+use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
 use std::process::{self, Child, Command};
 
 const PROGRAM: &str = "xylarblox-web-window";
 const BRIDGE_VARIABLE: &str = "ROSEMARY_WEBKIT_BRIDGE";
+pub const SOCKET_FOLDER: &str = "xylarblox-web";
 const DEFAULT_PREFIX_DATA: &str = "default";
 const PREFIX_DIGEST_BYTES: usize = 8;
 
@@ -27,7 +29,7 @@ impl WebWindow {
     pub fn for_prefix(prefix_directory: Option<&Path>) -> Option<Self> {
         Some(Self {
             program: program()?,
-            socket: glib::user_runtime_dir().join(format!("xylarblox-web-{}.sock", process::id())),
+            socket: socket_folder()?.join(format!("{}.sock", process::id())),
             data_directory: data_directory(prefix_directory),
         })
     }
@@ -60,6 +62,21 @@ impl Drop for RunningWebWindow {
 
 pub fn data_directory(prefix_directory: Option<&Path>) -> PathBuf {
     paths::web_window_directory().join(data_name(prefix_directory))
+}
+
+fn socket_folder() -> Option<PathBuf> {
+    let folder = glib::user_runtime_dir().join(SOCKET_FOLDER);
+    match DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(&folder)
+    {
+        Ok(()) => Some(folder),
+        Err(error) => {
+            eprintln!("Couldn't create {}: {error}", folder.display());
+            None
+        }
+    }
 }
 
 pub fn is_installed() -> bool {

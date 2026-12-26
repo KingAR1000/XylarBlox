@@ -33,6 +33,8 @@ enum {
     XR_EVENT_UNAVAILABLE = 4,
     XR_SESSION_LOSS_PENDING = 3,
     XR_SESSION_NOT_FOCUSED = 8,
+    XR_ERROR_INSTANCE_LOST = -13,
+    XR_ERROR_SESSION_LOST = -17,
     XR_ERROR_FORM_FACTOR_UNAVAILABLE = -35,
 };
 
@@ -72,6 +74,8 @@ enum {
     XR_TYPE_HAPTIC_ACTION_INFO = 59,
     XR_TYPE_SESSION_ACTION_SETS_ATTACH_INFO = 60,
     XR_TYPE_ACTIONS_SYNC_INFO = 61,
+    XR_TYPE_EVENT_DATA_REFERENCE_SPACE_CHANGE_PENDING = 40,
+    XR_TYPE_EVENT_DATA_DISPLAY_REFRESH_RATE_CHANGED_FB = 1000101000,
     XR_TYPE_SWAPCHAIN_IMAGE_OPENGL_KHR = 1000023004,
     XR_TYPE_GRAPHICS_REQUIREMENTS_OPENGL_KHR = 1000023005,
     XR_TYPE_GRAPHICS_BINDING_EGL_MNDX = 1000048004,
@@ -308,6 +312,13 @@ typedef struct XrEventDataSessionStateChanged {
     int32_t state;
     XrTime time;
 } XrEventDataSessionStateChanged;
+
+typedef struct XrEventDataDisplayRefreshRateChangedFB {
+    XrStructureType type;
+    const void *next;
+    float fromDisplayRefreshRate;
+    float toDisplayRefreshRate;
+} XrEventDataDisplayRefreshRateChangedFB;
 
 typedef struct XrActionSetCreateInfo {
     XrStructureType type;

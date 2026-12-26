@@ -34,6 +34,9 @@ pub fn scrollable_filled_once_shown<W: IsA<gtk::Widget>>(
 pub const APP_ICON_PNG: &[u8] =
     include_bytes!("../data/icons/hicolor/256x256/apps/org.xylarblox.XylarBlox.png");
 
+pub const STUDIO_ICON_PNG: &[u8] =
+    include_bytes!("../data/icons/hicolor/256x256/apps/org.xylarblox.XylarBlox.Studio.png");
+
 const BUNDLED_FONTS: [(&str, &[u8]); 2] = [
     ("Archivo.ttf", include_bytes!("../assets/fonts/Archivo.ttf")),
     (

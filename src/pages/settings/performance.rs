@@ -3,7 +3,7 @@ use crate::state::AppState;
 use adw::prelude::*;
 
 #[cfg(target_os = "linux")]
-const BOOST_SUBTITLE: &str = "Keeps Roblox's threads ready between frames for more FPS. Uses more CPU, so turn it off to save battery";
+const BOOST_SUBTITLE: &str = "Holds your PC's fastest power profile while you play, keeps Roblox's threads ready between frames and keeps more compiled shaders. Turn it off to save battery";
 #[cfg(not(target_os = "linux"))]
 const BOOST_SUBTITLE: &str =
     "Asks Windows to run Roblox on the fastest graphics card, unless you already chose one";

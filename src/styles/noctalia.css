@@ -14,6 +14,8 @@ toolbarview, stack, scrolledwindow, viewport {
 }
 headerbar { min-height: 48px; background: transparent; border-bottom: 1px solid alpha(white, 0.07); }
 .client-surface { margin: 0; padding: 0; border: none; background: none; box-shadow: none; }
+.app-icon.studio-icon { filter: hue-rotate(28deg) saturate(0.75) brightness(1.18); }
+.client-surface .app-icon.studio-icon { filter: hue-rotate(28deg) saturate(0.75) brightness(1.18) drop-shadow(0 0 24px rgba(150, 150, 255, 0.22)); }
 
 button:not(.flat):not(.link):not(.tab) {
   border-radius: 12px;

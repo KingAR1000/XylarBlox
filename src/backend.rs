@@ -1,10 +1,12 @@
 mod account;
 mod after_playing;
 mod background;
+mod blocked_hosts;
 mod bloxstrap_rpc;
 mod butter_access;
 mod cache;
 mod controller_access;
+mod core_dumps;
 mod cpu_limit;
 mod data_folders;
 mod desktop_entries;
@@ -31,6 +33,7 @@ mod mime_defaults;
 mod mods;
 mod paths;
 mod performance;
+mod power_profile;
 mod prefix;
 mod regions;
 mod release_channel;
@@ -41,7 +44,6 @@ mod runners;
 mod server_history;
 mod server_location;
 mod steamvr;
-mod telemetry;
 mod unpack;
 mod updater;
 mod vr;
@@ -51,6 +53,7 @@ mod web_window;
 mod windows_performance;
 mod xylarblox_rosemary;
 
+pub use blocked_hosts::hosts_in as blockable_hosts_in;
 pub use butter_access::missing as missing_butter_access;
 pub use controller_access::{
     command_to_change as controller_access_command, is_granted as controller_access_is_granted,

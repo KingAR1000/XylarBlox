@@ -1,7 +1,7 @@
 use super::icon::app_icon_texture;
 use super::play_action::{PROPERTIES_THAT_DECIDE_PLAY_ACTION, PlayAction};
 use super::roblox_status::{PROPERTIES_THAT_DECIDE_STATUS, status_text};
-use crate::state::AppState;
+use crate::state::{AppState, Client};
 use crate::utils::is_running_in_flatpak;
 use gtk::gdk;
 use gtk::glib;
@@ -169,7 +169,7 @@ fn keep_status_shown(
 }
 
 fn app_icon_pixmap() -> Vec<ksni::Icon> {
-    let texture = match app_icon_texture() {
+    let texture = match app_icon_texture(Client::Player) {
         Ok(texture) => texture,
         Err(error) => {
             eprintln!("Failed to load the tray icon: {error}");

@@ -1,3 +1,4 @@
+use crate::state::Client;
 use crate::utils::is_running_in_flatpak;
 use gtk::glib;
 use std::fs;
@@ -85,10 +86,11 @@ pub fn resolved_on_host_os(path: &Path) -> Option<PathBuf> {
     None
 }
 
-pub fn desktop_entry_icon_file() -> PathBuf {
-    xylarblox_data_directory()
-        .join("icons")
-        .join("org.xylarblox.XylarBlox.png")
+pub fn desktop_entry_icon_file(client: Client) -> PathBuf {
+    xylarblox_data_directory().join("icons").join(match client {
+        Client::Player => "org.xylarblox.XylarBlox.png",
+        Client::Studio => "org.xylarblox.XylarBlox.Studio.png",
+    })
 }
 
 pub fn fast_flags_file() -> PathBuf {

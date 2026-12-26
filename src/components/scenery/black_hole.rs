@@ -11,7 +11,8 @@ const CENTER: [f64; 2] = [0.70, 0.31];
 const VIEW_HEIGHT: f64 = 0.92;
 const DISK: std::ops::Range<f64> = 2.7..10.5;
 const LONGEST_PATH: u32 = 700;
-const ESCAPE_DISTANCE: f64 = 20.0;
+const FARTHEST_REACH: f64 = 11.0;
+const EMPTY_SPACE_STEP: f64 = 0.8;
 const RINGS: usize = 256;
 const RING_STEPS: usize = 1024;
 const ORBIT_SPEED: f64 = 0.42;
@@ -74,11 +75,16 @@ fn trace(x: usize, y: usize) -> Vec<DiskSample> {
     let mut transparency = 1.0;
     for _ in 0..LONGEST_PATH {
         let radius = dot(position, position).sqrt();
-        if radius < 1.02 || (radius > ESCAPE_DISTANCE && dot(position, direction) > 0.0) {
+        if radius < 1.02 || (radius > FARTHEST_REACH && dot(position, direction) > 0.0) {
             break;
         }
-        let step = (radius * 0.045).min(0.3);
-        let pull = bending / radius.powi(5);
+        let step = if radius > FARTHEST_REACH + EMPTY_SPACE_STEP {
+            EMPTY_SPACE_STEP
+        } else {
+            (radius * 0.045).min(0.3)
+        };
+        let squared = radius * radius;
+        let pull = bending / (squared * squared * radius);
         let previous = position;
         for axis in 0..3 {
             direction[axis] += position[axis] * pull * step;

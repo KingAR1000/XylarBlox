@@ -1,9 +1,11 @@
-use super::paths;
+use super::{paths, web_window};
 use crate::utils::{find_in_path, is_running_in_flatpak};
 use anyhow::Context;
 use gtk::glib;
+use std::env;
 use std::ffi::OsString;
-use std::fs;
+use std::fs::{self, DirBuilder};
+use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::OnceLock;
@@ -19,14 +21,18 @@ const READABLE_IN_HOME: [&str; 5] = [
     ".local/share/vulkan",
 ];
 const READABLE_IN_CONFIG: [&str; 4] = ["MangoHud", "fontconfig", "pulse", "vulkan"];
-const WRITABLE_IN_CACHE: [&str; 5] = [
+const WRITABLE_IN_CACHE: [&str; 6] = [
     "fontconfig",
     "mesa_shader_cache",
     "mesa_shader_cache_db",
     "nvidia",
     "radv_builtin_shaders",
+    "rosemary",
 ];
-const ROSEMARY_CACHE: &str = "rosemary";
+const SHARED_RUNTIME_FOLDERS: [&str; 2] = ["rosemary", web_window::SOCKET_FOLDER];
+const SHARED_RUNTIME_SOCKETS: [&str; 4] = ["pipewire-0", "pulse", "gamescope-0", "gamescope-1"];
+const SYSTEM_BUS_DIRECTORY: &str = "/run/dbus";
+const NOWHERE: &str = "unix:path=/dev/null";
 
 pub fn is_available() -> bool {
     static AVAILABLE: OnceLock<bool> = OnceLock::new();
@@ -42,7 +48,11 @@ pub fn is_available() -> bool {
     })
 }
 
-pub fn command_words(rosemary: &Path, prefix_directory: &Path) -> anyhow::Result<Vec<OsString>> {
+pub fn command_words(
+    rosemary: &Path,
+    prefix_directory: &Path,
+    hides_desktop: bool,
+) -> anyhow::Result<Vec<OsString>> {
     anyhow::ensure!(
         is_available(),
         "Your files can't be hidden from Roblox because Bubblewrap isn't working here. Install bubblewrap, or turn off \"Hide my files from Roblox\" in Settings."
@@ -50,8 +60,6 @@ pub fn command_words(rosemary: &Path, prefix_directory: &Path) -> anyhow::Result
     let program = find_in_path(PROGRAM).context("Bubblewrap is missing.")?;
     let home = glib::home_dir();
     let cache = glib::user_cache_dir();
-    let rosemary_cache = cache.join(ROSEMARY_CACHE);
-    fs::create_dir_all(&rosemary_cache)?;
     fs::create_dir_all(prefix_directory)?;
 
     let mut sandbox = Sandbox::hiding(&home);
@@ -62,9 +70,8 @@ pub fn command_words(rosemary: &Path, prefix_directory: &Path) -> anyhow::Result
         sandbox.show_if_present(&glib::user_config_dir().join(path));
     }
     for path in WRITABLE_IN_CACHE {
-        sandbox.share_if_present(&cache.join(path));
+        sandbox.share_folder(&cache.join(path))?;
     }
-    sandbox.share(&rosemary_cache);
     sandbox.show(&paths::roblox_directory());
     sandbox.show(&runner_files(
         &resolved(rosemary),
@@ -72,6 +79,9 @@ pub fn command_words(rosemary: &Path, prefix_directory: &Path) -> anyhow::Result
     ));
     sandbox.show(rosemary);
     sandbox.share(prefix_directory);
+    if hides_desktop {
+        sandbox.hide_desktop(&glib::user_runtime_dir())?;
+    }
 
     Ok(std::iter::once(program.into_os_string())
         .chain(sandbox.arguments)
@@ -110,6 +120,41 @@ impl Sandbox {
     fn empty(&mut self, directory: &Path) {
         self.arguments.push("--tmpfs".into());
         self.arguments.push(directory.into());
+    }
+
+    fn hide_desktop(&mut self, runtime_directory: &Path) -> anyhow::Result<()> {
+        for folder in SHARED_RUNTIME_FOLDERS {
+            create_private_folder(&runtime_directory.join(folder))?;
+        }
+        self.arguments
+            .extend(["--perms", "0700"].map(OsString::from));
+        self.empty(runtime_directory);
+        let compositor = env::var_os("WAYLAND_DISPLAY").map(PathBuf::from);
+        for path in SHARED_RUNTIME_FOLDERS
+            .into_iter()
+            .chain(SHARED_RUNTIME_SOCKETS)
+            .map(PathBuf::from)
+            .chain(compositor)
+        {
+            self.share_if_present(&runtime_directory.join(path));
+        }
+        if let Some(x_authority) = env::var_os("XAUTHORITY") {
+            self.show_if_present(Path::new(&x_authority));
+        }
+        if Path::new(SYSTEM_BUS_DIRECTORY).is_dir() {
+            self.empty(Path::new(SYSTEM_BUS_DIRECTORY));
+        }
+        self.arguments
+            .extend(["--setenv", "DBUS_SESSION_BUS_ADDRESS", NOWHERE].map(OsString::from));
+        self.arguments
+            .extend(["--unsetenv", "SSH_AUTH_SOCK"].map(OsString::from));
+        Ok(())
+    }
+
+    fn share_folder(&mut self, path: &Path) -> anyhow::Result<()> {
+        fs::create_dir_all(path)?;
+        self.share(path);
+        Ok(())
     }
 
     fn show(&mut self, path: &Path) {
@@ -156,6 +201,10 @@ fn runner_files(rosemary: &Path, personal_folders: &[&Path]) -> PathBuf {
         }
         _ => rosemary.to_owned(),
     }
+}
+
+fn create_private_folder(path: &Path) -> std::io::Result<()> {
+    DirBuilder::new().recursive(true).mode(0o700).create(path)
 }
 
 fn resolved(path: &Path) -> PathBuf {
@@ -212,5 +261,34 @@ mod tests {
         assert!(home.join("shared/new").exists());
         assert!(home.join("secret").exists());
         fs::remove_dir_all(&home).unwrap();
+    }
+    #[test]
+    fn a_hidden_desktop_keeps_only_sound_and_picture() {
+        if !is_available() {
+            return;
+        }
+        let home = std::env::temp_dir().join(format!("xylarblox-desktop-{}", std::process::id()));
+        let runtime = home.join("runtime");
+        for directory in ["pulse", "gnupg"] {
+            fs::create_dir_all(runtime.join(directory)).unwrap();
+        }
+        fs::write(runtime.join("bus"), "").unwrap();
+        let mut sandbox = Sandbox::hiding(&home);
+        sandbox.hide_desktop(&runtime).unwrap();
+
+        let output = Command::new(PROGRAM)
+            .args(&sandbox.arguments)
+            .args(["sh", "-c", "ls runtime; echo $DBUS_SESSION_BUS_ADDRESS"])
+            .output()
+            .unwrap();
+        fs::remove_dir_all(&home).unwrap();
+
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            format!(
+                "pulse\nrosemary\n{}\n{NOWHERE}\n",
+                web_window::SOCKET_FOLDER
+            )
+        );
     }
 }

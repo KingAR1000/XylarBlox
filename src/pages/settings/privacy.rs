@@ -3,6 +3,7 @@ use super::bound_rows::switch_row;
 use crate::backend;
 use crate::state::{AppState, XYLARBLOX_PREFIX};
 use adw::prelude::*;
+use gtk::glib;
 
 const FILES_ARE_HIDDEN: &str = "Roblox normally sees your whole disk. This leaves it only its own folders, so uploads from your PC won't find your files. Not used for Studio or VR";
 const FILES_CANNOT_BE_HIDDEN: &str =
@@ -11,7 +12,7 @@ const FILES_CANNOT_BE_HIDDEN: &str =
 pub fn privacy_section(state: &AppState) -> gtk::Box {
     let section = gtk::Box::new(gtk::Orientation::Vertical, 12);
     section.append(&protection_group(state));
-    section.append(&tracking_group(state));
+    section.append(&connections_group(state));
     section.append(&leftovers_group(state));
     section.append(&account_group(state));
     section
@@ -26,9 +27,22 @@ fn protection_group(state: &AppState) -> adw::PreferencesGroup {
         isolation_row.set_sensitive(state.isolate_files());
     }
 
+    let desktop_row = switch_row(state, "isolate-desktop", "Cut off desktop services");
+    desktop_row.set_subtitle(
+        "Also hides keyrings, SSH keys and other apps from Roblox. Links to your browser stop opening",
+    );
+    state
+        .bind_property("isolate-files", &desktop_row, "sensitive")
+        .sync_create()
+        .build();
+
     let folders_row = switch_row(state, "lock-data-folders", "Lock XylarBlox's folders");
     folders_row
         .set_subtitle("Other accounts on this computer can't read your saved Roblox session");
+
+    let dumps_row = switch_row(state, "forbid-core-dumps", "No memory dumps");
+    dumps_row
+        .set_subtitle("A Roblox crash can't save its memory, which holds your session, to disk");
 
     let links_row = switch_row(state, "confirm-links", "Ask before opening links");
     links_row.set_subtitle("Websites can't start Roblox or Studio without your OK");
@@ -37,19 +51,69 @@ fn protection_group(state: &AppState) -> adw::PreferencesGroup {
         .title("Protection")
         .description("Everything here is optional.")
         .build();
+    group.add(&recommended_row(state));
     group.add(&isolation_row);
+    group.add(&desktop_row);
     group.add(&folders_row);
+    group.add(&dumps_row);
     group.add(&links_row);
     group
 }
 
-fn tracking_group(state: &AppState) -> adw::PreferencesGroup {
-    let telemetry_row = switch_row(state, "block-telemetry", "Stop telemetry");
-    telemetry_row
-        .set_subtitle("Cuts off Roblox's tracking and crash-report servers from the next launch");
+fn recommended_row(state: &AppState) -> adw::ButtonRow {
+    let row = adw::ButtonRow::builder()
+        .title("Turn on the recommended ones")
+        .build();
+    row.connect_activated(glib::clone!(
+        #[strong]
+        state,
+        move |_| {
+            if backend::file_isolation_is_available() {
+                state.set_isolate_files(true);
+            }
+            state.set_lock_data_folders(true);
+            state.set_forbid_core_dumps(true);
+            state.set_confirm_links(true);
+            state.set_block_telemetry(true);
+        }
+    ));
+    row
+}
 
-    let group = adw::PreferencesGroup::builder().title("Tracking").build();
+fn blocked_hosts_row(state: &AppState) -> adw::EntryRow {
+    let row = adw::EntryRow::builder()
+        .title("Also block these addresses, separated by commas")
+        .show_apply_button(true)
+        .text(state.blocked_hosts())
+        .build();
+    row.connect_apply(glib::clone!(
+        #[strong]
+        state,
+        move |row| {
+            let hosts = backend::blockable_hosts_in(&row.text()).join(", ");
+            row.set_text(&hosts);
+            state.set_blocked_hosts(hosts);
+        }
+    ));
+    row
+}
+
+fn connections_group(state: &AppState) -> adw::PreferencesGroup {
+    let telemetry_row = switch_row(state, "block-telemetry", "Stop telemetry");
+    telemetry_row.set_subtitle("Cuts off Roblox's tracking and crash-report servers");
+
+    let voice_row = switch_row(state, "block-voice-chat", "Turn off voice chat");
+    voice_row.set_subtitle(
+        "Roblox can't reach its voice service, so your microphone isn't sent to other players",
+    );
+
+    let group = adw::PreferencesGroup::builder()
+        .title("Connections")
+        .description("Changes apply the next time Roblox starts.")
+        .build();
     group.add(&telemetry_row);
+    group.add(&voice_row);
+    group.add(&blocked_hosts_row(state));
     group
 }
 

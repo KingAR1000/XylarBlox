@@ -84,6 +84,54 @@ impl Choice for SwapInterval {
     }
 }
 
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, glib::Enum)]
+#[enum_type(name = "XylarBloxVrRefreshRate")]
+#[serde(rename_all = "snake_case")]
+pub enum VrRefreshRate {
+    #[default]
+    HeadsetDecides,
+    Hz72,
+    Hz80,
+    Hz90,
+    Hz120,
+    Hz144,
+}
+
+impl VrRefreshRate {
+    pub fn hertz(self) -> u32 {
+        match self {
+            Self::HeadsetDecides => 0,
+            Self::Hz72 => 72,
+            Self::Hz80 => 80,
+            Self::Hz90 => 90,
+            Self::Hz120 => 120,
+            Self::Hz144 => 144,
+        }
+    }
+}
+
+impl Choice for VrRefreshRate {
+    const ALL: &'static [Self] = &[
+        Self::HeadsetDecides,
+        Self::Hz72,
+        Self::Hz80,
+        Self::Hz90,
+        Self::Hz120,
+        Self::Hz144,
+    ];
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::HeadsetDecides => "Leave it to the headset",
+            Self::Hz72 => "72 Hz",
+            Self::Hz80 => "80 Hz",
+            Self::Hz90 => "90 Hz",
+            Self::Hz120 => "120 Hz",
+            Self::Hz144 => "144 Hz",
+        }
+    }
+}
+
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, glib::Enum, Serialize, Deserialize)]
 #[enum_type(name = "XylarBloxTitleBar")]
 #[serde(rename_all = "snake_case")]

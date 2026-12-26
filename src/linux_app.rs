@@ -47,6 +47,10 @@ pub fn run() -> glib::ExitCode {
         xylarblox,
         move |_, command_line| {
             if let Some(xylarblox) = xylarblox.get() {
+                if let Some(interface) = command_line::interface_requested_by(command_line) {
+                    xylarblox.toggle_custom_ui(interface);
+                    return glib::ExitCode::SUCCESS;
+                }
                 match command_line::launch_requested_by(command_line) {
                     Some(request) => xylarblox.launch_directly(request),
                     None => xylarblox.activate(),

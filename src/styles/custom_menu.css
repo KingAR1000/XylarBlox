@@ -1,0 +1,66 @@
+.menu { font-size: 7.5u; }
+.menu .person-name { font-size: 9.6u; }
+.menu .person-handle, .menu .person-presence { font-size: 7u; }
+window.custom-menu { background: none; background-color: alpha(#060809, 0.93); border-radius: 2u; box-shadow: none; }
+.menu .tabs { margin: 0 10u 0 14u; padding: 0; min-height: 33u; border-bottom: 1px solid #202425; }
+.menu button.tab { color: #8c9091; border-radius: 0; border-bottom: 1.4u solid transparent; margin-bottom: -1px; }
+.menu button.tab:hover { color: #d5d7d7; background: none; }
+.menu button.tab:checked { color: #ffffff; border-bottom-color: #ffffff; background: none; }
+.menu .tab-label { font-size: 9u; font-weight: 500; margin-left: 8u; }
+.menu .page > viewport { padding: 9u 12u 10u 19u; }
+.menu .page scrollbar { background: none; border: none; }
+.menu .page scrollbar slider { min-width: 1.3u; min-height: 24u; margin: 0 2u; border: none; border-radius: 0; background-color: #8b8f90; }
+.menu .column { border-spacing: 8.5u; }
+.menu .actions { border-spacing: 11u; }
+.menu button.wide-action { min-height: 28u; padding: 0 9u; background-color: #27292b; border-radius: 2.5u; }
+.menu button.wide-action:hover { background-color: #323537; }
+.menu button.wide-action:active { background-color: #1f2122; }
+.menu .action-label { font-size: 8.5u; font-weight: 700; margin-left: 13u; }
+.menu .person { border-radius: 2.5u; }
+.menu .row-fill { background-color: #222627; border-radius: 2.5u; }
+.menu .person-content { padding: 0 5u 0 6u; }
+.menu .headshot { border-radius: 11u; }
+.menu .names { margin-left: 5.5u; }
+.menu .display-name { font-size: 9.6u; font-weight: 500; }
+.menu .handle { font-size: 5.7u; color: #8d9192; margin-top: -1u; }
+.menu .verified { color: #2f6fe8; }
+.menu .backdrop.loaded { opacity: 0.5; }
+.menu .controls { border-spacing: 5u; }
+.menu button.square, .menu button.report { min-width: 19u; min-height: 19u; border: 0.7u solid #33383a; border-radius: 3u; background-color: #1c2021; color: #ffffff; }
+.menu button.square:hover { background-color: #2d3234; }
+.menu button.square.muted { color: #c9616c; }
+.menu button.report { border-color: #a2525b; background-color: #4e2a2f; color: #ec9ba4; }
+.menu button.report:hover { background-color: #693840; }
+.menu .volume { margin: 0 3u; }
+.menu .volume-caption { font-size: 5.3u; color: #a0a4a5; }
+.menu .volume-percent { font-size: 5.3u; font-weight: 700; }
+.menu scale.volume-slider { min-width: 48u; min-height: 8u; padding: 0; margin: 0; }
+.menu scale.volume-slider trough { min-height: 1.4u; background-color: #3a3f41; border: none; border-radius: 1u; box-shadow: none; }
+.menu scale.volume-slider highlight { min-height: 1.4u; background: none; background-color: #3a3f41; border: none; }
+.menu scale.volume-slider slider { min-width: 5u; min-height: 7.5u; margin: -3u 0; padding: 0; background: none; background-color: #55b87a; border: none; border-radius: 1.6u; box-shadow: none; }
+.menu scale.volume-slider slider:hover { background-color: #6bcf91; }
+.menu scale.volume-slider:disabled { opacity: 0.4; }
+.menu button.friendship { min-height: 19u; padding: 0 7u; border: 0.7u solid #565b5d; border-radius: 3u; background-color: #1d2122; }
+.menu button.friendship:hover { background-color: #303537; }
+.menu .friendship-label { font-size: 7u; font-weight: 700; }
+.menu button.friendship pathicon { color: #858a8b; margin-right: 5u; }
+.menu .footnote { color: #8d9192; font-size: 7u; }
+.menu .message { font-size: 8.5u; }
+.menu button.primary { font-size: 7.5u; padding: 4.5u 9u; border-radius: 3u; }
+.menu .entry { min-height: 34.5u; padding: 0 9u; border-spacing: 10u; background-color: #222627; border-radius: 2.5u; }
+.menu .entry.control { min-height: 22u; }
+.menu .entry-title { font-size: 8.5u; font-weight: 700; }
+.menu .entry-description { font-size: 6.6u; color: #a0a4a5; }
+.menu .keys { font-size: 8u; color: #c6c9ca; }
+.menu button.capture { border-radius: 3u; border: 0.7u solid #33383a; }
+.menu button.capture:hover { border-color: #ffffff; }
+.menu preferencesgroup list, .menu preferencesgroup row { background: none; background-color: #222627; color: #ffffff; border-color: #2f3436; box-shadow: none; }
+.menu preferencesgroup list { border-radius: 2.5u; border: none; }
+.menu preferencesgroup row .subtitle, .menu preferencesgroup .description { color: #a0a4a5; }
+.menu preferencesgroup row { min-height: 26u; }
+.menu preferencesgroup .title { font-size: 8.2u; }
+.menu preferencesgroup row .subtitle, .menu preferencesgroup .description, .menu preferencesgroup .body { font-size: 6.8u; }
+.custom-menu toast { font-size: 7.5u; }
+.menu .page scrollbar trough { background: none; border: none; box-shadow: none; outline: none; }
+.menu preferencesgroup .heading, .menu preferencesgroup .h4 { font-size: 8.2u; }
+.menu preferencesgroup spinbutton, .menu preferencesgroup spinbutton text { font-size: 7.5u; }

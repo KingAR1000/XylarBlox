@@ -1,4 +1,5 @@
 use super::advanced::advanced_section;
+use super::experimental::experimental_section;
 use super::general::general_section;
 use super::integration::integration_section;
 use super::mods::mods_section;
@@ -58,6 +59,12 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
             "view-app-grid-symbolic",
         );
     }
+    stack.add_titled_with_icon(
+        &section_page(state, experimental_section),
+        Some("experimental"),
+        "Experimental Features",
+        "applications-science-symbolic",
+    );
     let advanced_content = section_page(state, advanced_section);
     stack.add_titled_with_icon(
         &advanced_content,

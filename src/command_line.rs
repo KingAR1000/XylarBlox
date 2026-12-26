@@ -1,4 +1,5 @@
 use crate::backend::{self, LaunchRequest, StudioTarget};
+use crate::custom_ui::Interface;
 use adw::prelude::*;
 use gtk::{gio, glib};
 
@@ -18,6 +19,16 @@ pub fn add_options(app: &adw::Application) {
         app,
         STUDIO_OPTION,
         "Go straight into Roblox Studio, optionally with a link or a place file",
+    );
+    add_flag(
+        app,
+        Interface::Menu.option(),
+        "Open or close the custom Menu UI",
+    );
+    add_flag(
+        app,
+        Interface::InGame.option(),
+        "Open or close the custom In-Game UI",
     );
     add_flag(
         app,
@@ -67,6 +78,13 @@ pub fn run_report_if_requested() -> Option<glib::ExitCode> {
             Some(glib::ExitCode::FAILURE)
         }
     }
+}
+
+pub fn interface_requested_by(command_line: &gio::ApplicationCommandLine) -> Option<Interface> {
+    let options = command_line.options_dict();
+    Interface::ALL
+        .into_iter()
+        .find(|interface| options.contains(interface.option()))
 }
 
 pub fn launch_requested_by(command_line: &gio::ApplicationCommandLine) -> Option<LaunchRequest> {

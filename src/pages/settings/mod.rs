@@ -16,6 +16,8 @@ mod discord_access;
 #[cfg(target_os = "linux")]
 mod environment_variables;
 #[cfg(target_os = "linux")]
+mod experimental;
+#[cfg(target_os = "linux")]
 mod fast_flag_allowlist;
 #[cfg(target_os = "linux")]
 mod fast_flags;
@@ -34,6 +36,8 @@ mod performance;
 #[cfg(target_os = "linux")]
 mod privacy;
 mod roblox_settings;
+#[cfg(target_os = "linux")]
+pub use roblox_settings::roblox_settings_section;
 #[cfg(target_os = "linux")]
 mod rosemary_options;
 #[cfg(target_os = "linux")]

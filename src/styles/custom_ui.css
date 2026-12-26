@@ -1,0 +1,25 @@
+.custom-ui, .custom-ui * { font-family: "Builder Sans", Archivo, sans-serif; text-shadow: none; letter-spacing: 0; outline-color: alpha(white, 0.55); }
+.custom-ui { color: #ffffff; --accent-bg-color: #55b87a; --accent-color: #7fd6a0; --accent-fg-color: #ffffff; --window-fg-color: #ffffff; --card-fg-color: #ffffff; --card-bg-color: #222627; --popover-bg-color: #1b1d20; --popover-fg-color: #ffffff; --view-fg-color: #ffffff; --view-bg-color: #17181b; }
+.custom-ui label { color: inherit; }
+.custom-ui button { background: none; border: none; box-shadow: none; min-width: 0; min-height: 0; padding: 0; margin: 0; color: inherit; font-weight: 500; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease; }
+.custom-ui button:disabled { opacity: 0.45; filter: none; }
+.custom-ui button:focus-visible { outline: 2px solid alpha(white, 0.55); outline-offset: 1px; }
+.custom-ui button.tab:focus-visible, .custom-ui button.wide-action:focus-visible { outline-offset: -3px; }
+.custom-ui scrolledwindow, .custom-ui viewport, .custom-ui flowbox, .custom-ui flowboxchild { background: none; border: none; box-shadow: none; }
+.custom-ui flowboxchild { padding: 0; }
+.custom-ui .remote-picture { opacity: 0; transition: opacity 220ms ease; }
+.custom-ui .remote-picture.loaded { opacity: 1; }
+.custom-ui button.primary { padding: 8px 16px; border-radius: 7px; background-color: #f4f4f5; color: #111214; font-weight: 700; }
+.custom-ui button.primary:hover { background-color: #ffffff; }
+.custom-ui button.primary:active { background-color: #d4d4d6; }
+.custom-ui button.primary.quiet { background-color: alpha(white, 0.1); color: #ffffff; }
+.custom-ui button.primary.quiet:hover { background-color: alpha(white, 0.17); }
+.custom-ui button.primary.dangerous { background-color: #b3404a; color: #ffffff; }
+.custom-ui .message { color: #a9abb0; font-size: 15px; padding: 24px; }
+.custom-ui popover.details > contents { background-color: #1b1d20; color: #ffffff; border: 1px solid #34373c; border-radius: 10px; padding: 14px; box-shadow: 0 12px 30px alpha(black, 0.5); }
+.custom-ui popover.details > arrow { background: none; border: none; }
+.custom-ui .avatar-large { border-radius: 8px; background-color: #26282d; }
+.custom-ui .person-name { font-size: 17px; font-weight: 700; }
+.custom-ui .person-handle { color: #a9abb0; }
+.custom-ui .person-presence { color: #4fc38a; }
+.custom-ui toast { background-color: #2b2d32; color: #ffffff; border-radius: 9px; }

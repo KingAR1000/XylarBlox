@@ -23,7 +23,7 @@ pub fn settings(stack: &adw::ViewStack) -> gtk::Widget {
     stack.set_vexpand(true);
     let sidebar = adw::ViewSwitcherSidebar::builder()
         .stack(stack)
-        .width_request(200)
+        .width_request(232)
         .build();
     let page = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     page.add_css_class("settings-page");

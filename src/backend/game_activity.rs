@@ -31,7 +31,7 @@ pub enum GameEvent {
 
 pub type EventFollower = Box<dyn Fn(&AppState, &[GameEvent])>;
 
-pub fn notify_of_events(state: &AppState, followers: [EventFollower; 3]) {
+pub fn notify_of_events(state: &AppState, followers: [EventFollower; 4]) {
     state.connect_log_appended(move |state, output| {
         let events: Vec<GameEvent> = events_in(output).collect();
         if events.is_empty() {

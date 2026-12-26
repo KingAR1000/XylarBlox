@@ -90,6 +90,7 @@ Pick yours in **Settings → General → App theme**.
 - Ask on [Discord](https://discord.gg/CQ6Et3Kws7).
 - Found a bug? Create an archive in **Settings → General** with the diagnostics button and attach it to an [issue](https://github.com/XylarBloxHQ/XylarBlox/issues).
 - Looking for logs or mods? See [where XylarBlox keeps its files](docs/files.md).
+- Trying the Custom Roblox UI beta? See [what it does and what it can't do](docs/custom-ui.md).
 
 ## Contributing
 

@@ -9,6 +9,7 @@ const COOKIES_INSIDE_USER: &str = "Library/Cookies";
 const COOKIE_FILE_PREFIX: &str = "com.roblox.";
 const COOKIE_FILE_SUFFIX: &str = ".cookies.tsv";
 const SESSION_COOKIE: &str = "ROBLOSECURITY";
+const ROBLOX_DOMAIN: &str = "roblox.com";
 
 pub fn refresh(state: &AppState) {
     let signed_in = prefix::directory_for(&state.prefix())
@@ -31,6 +32,22 @@ pub fn sign_out(state: &AppState) {
         state.report_error(&format!("Signing out failed:\n{}", failed.join("\n")));
     }
     refresh(state);
+}
+
+pub fn session_cookie(prefix_directory: &Path) -> Option<String> {
+    cookie_files(prefix_directory)
+        .iter()
+        .filter_map(|file| fs::read_to_string(file).ok())
+        .find_map(|cookies| cookies.lines().find_map(session_in_line))
+}
+
+fn session_in_line(line: &str) -> Option<String> {
+    let mut fields = line.split('\t');
+    let (name, value, domain) = (fields.next()?, fields.next()?, fields.next()?);
+    let belongs_to_roblox = domain.trim_start_matches('.') == ROBLOX_DOMAIN
+        || domain.ends_with(&format!(".{ROBLOX_DOMAIN}"));
+    (name.trim_start_matches('.') == SESSION_COOKIE && belongs_to_roblox && !value.is_empty())
+        .then(|| value.to_owned())
 }
 
 pub fn remove_session(prefix_directory: &Path) -> Vec<String> {
@@ -86,6 +103,21 @@ fn is_roblox_cookie_file(file: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_robloxs_own_session_cookie_is_used() {
+        assert_eq!(
+            session_in_line(".ROBLOSECURITY\tabc\t.roblox.com\t/\t1\t99"),
+            Some("abc".to_owned())
+        );
+        for line in [
+            ".ROBLOSECURITY\tabc\tnotroblox.com\t/\t1\t99",
+            "Other\tabc\t.roblox.com\t/\t1\t99",
+            ".ROBLOSECURITY\t\t.roblox.com\t/\t1\t99",
+        ] {
+            assert_eq!(session_in_line(line), None);
+        }
+    }
 
     #[test]
     fn finds_only_roblox_cookie_files_of_every_user() {

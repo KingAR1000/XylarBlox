@@ -23,8 +23,14 @@ pub fn app_icon(client: Client, size: i32) -> gtk::Image {
 
 pub fn show_client(icon: &gtk::Image, client: Client) {
     match client {
-        Client::Player => icon.remove_css_class("studio-icon"),
-        Client::Studio => icon.add_css_class("studio-icon"),
+        Client::Player => {
+            icon.remove_css_class("studio-icon");
+            icon.add_css_class("player-icon");
+        }
+        Client::Studio => {
+            icon.remove_css_class("player-icon");
+            icon.add_css_class("studio-icon");
+        }
     }
     match app_icon_texture(client) {
         Ok(texture) => icon.set_paintable(Some(&texture)),

@@ -35,6 +35,10 @@ pub fn client_page(state: &AppState, client: Client) -> gtk::Widget {
         content.append(&playtime_label(state));
     }
     content.append(&logs_button);
+    #[cfg(target_os = "linux")]
+    if client == Client::Player {
+        content.append(&super::custom_ui_buttons::custom_ui_buttons(state));
+    }
     content.append(&play_button);
 
     content.upcast()

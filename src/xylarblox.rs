@@ -7,6 +7,7 @@ use crate::components::open_link_dialog::ask_before_opening_link;
 use crate::components::play_action::PlayAction;
 use crate::components::tray::{TrayIcon, TrayRequest};
 use crate::components::update_banner::update_banner;
+use crate::custom_ui::{CustomUi, Interface};
 use crate::pages::home::home_page;
 use crate::pages::servers::servers_page;
 use crate::pages::settings::settings_page;
@@ -49,6 +50,7 @@ pub struct XylarBlox {
     window: ApplicationWindow,
     launch_window: ApplicationWindow,
     pages: ViewStack,
+    custom_ui: Rc<CustomUi>,
     tray_icon: RefCell<Option<TrayIcon>>,
     launched_directly: Cell<bool>,
     quits_once_roblox_exits: Cell<bool>,
@@ -58,16 +60,32 @@ impl XylarBlox {
     pub fn start(app: &Application, state: &AppState) -> Rc<Self> {
         let pages = pages(state);
         let window = window(app, state, &pages);
-        let xylarblox = Rc::new(Self {
+        let xylarblox = Rc::new_cyclic(|xylarblox: &std::rc::Weak<Self>| Self {
             app: app.clone(),
             state: state.clone(),
             window,
             launch_window: launch_window(app, state),
             pages,
+            custom_ui: CustomUi::new(app, state, {
+                let xylarblox = xylarblox.clone();
+                move || {
+                    if let Some(xylarblox) = xylarblox.upgrade() {
+                        xylarblox.quit_if_nothing_keeps_it_open();
+                    }
+                }
+            }),
             tray_icon: RefCell::new(None),
             launched_directly: Cell::new(false),
             quits_once_roblox_exits: Cell::new(false),
         });
+
+        let show_settings = gtk::gio::SimpleAction::new("show-settings", None);
+        show_settings.connect_activate(glib::clone!(
+            #[weak]
+            xylarblox,
+            move |_, _| xylarblox.show(Page::Settings)
+        ));
+        app.add_action(&show_settings);
 
         xylarblox.window.connect_visible_notify(glib::clone!(
             #[weak]
@@ -112,6 +130,10 @@ impl XylarBlox {
         } else {
             self.show(Page::Home);
         }
+    }
+
+    pub fn toggle_custom_ui(&self, interface: Interface) {
+        self.custom_ui.toggle(interface);
     }
 
     pub fn launch_directly(self: &Rc<Self>, request: LaunchRequest) {
@@ -238,6 +260,7 @@ impl XylarBlox {
             || is_launching_right_away
             || is_hidden_while_playing
             || is_closing_roblox_first
+            || self.custom_ui.is_open()
     }
 
     fn quit_if_nothing_keeps_it_open(&self) {

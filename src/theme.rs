@@ -54,6 +54,37 @@ impl Theme {
         }
     }
 
+    fn logo_tone(self) -> LogoTone {
+        let (filter, glow) = match self {
+            Self::Monochrome => ("brightness(1)", "0 0 22px rgba(255, 255, 255, 0.16)"),
+            Self::MacTahoe => (
+                "invert(0.84) sepia(0.35) hue-rotate(185deg)",
+                "0 6px 14px rgba(20, 22, 30, 0.28)",
+            ),
+            Self::Noctalia => (
+                "brightness(0.78) sepia(1) hue-rotate(205deg) saturate(1.5)",
+                "0 0 24px rgba(170, 150, 255, 0.24)",
+            ),
+            Self::TopoDrift => (
+                "brightness(0.92) sepia(0.16) hue-rotate(170deg)",
+                "0 0 22px rgba(205, 220, 235, 0.16)",
+            ),
+            Self::WhiteSakura => (
+                "brightness(0.92) sepia(0.32) hue-rotate(290deg)",
+                "0 0 24px rgba(255, 220, 232, 0.2)",
+            ),
+            Self::EventHorizon => (
+                "brightness(0.92) sepia(0.28) hue-rotate(345deg)",
+                "0 0 30px rgba(255, 226, 190, 0.24)",
+            ),
+            Self::PaperTide => (
+                "brightness(0.86) sepia(0.3)",
+                "0 8px 18px rgba(0, 0, 0, 0.4)",
+            ),
+        };
+        LogoTone { filter, glow }
+    }
+
     pub fn scenery(self) -> Option<Scenery> {
         match self {
             Self::Monochrome | Self::MacTahoe | Self::Noctalia => None,
@@ -62,6 +93,21 @@ impl Theme {
             Self::EventHorizon => Some(Scenery::EventHorizon),
             Self::PaperTide => Some(Scenery::PaperTide),
         }
+    }
+}
+
+struct LogoTone {
+    filter: &'static str,
+    glow: &'static str,
+}
+
+impl LogoTone {
+    fn css(&self) -> String {
+        let Self { filter, glow } = self;
+        format!(
+            ".app-icon.player-icon {{ filter: {filter}; }}
+             .client-surface .app-icon.player-icon {{ filter: {filter} drop-shadow({glow}); }}"
+        )
     }
 }
 
@@ -110,6 +156,7 @@ pub fn apply(provider: &ThemeProvider, theme: Theme) {
     if theme.scenery().is_some() {
         css.push_str(include_str!("styles/scenery.css"));
     }
+    css.push_str(&theme.logo_tone().css());
     css.push_str(include_str!("styles/play_hover.css"));
     if gtk::Settings::default().is_some_and(|s| !s.is_gtk_enable_animations()) {
         css.push_str(

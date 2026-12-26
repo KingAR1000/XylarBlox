@@ -1,0 +1,66 @@
+window.custom-in-game { background: none; background-color: #0d0e10; }
+.in-game .sidebar { min-width: 112u; padding: 5u 7u 10u 7u; }
+.in-game .sidebar.collapsed { min-width: 23u; }
+.in-game .brand { min-height: 26u; margin-bottom: 3u; border-spacing: 4u; padding: 0 3u 0 4u; }
+.in-game .brand-name { font-size: 8.6u; font-weight: 800; }
+.in-game button.collapse { color: #8b8d93; min-width: 14u; min-height: 14u; border-radius: 3u; }
+.in-game button.collapse:hover { color: #ffffff; background-color: #1c1d21; }
+.in-game .account { min-height: 33u; margin-bottom: 8u; padding: 0 6u; border-spacing: 7u; border-radius: 5u; background-color: #17181b; }
+.in-game .collapsed .account { padding: 0 1.5u; }
+.in-game .circle { border-radius: 99px; background-color: #26282d; }
+.in-game .account-name { font-size: 8u; font-weight: 700; }
+.in-game .robux { font-size: 7.6u; font-weight: 700; }
+.in-game button.navigation { min-height: 22.6u; margin-bottom: 1.7u; padding: 0 7u; border-radius: 4.5u; color: #b9bbc0; }
+.in-game button.navigation:hover { background-color: #1a1b1f; color: #ffffff; }
+.in-game button.navigation.active { background-color: #2e3036; color: #ffffff; }
+.in-game .navigation-label { font-size: 8.7u; font-weight: 700; margin-left: 7.5u; }
+.in-game .collapsed .navigation-label, .in-game .collapsed .count { font-size: 0; margin: 0; padding: 0; min-width: 0; min-height: 0; opacity: 0; }
+.in-game .count { min-width: 10u; min-height: 10u; border-radius: 99px; background-color: #0f9d58; color: #ffffff; font-size: 6.4u; font-weight: 700; }
+.in-game .caption-label { font-size: 6.6u; font-weight: 700; color: #83858b; margin: 6u 6u 4u 6u; }
+.in-game button.online-friend { min-height: 23u; padding: 0 5u; border-radius: 4.5u; }
+.in-game button.online-friend:hover { background-color: #1a1b1f; }
+.in-game button.online-friend .circle { margin-right: 6.5u; }
+.in-game .friend-name { font-size: 7.8u; font-weight: 700; }
+.in-game .friend-name.idle { color: #85878d; font-weight: 500; }
+.in-game .friend-game { font-size: 6.6u; font-weight: 500; color: #35b978; margin-top: -1u; }
+.in-game .main { background-color: #17181b; border-radius: 8u 0 0 8u; padding: 0 9u 9u 12u; }
+.in-game .title-bar { min-height: 34u; border-spacing: 5u; }
+.in-game .page-title { font-size: 12.4u; font-weight: 700; }
+.in-game button.window { min-width: 14u; min-height: 14u; border-radius: 3.5u; color: #c4c6ca; }
+.in-game button.window:hover { background-color: #2a2c31; color: #ffffff; }
+.in-game .column { border-spacing: 8u; }
+.in-game .wardrobe { margin-right: 11u; }
+.in-game .tab-strip { min-height: 24u; }
+.in-game .tabs { padding: 0; margin: 0; border-bottom: 1px solid #232529; border-spacing: 11.5u; }
+.in-game button.tab { min-height: 22.5u; font-size: 7.8u; font-weight: 700; color: #83858b; border-radius: 0; border-bottom: 1.2u solid transparent; margin-bottom: -1px; }
+.in-game button.tab:hover { color: #d2d3d6; background: none; }
+.in-game button.tab:checked { color: #ffffff; background: none; border-bottom-color: #ffffff; }
+.in-game button.item .card-frame { border: 1.2u solid transparent; border-radius: 6u; background-color: #2b2d32; }
+.in-game button.item .card-picture { border-radius: 4.8u; }
+.in-game button.item:hover .card-frame { background-color: #36393f; }
+.in-game button.item:hover .card-picture.loaded { opacity: 0.92; }
+.in-game button.item.worn .card-frame { border-color: #f3f3f4; }
+.in-game .check { min-width: 11u; min-height: 11u; margin: 3u; border-radius: 99px; background-color: #ffffff; color: #17181b; opacity: 0; transition: opacity 140ms ease; }
+.in-game button.item.worn .check { opacity: 1; }
+.in-game .card-title { font-size: 7u; font-weight: 700; margin-top: 4u; }
+.in-game .card-detail { font-size: 6.6u; font-weight: 500; color: #8f9197; }
+.in-game .preview { min-width: 151u; padding: 0 0 10u 0; border-radius: 5u; background-color: #212327; }
+.in-game button.editor { min-height: 20u; margin: 0 10u; border-radius: 4.5u; font-size: 7.6u; font-weight: 700; color: #a4a6ac; }
+.in-game button.editor:hover { color: #ffffff; background-color: #2e3036; }
+.in-game .section-title, .in-game button.section-link { font-size: 9.4u; font-weight: 700; margin-top: 3u; }
+.in-game button.section-link:hover { color: #c4c6ca; }
+.in-game .search { min-height: 23u; padding: 0 7u; border-radius: 5u; border: none; box-shadow: none; background: none; background-color: #212327; color: #ffffff; font-size: 8u; }
+.in-game .search placeholder { color: #83858b; }
+.in-game .search image { color: #83858b; }
+.in-game .search:focus-within { outline: 2px solid #4b4e55; }
+.in-game .row { min-height: 40u; padding: 0 8u; border-spacing: 8u; border-radius: 5u; background-color: #212327; }
+.in-game .row-title { font-size: 8.4u; font-weight: 700; }
+.in-game .row-detail { font-size: 7u; color: #8f9197; }
+.in-game button.friendship { min-height: 21u; padding: 0 9u; border-radius: 4.5u; background-color: #2e3036; font-size: 7.6u; font-weight: 700; }
+.in-game button.friendship:hover { background-color: #3b3e45; }
+.in-game button.friendship.stranger { background-color: #f4f4f5; color: #111214; }
+.in-game button.friendship pathicon { margin-right: 5u; }
+.in-game scrollbar { background: none; border: none; }
+.in-game scrollbar trough { background: none; border: none; box-shadow: none; outline: none; }
+.in-game scrollbar slider { min-width: 3u; min-height: 20u; margin: 1u; border: none; border-radius: 99px; background-color: #4b4e55; }
+.in-game scrollbar slider:hover { background-color: #6b6e76; }

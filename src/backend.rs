@@ -5,6 +5,7 @@ mod blocked_hosts;
 mod bloxstrap_rpc;
 mod butter_access;
 mod cache;
+mod captures;
 mod controller_access;
 mod core_dumps;
 mod cpu_limit;
@@ -40,6 +41,8 @@ mod release_channel;
 mod req_agent;
 mod roblox;
 mod roblox_settings;
+mod roblox_sound;
+pub mod roblox_web;
 mod runners;
 mod server_history;
 mod server_location;
@@ -55,6 +58,7 @@ mod xylarblox_rosemary;
 
 pub use blocked_hosts::hosts_in as blockable_hosts_in;
 pub use butter_access::missing as missing_butter_access;
+pub use captures::newest as newest_captures;
 pub use controller_access::{
     command_to_change as controller_access_command, is_granted as controller_access_is_granted,
 };
@@ -65,6 +69,7 @@ pub use handlers::Handler;
 pub use launch::launch_wrapper_problem;
 pub use launch_request::{LaunchRequest, StudioTarget};
 pub use mods::{disabled_units as disabled_mods, enable_unit as enable_mod, folder as mods_folder};
+pub use roblox_sound::{Sound, SoundChange, change as change_sound, current as current_sound};
 pub use vr_access::missing as missing_vr_access;
 
 pub const ROVALRA_IS_ENABLED: bool = false;
@@ -81,6 +86,7 @@ use gtk::prelude::*;
 use runners::Runner;
 use std::path::{Path, PathBuf};
 
+const ROBLOX_FONTS_INSIDE_APP: &str = "Contents/Resources/content/fonts";
 const PROPERTIES_THAT_DECIDE_SELECTED_RUNNER: [&str; 2] = ["runner", "custom-runner-path"];
 
 pub fn initialize(state: &AppState) {
@@ -101,12 +107,14 @@ pub fn initialize(state: &AppState) {
     fast_flags::initialize(state);
     server_history::initialize(state);
     data_folders::initialize(state);
+    roblox_web::forget_the_server_when_roblox_closes(state);
     game_activity::notify_of_events(
         state,
         [
             Box::new(discord_presence::follower(state)),
             Box::new(server_history::follow_game),
             Box::new(server_location::follow_game),
+            Box::new(roblox_web::follow_game),
         ],
     );
     gpus::refresh(state);
@@ -277,6 +285,15 @@ pub fn update_xylarblox_rosemary(state: &AppState) {
 
 pub fn rosemary_is_compiled_on_this_computer() -> bool {
     xylarblox_rosemary::is_compiled_on_this_computer()
+}
+
+pub fn roblox_font_files() -> Vec<PathBuf> {
+    let fonts = roblox::app_path(Client::Player).join(ROBLOX_FONTS_INSIDE_APP);
+    ["Regular", "Medium", "Bold", "ExtraBold"]
+        .iter()
+        .map(|weight| fonts.join(format!("BuilderSans-{weight}.otf")))
+        .filter(|font| font.is_file())
+        .collect()
 }
 
 pub fn installed_xylarblox_rosemary_version() -> Option<String> {

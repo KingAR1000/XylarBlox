@@ -3,6 +3,8 @@ pub mod close_roblox_dialog;
 #[cfg(target_os = "linux")]
 pub mod command_dialog;
 #[cfg(target_os = "linux")]
+pub mod custom_ui;
+#[cfg(target_os = "linux")]
 pub mod error_dialog;
 #[cfg(target_os = "linux")]
 pub mod file_row;

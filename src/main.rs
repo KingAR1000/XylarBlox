@@ -15,6 +15,8 @@ mod backend;
 #[cfg(target_os = "linux")]
 mod command_line;
 mod components;
+#[cfg(target_os = "linux")]
+mod custom_ui;
 #[path = "backend/roblox_settings/document.rs"]
 mod document;
 #[cfg(target_os = "linux")]

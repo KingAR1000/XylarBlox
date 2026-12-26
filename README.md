@@ -28,7 +28,7 @@ Download the file for your system from the [latest release](https://github.com/X
 | System | File | How to install it |
 | --- | --- | --- |
 | Fedora 44 or newer | `.rpm` | `sudo dnf install ./XylarBlox-v*-x86_64.rpm` |
-| Ubuntu 26.04 and other recent distributions | `.AppImage` | `chmod +x XylarBlox-v*.AppImage`, then open it |
+| Linux Mint 21 or newer, Ubuntu 22.04 or newer and most other distributions | `.AppImage` | `chmod +x XylarBlox-v*.AppImage`, then open it |
 | By hand | `.tar.gz` | Unpack it and run `bin/xylarblox`. Needs GTK 4.18 and libadwaita 1.9 |
 
 Then start XylarBlox and press **Get Roblox**.

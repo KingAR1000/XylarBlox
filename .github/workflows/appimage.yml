@@ -71,7 +71,7 @@ jobs:
         with:
           name: XylarBlox-x86_64.AppImage
 
-      - name: Open the window
+      - name: Open and draw the window
         run: |
           getconf GNU_LIBC_VERSION
           chmod +x XylarBlox-x86_64.AppImage
@@ -84,10 +84,10 @@ jobs:
             xdotool search --onlyvisible --name XylarBlox && break
             sleep 1
           done
-          sleep 5
-          import -window root window.png || true
+          sleep 10
+          import -window root window.png
           cat xylarblox.log
-          xdotool search --onlyvisible --name XylarBlox
+          test "$(identify -format %k window.png)" -gt 100
 
       - uses: actions/upload-artifact@v7
         if: always()

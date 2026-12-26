@@ -43,6 +43,14 @@
     <display_length compare="ge">768</display_length>
   </supports>
   <releases>
+    <release version="0.54.2" date="2026-12-26">
+      <description>
+        <ul>
+          <li>The AppImage now starts on Linux Mint 21 and 22, and on other systems with an older glibc</li>
+          <li>Recent servers has a Rejoin button next to Play that takes you back to the last server you were in</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.54.1" date="2026-12-26">
       <description>
         <ul>

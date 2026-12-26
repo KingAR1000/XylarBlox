@@ -20,30 +20,13 @@ pub fn sidebar(state: &AppState) -> gtk::Box {
     sidebar.append(&gtk::WindowHandle::builder().child(&brand(state)).build());
     sidebar.append(&account(state));
 
+    let settings = navigation_button_to(state, Page::Settings);
     for page in Page::ALL {
-        let (button, content) = navigation_button(page.icon(), page.title());
-        button.connect_clicked(glib::clone!(
-            #[strong]
-            state,
-            move |_| page.show(&state)
-        ));
-        follow_while_alive(&button, state, &["custom-ui-page"], move |button, state| {
-            if Page::shown_in(state) == page {
-                button.add_css_class("active");
-            } else {
-                button.remove_css_class("active");
-            }
-        });
-        if page == Page::Friends {
-            content.append(&request_count(state));
+        if page != Page::Settings {
+            sidebar.append(&navigation_button_to(state, page));
         }
-        sidebar.append(&button);
     }
-
     sidebar.append(&online_friends(state));
-    let (settings, _) = navigation_button(Icon::Gear, "Settings");
-    settings.set_action_name(Some("app.show-settings"));
-    settings.set_tooltip_text(Some("XylarBlox settings"));
     sidebar.append(&settings);
 
     follow_while_alive(
@@ -59,6 +42,26 @@ pub fn sidebar(state: &AppState) -> gtk::Box {
         },
     );
     sidebar
+}
+
+fn navigation_button_to(state: &AppState, page: Page) -> gtk::Button {
+    let (button, content) = navigation_button(page.icon(), page.title());
+    button.connect_clicked(glib::clone!(
+        #[strong]
+        state,
+        move |_| page.show(&state)
+    ));
+    follow_while_alive(&button, state, &["custom-ui-page"], move |button, state| {
+        if Page::shown_in(state) == page {
+            button.add_css_class("active");
+        } else {
+            button.remove_css_class("active");
+        }
+    });
+    if page == Page::Friends {
+        content.append(&request_count(state));
+    }
+    button
 }
 
 fn hide_when_collapsed(widget: &impl IsA<gtk::Widget>, state: &AppState) {

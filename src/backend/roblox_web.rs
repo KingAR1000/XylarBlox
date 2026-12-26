@@ -10,9 +10,8 @@ mod thumbnails;
 pub use session::Session;
 
 use super::background::run_quietly;
-use super::game_activity::GameEvent;
 use super::{account, prefix};
-use crate::state::{AppState, CurrentServer, RobloxPeople};
+use crate::state::{AppState, RobloxPeople};
 use std::cell::Cell;
 
 thread_local! {
@@ -64,27 +63,4 @@ pub fn refresh_people(state: &AppState) {
             }
         },
     );
-}
-
-pub fn forget_the_server_when_roblox_closes(state: &AppState) {
-    state.connect_properties_notify(&["running"], |state| {
-        if !state.running() {
-            state.set_current_server(CurrentServer::default());
-        }
-    });
-}
-
-pub fn follow_game(state: &AppState, events: &[GameEvent]) {
-    for event in events {
-        match event {
-            GameEvent::Joining {
-                place_id, job_id, ..
-            } => state.set_current_server(CurrentServer {
-                place_id: *place_id,
-                job_id: job_id.clone(),
-            }),
-            GameEvent::Left => state.set_current_server(CurrentServer::default()),
-            _ => {}
-        }
-    }
 }

@@ -1,0 +1,72 @@
+window.roblox-menu-window { background: none; background-color: #0d0e10; }
+.roblox-menu .sidebar { min-width: 112u; padding: 5u 7u 10u 7u; }
+.roblox-menu .sidebar.collapsed { min-width: 23u; }
+.roblox-menu .brand { min-height: 26u; margin-bottom: 3u; border-spacing: 4u; padding: 0 3u 0 4u; }
+.roblox-menu .brand-name { font-size: 8.6u; font-weight: 800; }
+.roblox-menu button.collapse { color: #8b8d93; min-width: 14u; min-height: 14u; border-radius: 3u; }
+.roblox-menu button.collapse:hover { color: #ffffff; background-color: #1c1d21; }
+.roblox-menu .account { min-height: 33u; margin-bottom: 8u; padding: 0 6u; border-spacing: 7u; border-radius: 5u; background-color: #17181b; }
+.roblox-menu .collapsed .account { padding: 0 1.5u; }
+.roblox-menu .circle { border-radius: 99px; background-color: #26282d; }
+.roblox-menu .account-name { font-size: 8u; font-weight: 700; }
+.roblox-menu .robux { font-size: 7.6u; font-weight: 700; }
+.roblox-menu button.navigation { min-height: 22.6u; margin-bottom: 1.7u; padding: 0 7u; border-radius: 4.5u; color: #b9bbc0; }
+.roblox-menu button.navigation:hover { background-color: #1a1b1f; color: #ffffff; }
+.roblox-menu button.navigation.active { background-color: #2e3036; color: #ffffff; }
+.roblox-menu .navigation-label { font-size: 8.7u; font-weight: 700; margin-left: 7.5u; }
+.roblox-menu .collapsed .navigation-label, .roblox-menu .collapsed .count { font-size: 0; margin: 0; padding: 0; min-width: 0; min-height: 0; opacity: 0; }
+.roblox-menu .count { min-width: 10u; min-height: 10u; border-radius: 99px; background-color: #0f9d58; color: #ffffff; font-size: 6.4u; font-weight: 700; }
+.roblox-menu .caption-label { font-size: 6.6u; font-weight: 700; color: #83858b; margin: 6u 6u 4u 6u; }
+.roblox-menu button.online-friend { min-height: 23u; padding: 0 5u; border-radius: 4.5u; }
+.roblox-menu button.online-friend:hover { background-color: #1a1b1f; }
+.roblox-menu button.online-friend .circle { margin-right: 6.5u; }
+.roblox-menu .friend-name { font-size: 7.8u; font-weight: 700; }
+.roblox-menu .friend-name.idle { color: #85878d; font-weight: 500; }
+.roblox-menu .friend-game { font-size: 6.6u; font-weight: 500; color: #35b978; margin-top: -1u; }
+.roblox-menu .main { background-color: #17181b; border-radius: 8u 0 0 8u; padding: 0 9u 9u 12u; }
+.roblox-menu .title-bar { min-height: 34u; border-spacing: 5u; }
+.roblox-menu .page-title { font-size: 12.4u; font-weight: 700; }
+.roblox-menu button.window { min-width: 14u; min-height: 14u; border-radius: 3.5u; color: #c4c6ca; }
+.roblox-menu button.window:hover { background-color: #2a2c31; color: #ffffff; }
+.roblox-menu .column { border-spacing: 8u; }
+.roblox-menu .wardrobe { margin-right: 11u; }
+.roblox-menu .tab-strip { min-height: 24u; }
+.roblox-menu .tabs { padding: 0; margin: 0; border-bottom: 1px solid #232529; border-spacing: 11.5u; }
+.roblox-menu button.tab { min-height: 22.5u; font-size: 7.8u; font-weight: 700; color: #83858b; border-radius: 0; border-bottom: 1.2u solid transparent; margin-bottom: -1px; }
+.roblox-menu button.tab:hover { color: #d2d3d6; background: none; }
+.roblox-menu button.tab:checked { color: #ffffff; background: none; border-bottom-color: #ffffff; }
+.roblox-menu button.item .card-frame { border: 1.2u solid transparent; border-radius: 6u; background-color: #2b2d32; }
+.roblox-menu button.item .card-picture { border-radius: 4.8u; }
+.roblox-menu button.item:hover .card-frame { background-color: #36393f; }
+.roblox-menu button.item:hover .card-picture.loaded { opacity: 0.92; }
+.roblox-menu button.item.worn .card-frame { border-color: #f3f3f4; }
+.roblox-menu .check { min-width: 11u; min-height: 11u; margin: 3u; border-radius: 99px; background-color: #ffffff; color: #17181b; opacity: 0; transition: opacity 140ms ease; }
+.roblox-menu button.item.worn .check { opacity: 1; }
+.roblox-menu .card-title { font-size: 7u; font-weight: 700; margin-top: 4u; }
+.roblox-menu .card-detail { font-size: 6.6u; font-weight: 500; color: #8f9197; }
+.roblox-menu .preview { min-width: 151u; padding: 0 0 10u 0; border-radius: 5u; background-color: #212327; }
+.roblox-menu button.editor { min-height: 20u; margin: 0 10u; border-radius: 4.5u; font-size: 7.6u; font-weight: 700; color: #a4a6ac; }
+.roblox-menu button.editor:hover { color: #ffffff; background-color: #2e3036; }
+.roblox-menu .section-title, .roblox-menu button.section-link { font-size: 9.4u; font-weight: 700; margin-top: 3u; }
+.roblox-menu button.section-link:hover { color: #c4c6ca; }
+.roblox-menu .search { min-height: 23u; padding: 0 7u; border-radius: 5u; border: none; box-shadow: none; background: none; background-color: #212327; color: #ffffff; font-size: 8u; }
+.roblox-menu .search placeholder { color: #83858b; }
+.roblox-menu .search image { color: #83858b; }
+.roblox-menu .search:focus-within { outline: 2px solid #4b4e55; }
+.roblox-menu .row { min-height: 40u; padding: 0 8u; border-spacing: 8u; border-radius: 5u; background-color: #212327; }
+.roblox-menu .row-title { font-size: 8.4u; font-weight: 700; }
+.roblox-menu .row-detail { font-size: 7u; color: #8f9197; }
+.roblox-menu button.friendship { min-height: 21u; padding: 0 9u; border-radius: 4.5u; background-color: #2e3036; font-size: 7.6u; font-weight: 700; }
+.roblox-menu button.friendship:hover { background-color: #3b3e45; }
+.roblox-menu button.friendship.stranger { background-color: #f4f4f5; color: #111214; }
+.roblox-menu button.friendship pathicon { margin-right: 5u; }
+.roblox-menu scrollbar { background: none; border: none; }
+.roblox-menu scrollbar trough { background: none; border: none; box-shadow: none; outline: none; }
+.roblox-menu scrollbar slider { min-width: 3u; min-height: 20u; margin: 1u; border: none; border-radius: 99px; background-color: #4b4e55; }
+.roblox-menu scrollbar slider:hover { background-color: #6b6e76; }
+.roblox-menu button.capture { border-radius: 6u; border: 1.2u solid transparent; background-color: #2b2d32; }
+.roblox-menu button.capture:hover { border-color: #f3f3f4; }
+.roblox-menu preferencesgroup list, .roblox-menu preferencesgroup row { background: none; background-color: #212327; color: #ffffff; border-color: #2e3036; box-shadow: none; }
+.roblox-menu preferencesgroup list { border-radius: 5u; border: none; }
+.roblox-menu preferencesgroup row .subtitle, .roblox-menu preferencesgroup .description, .roblox-menu preferencesgroup .body { color: #8f9197; }
+.roblox-menu .welcome { font-size: 17u; font-weight: 700; color: #ffffff; }

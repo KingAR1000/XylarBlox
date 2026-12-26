@@ -76,23 +76,3 @@ impl RobloxPeople {
         self.me.id != 0
     }
 }
-
-#[derive(Debug, Default, Clone, PartialEq, Eq, glib::Boxed)]
-#[boxed_type(name = "XylarBloxCurrentServer")]
-pub struct CurrentServer {
-    pub place_id: u64,
-    pub job_id: String,
-}
-
-impl CurrentServer {
-    pub fn is_joined(&self) -> bool {
-        self.place_id != 0
-    }
-
-    pub fn invite_link(&self) -> String {
-        format!(
-            "https://www.roblox.com/games/start?placeId={}&gameInstanceId={}",
-            self.place_id, self.job_id
-        )
-    }
-}

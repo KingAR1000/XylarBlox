@@ -12,6 +12,9 @@ const LEFT_GAME_MARKERS: [&str; 2] = [
     "[FLog::SingleSurfaceApp] leaveUGCGameInternal",
 ];
 
+const OPENING_GAME: &str = "[FLog::SingleSurfaceApp] launchUGCGame:";
+const SHOWING_ROBLOX_HOME: &str = "[FLog::SingleSurfaceApp] setStage: (stage:LuaApp)";
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GameEvent {
     Joining {
@@ -26,6 +29,8 @@ pub enum GameEvent {
         universe_id: u64,
     },
     Left,
+    OpeningGame,
+    ShowingRobloxHome,
     PresenceUpdated(PresenceUpdate),
 }
 
@@ -85,6 +90,13 @@ fn event_in_line(line: &str) -> Option<GameEvent> {
         });
     }
 
+    if line.contains(OPENING_GAME) {
+        return Some(GameEvent::OpeningGame);
+    }
+    if line.contains(SHOWING_ROBLOX_HOME) {
+        return Some(GameEvent::ShowingRobloxHome);
+    }
+
     LEFT_GAME_MARKERS
         .iter()
         .any(|marker| line.contains(marker))
@@ -94,6 +106,18 @@ fn event_in_line(line: &str) -> Option<GameEvent> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn notices_a_game_opening_and_roblox_going_back_home() {
+        let output = "1,6 [FLog::SingleSurfaceApp] launchUGCGame: (stage:LuaApp).
+2,6 [FLog::SingleSurfaceApp] launchUGCGameInternal
+3,6 [FLog::SingleSurfaceApp] setStage: (stage:UGCGame)
+4,6 [FLog::SingleSurfaceApp] setStage: (stage:LuaApp)";
+        assert_eq!(
+            events_in(output).collect::<Vec<_>>(),
+            [GameEvent::OpeningGame, GameEvent::ShowingRobloxHome]
+        );
+    }
 
     #[test]
     fn reads_the_public_server_ip_from_the_connection_line() {

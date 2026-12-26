@@ -30,6 +30,8 @@ pub fn follow_game(state: &AppState, events: &[GameEvent]) {
             GameEvent::Connected { .. }
             | GameEvent::JoinReported { .. }
             | GameEvent::Left
+            | GameEvent::OpeningGame
+            | GameEvent::ShowingRobloxHome
             | GameEvent::PresenceUpdated(_) => {}
         }
     }

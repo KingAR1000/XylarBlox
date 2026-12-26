@@ -7,7 +7,7 @@ use crate::components::open_link_dialog::ask_before_opening_link;
 use crate::components::play_action::PlayAction;
 use crate::components::tray::{TrayIcon, TrayRequest};
 use crate::components::update_banner::update_banner;
-use crate::custom_ui::{CustomUi, Interface};
+use crate::custom_ui::CustomUi;
 use crate::pages::home::home_page;
 use crate::pages::servers::servers_page;
 use crate::pages::settings::settings_page;
@@ -60,20 +60,13 @@ impl XylarBlox {
     pub fn start(app: &Application, state: &AppState) -> Rc<Self> {
         let pages = pages(state);
         let window = window(app, state, &pages);
-        let xylarblox = Rc::new_cyclic(|xylarblox: &std::rc::Weak<Self>| Self {
+        let xylarblox = Rc::new(Self {
             app: app.clone(),
             state: state.clone(),
             window,
             launch_window: launch_window(app, state),
             pages,
-            custom_ui: CustomUi::new(app, state, {
-                let xylarblox = xylarblox.clone();
-                move || {
-                    if let Some(xylarblox) = xylarblox.upgrade() {
-                        xylarblox.quit_if_nothing_keeps_it_open();
-                    }
-                }
-            }),
+            custom_ui: CustomUi::new(app, state),
             tray_icon: RefCell::new(None),
             launched_directly: Cell::new(false),
             quits_once_roblox_exits: Cell::new(false),
@@ -98,6 +91,20 @@ impl XylarBlox {
             #[upgrade_or]
             glib::Propagation::Proceed,
             move |_| xylarblox.close_window()
+        ));
+        state.connect_roblox_menu_open_notify(glib::clone!(
+            #[weak]
+            xylarblox,
+            move |_| xylarblox.make_room_for_roblox_menu()
+        ));
+        state.connect_busy_notify(glib::clone!(
+            #[weak]
+            xylarblox,
+            move |state| {
+                if state.busy() && state.roblox_menu_open() {
+                    present_unless_launch_finishes_soon(&xylarblox.launch_window, state);
+                }
+            }
         ));
         state.connect_running_notify(glib::clone!(
             #[weak]
@@ -125,15 +132,15 @@ impl XylarBlox {
     }
 
     pub fn activate(&self) {
+        if self.state.roblox_menu_open() && !self.state.running() {
+            self.custom_ui.present();
+            return;
+        }
         if self.state.launch_mode() == LaunchMode::LaunchRoblox {
             self.start_launch(LaunchRequest::Roblox { link: None });
         } else {
             self.show(Page::Home);
         }
-    }
-
-    pub fn toggle_custom_ui(&self, interface: Interface) {
-        self.custom_ui.toggle(interface);
     }
 
     pub fn launch_directly(self: &Rc<Self>, request: LaunchRequest) {
@@ -230,9 +237,22 @@ impl XylarBlox {
         backend::stop(&self.state);
     }
 
+    fn make_room_for_roblox_menu(&self) {
+        if self.state.roblox_menu_open() {
+            self.window.set_visible(false);
+        } else if self.launched_directly.get() || self.state.running() {
+            self.quit_if_nothing_keeps_it_open();
+        } else {
+            self.show(Page::Home);
+        }
+    }
+
     fn adjust_window_to_running_roblox(&self) {
         if self.quits_once_roblox_exits.get() && !self.state.running() {
             self.app.quit();
+            return;
+        }
+        if self.state.roblox_menu_open() {
             return;
         }
         if self.state.running() && self.state.hide_launcher_while_playing() {
@@ -260,7 +280,7 @@ impl XylarBlox {
             || is_launching_right_away
             || is_hidden_while_playing
             || is_closing_roblox_first
-            || self.custom_ui.is_open()
+            || self.state.roblox_menu_open()
     }
 
     fn quit_if_nothing_keeps_it_open(&self) {

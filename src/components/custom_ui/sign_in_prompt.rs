@@ -1,30 +1,40 @@
-use crate::backend::roblox_web;
+use crate::backend::{self, roblox_web};
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
 
-const WHAT_IS_SHARED: &str = "This needs your Roblox sign-in, which is already saved on this computer. XylarBlox only ever sends it to roblox.com.";
-const SIGN_IN_FIRST: &str = "Open Roblox and sign in once, then come back here.";
+const SIGN_IN_FIRST: &str = "Your games, friends and avatar come from your Roblox account, so this menu needs you to sign in first. Roblox's own sign-in page opens, and this menu comes back when you're done. XylarBlox never sees your password, and your session is only sent to roblox.com.";
+const ALLOW_THE_SAVED_SESSION: &str = "You're already signed in to Roblox on this computer. This menu needs that session to show your games, friends and avatar. It's only ever sent to roblox.com.";
 
 pub fn sign_in_prompt(state: &AppState) -> gtk::Box {
     let text = super::message("");
     text.set_vexpand(false);
-    let button = gtk::Button::builder()
-        .css_classes(["primary"])
-        .halign(gtk::Align::Center)
-        .build();
-    button.connect_clicked(glib::clone!(
+    text.set_max_width_chars(56);
+    let main_action = button("primary");
+    main_action.connect_clicked(glib::clone!(
         #[strong]
         state,
         move |_| {
             state.set_custom_ui_sign_in(true);
-            roblox_web::refresh_people(&state);
+            if state.signed_in() {
+                roblox_web::refresh_people(&state);
+            } else {
+                backend::sign_in_to_roblox(&state);
+            }
         }
+    ));
+    let sign_in_again = button("primary");
+    sign_in_again.add_css_class("quiet");
+    sign_in_again.set_label("Sign in again");
+    sign_in_again.connect_clicked(glib::clone!(
+        #[strong]
+        state,
+        move |_| backend::sign_in_to_roblox(&state)
     ));
 
     let prompt = gtk::Box::builder()
         .orientation(gtk::Orientation::Vertical)
-        .spacing(16)
+        .spacing(12)
         .halign(gtk::Align::Center)
         .valign(gtk::Align::Center)
         .vexpand(true)
@@ -32,7 +42,8 @@ pub fn sign_in_prompt(state: &AppState) -> gtk::Box {
         .css_classes(["sign-in-prompt"])
         .build();
     prompt.append(&text);
-    prompt.append(&button);
+    prompt.append(&main_action);
+    prompt.append(&sign_in_again);
     super::follow_while_alive(
         &prompt,
         state,
@@ -41,23 +52,33 @@ pub fn sign_in_prompt(state: &AppState) -> gtk::Box {
             #[weak]
             text,
             #[weak]
-            button,
+            main_action,
+            #[weak]
+            sign_in_again,
             move |_, state| {
                 let problem = state.roblox_people_problem();
                 let (message, action) = if !state.signed_in() {
-                    (SIGN_IN_FIRST, "")
+                    (SIGN_IN_FIRST, "Sign in to Roblox")
                 } else if !state.custom_ui_sign_in() {
-                    (WHAT_IS_SHARED, "Use my Roblox sign-in")
+                    (ALLOW_THE_SAVED_SESSION, "Continue")
                 } else if problem.is_empty() {
                     ("Asking Roblox…", "")
                 } else {
                     (problem.as_str(), "Try again")
                 };
                 text.set_label(message);
-                button.set_label(action);
-                button.set_visible(!action.is_empty());
+                main_action.set_label(action);
+                main_action.set_visible(!action.is_empty());
+                sign_in_again.set_visible(action == "Try again");
             }
         ),
     );
     prompt
+}
+
+fn button(class: &str) -> gtk::Button {
+    gtk::Button::builder()
+        .css_classes([class])
+        .halign(gtk::Align::Center)
+        .build()
 }

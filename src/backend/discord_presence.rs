@@ -103,7 +103,9 @@ fn follow_game(state: &AppState, presence: &SharedPresence, events: &[GameEvent]
             GameEvent::JoinReported { universe_id } => {
                 learn_universe(state, presence, *universe_id);
             }
-            GameEvent::Connected { .. } => continue,
+            GameEvent::Connected { .. } | GameEvent::OpeningGame | GameEvent::ShowingRobloxHome => {
+                continue;
+            }
             GameEvent::Left => leave_game(presence),
             GameEvent::PresenceUpdated(update) => {
                 update_presence(state, presence, update.clone());

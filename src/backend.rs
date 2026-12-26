@@ -39,13 +39,14 @@ mod prefix;
 mod regions;
 mod release_channel;
 mod req_agent;
+mod return_to_menu;
 mod roblox;
 mod roblox_settings;
-mod roblox_sound;
 pub mod roblox_web;
 mod runners;
 mod server_history;
 mod server_location;
+mod sign_in_watch;
 mod steamvr;
 mod unpack;
 mod updater;
@@ -69,7 +70,6 @@ pub use handlers::Handler;
 pub use launch::launch_wrapper_problem;
 pub use launch_request::{LaunchRequest, StudioTarget};
 pub use mods::{disabled_units as disabled_mods, enable_unit as enable_mod, folder as mods_folder};
-pub use roblox_sound::{Sound, SoundChange, change as change_sound, current as current_sound};
 pub use vr_access::missing as missing_vr_access;
 
 pub const ROVALRA_IS_ENABLED: bool = false;
@@ -107,14 +107,13 @@ pub fn initialize(state: &AppState) {
     fast_flags::initialize(state);
     server_history::initialize(state);
     data_folders::initialize(state);
-    roblox_web::forget_the_server_when_roblox_closes(state);
     game_activity::notify_of_events(
         state,
         [
             Box::new(discord_presence::follower(state)),
             Box::new(server_history::follow_game),
             Box::new(server_location::follow_game),
-            Box::new(roblox_web::follow_game),
+            Box::new(return_to_menu::follower(state)),
         ],
     );
     gpus::refresh(state);
@@ -309,7 +308,24 @@ pub fn update_darwin_base(state: &AppState) {
 }
 
 pub fn play(state: &AppState) {
+    if state.custom_ui() && state.roblox_installed() {
+        state.set_roblox_menu_open(true);
+    } else {
+        open_roblox(state);
+    }
+}
+
+pub fn open_roblox(state: &AppState) {
     start_playing(state, Destination::RobloxApp);
+}
+
+pub fn sign_in_to_roblox(state: &AppState) {
+    if state.busy() || state.running() {
+        return;
+    }
+    state.set_roblox_people_problem("");
+    open_roblox(state);
+    sign_in_watch::close_roblox_once_signed_in(state);
 }
 
 pub fn launch(state: &AppState, request: LaunchRequest) {

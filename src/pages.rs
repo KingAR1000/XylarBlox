@@ -1,7 +1,5 @@
-#[cfg(target_os = "linux")]
-pub mod custom_in_game;
-#[cfg(target_os = "linux")]
-pub mod custom_menu;
 pub mod home;
+#[cfg(target_os = "linux")]
+pub mod roblox_menu;
 pub mod servers;
 pub mod settings;

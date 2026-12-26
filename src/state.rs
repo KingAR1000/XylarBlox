@@ -17,7 +17,7 @@ pub use fast_flags::{FastFlagValue, FastFlags};
 pub use launch_mode::LaunchMode;
 pub use mods::{CursorStyle, DeathSound};
 pub use regions::{Region, Regions, country_and_city_of};
-pub use roblox_people::{CurrentServer, Friendship, Person, Presence, RobloxPeople};
+pub use roblox_people::{Friendship, Person, Presence, RobloxPeople};
 pub use roblox_settings::{RobloxSetting, RobloxSettings, SettingKind, SettingValue};
 pub use rosemary_options::{
     CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar, VrRefreshRate,
@@ -224,8 +224,6 @@ mod imp {
             ultra_performance: bool,
             performance_boost: bool = true,
             custom_ui: bool,
-            custom_ui_menu: bool = true,
-            custom_ui_in_game: bool = true,
             custom_ui_sign_in: bool,
             custom_ui_sidebar_collapsed: bool,
             custom_ui_large_cards: bool,
@@ -246,7 +244,7 @@ mod imp {
             signed_in: bool,
             roblox_people: RobloxPeople,
             roblox_people_problem: String,
-            current_server: CurrentServer,
+            roblox_menu_open: bool,
             available_update: String,
             update_status: String,
             vr_status: String,
@@ -378,8 +376,6 @@ impl AppState {
     pub fn reset_custom_ui(&self) {
         let defaults = SavedSettings::default();
         self.set_custom_ui(defaults.custom_ui);
-        self.set_custom_ui_menu(defaults.custom_ui_menu);
-        self.set_custom_ui_in_game(defaults.custom_ui_in_game);
         self.set_custom_ui_sign_in(defaults.custom_ui_sign_in);
         self.set_custom_ui_sidebar_collapsed(defaults.custom_ui_sidebar_collapsed);
         self.set_custom_ui_large_cards(defaults.custom_ui_large_cards);

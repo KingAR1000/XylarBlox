@@ -1,12 +1,15 @@
 mod activity;
 mod avatar;
+mod captures;
 mod cards;
 mod friends;
 mod games;
 mod home;
 mod marketplace;
 mod section;
+mod settings;
 mod sidebar;
+mod sign_in;
 
 use crate::backend::roblox_web;
 use crate::components::custom_ui::path_icon::Icon;
@@ -32,16 +35,20 @@ pub enum Page {
     Avatar,
     Friends,
     Activity,
+    Captures,
+    Settings,
 }
 
 impl Page {
-    const ALL: [Self; 6] = [
+    const ALL: [Self; 8] = [
         Self::Home,
         Self::Games,
         Self::Marketplace,
         Self::Avatar,
         Self::Friends,
         Self::Activity,
+        Self::Captures,
+        Self::Settings,
     ];
 
     fn title(self) -> &'static str {
@@ -52,6 +59,8 @@ impl Page {
             Self::Avatar => "Avatar",
             Self::Friends => "Friends",
             Self::Activity => "Activity",
+            Self::Captures => "Captures",
+            Self::Settings => "Settings",
         }
     }
 
@@ -63,6 +72,8 @@ impl Page {
             Self::Avatar => Icon::Avatar,
             Self::Friends => Icon::Friends,
             Self::Activity => Icon::Activity,
+            Self::Captures => Icon::Camera,
+            Self::Settings => Icon::Gear,
         }
     }
 
@@ -74,6 +85,8 @@ impl Page {
             Self::Avatar => avatar::avatar(state),
             Self::Friends => friends::friends(state),
             Self::Activity => activity::activity(state),
+            Self::Captures => captures::captures(state),
+            Self::Settings => settings::settings(state),
         }
     }
 
@@ -90,18 +103,57 @@ impl Page {
     }
 }
 
-pub fn custom_in_game(state: &AppState) -> gtk::Widget {
-    let title = label("", "page-title");
-    title.set_hexpand(true);
-    let bar = gtk::Box::builder().css_classes(["title-bar"]).build();
-    bar.append(&title);
-    let size = icon_button(Icon::Grid, UNITS.px(10.0), "Change the card size", "window");
-    size.connect_clicked(glib::clone!(
-        #[strong]
+pub fn roblox_menu(state: &AppState) -> gtk::Widget {
+    let contents = gtk::Stack::builder()
+        .transition_type(gtk::StackTransitionType::Crossfade)
+        .transition_duration(140)
+        .build();
+    follow_while_alive(
+        &contents,
         state,
-        move |_| state.set_custom_ui_large_cards(!state.custom_ui_large_cards())
-    ));
-    bar.append(&size);
+        &[
+            "signed-in",
+            "custom-ui-sign-in",
+            "roblox-people",
+            "roblox-people-problem",
+        ],
+        |contents, state| {
+            let (name, build): (&str, fn(&AppState) -> gtk::Widget) = if sign_in::is_needed(state) {
+                ("sign-in", sign_in::sign_in)
+            } else {
+                ("menu", menu)
+            };
+            if contents.visible_child_name().as_deref() == Some(name) {
+                return;
+            }
+            let content = build(state);
+            if let Some(previous) = contents.visible_child() {
+                contents.remove(&previous);
+            }
+            contents.add_named(&content, Some(name));
+        },
+    );
+    while_shown(
+        &contents,
+        PEOPLE_REFRESH,
+        glib::clone!(
+            #[strong]
+            state,
+            move || roblox_web::refresh_people(&state)
+        ),
+    );
+    contents.upcast()
+}
+
+fn title_bar(extras: &[&gtk::Widget]) -> gtk::WindowHandle {
+    let bar = gtk::Box::builder().css_classes(["title-bar"]).build();
+    let space = gtk::Box::builder().hexpand(true).build();
+    if extras.is_empty() {
+        bar.append(&space);
+    }
+    for extra in extras {
+        bar.append(*extra);
+    }
     let window_buttons: [WindowButton; 3] = [
         (Icon::Minimize, "Minimize", |window| window.minimize()),
         (Icon::Maximize, "Maximize", |window| {
@@ -118,6 +170,18 @@ pub fn custom_in_game(state: &AppState) -> gtk::Widget {
         });
         bar.append(&button);
     }
+    gtk::WindowHandle::builder().child(&bar).build()
+}
+
+fn menu(state: &AppState) -> gtk::Widget {
+    let title = label("", "page-title");
+    title.set_hexpand(true);
+    let size = icon_button(Icon::Grid, UNITS.px(10.0), "Change the card size", "window");
+    size.connect_clicked(glib::clone!(
+        #[strong]
+        state,
+        move |_| state.set_custom_ui_large_cards(!state.custom_ui_large_cards())
+    ));
 
     let pages = gtk::Stack::builder()
         .transition_type(gtk::StackTransitionType::Crossfade)
@@ -130,10 +194,10 @@ pub fn custom_in_game(state: &AppState) -> gtk::Widget {
         .hexpand(true)
         .css_classes(["main"])
         .build();
-    main.append(&gtk::WindowHandle::builder().child(&bar).build());
+    main.append(&title_bar(&[title.upcast_ref(), size.upcast_ref()]));
     main.append(&pages);
 
-    let window = gtk::Box::builder().css_classes(["in-game"]).build();
+    let window = gtk::Box::builder().css_classes(["roblox-menu"]).build();
     window.append(&sidebar::sidebar(state));
     window.append(&main);
 
@@ -152,15 +216,6 @@ pub fn custom_in_game(state: &AppState) -> gtk::Widget {
                 }
                 pages.set_visible_child_name(page.title());
             }
-        ),
-    );
-    while_shown(
-        &window,
-        PEOPLE_REFRESH,
-        glib::clone!(
-            #[strong]
-            state,
-            move || roblox_web::refresh_people(&state)
         ),
     );
     window.upcast()

@@ -1,6 +1,5 @@
-use super::{column, page};
+use super::{UNITS, column, scrolling};
 use crate::backend;
-use crate::components::custom_ui::units::Units;
 use crate::components::custom_ui::{clear, message, say};
 use crate::state::AppState;
 use adw::prelude::*;
@@ -11,17 +10,17 @@ const NOTHING_CAPTURED: &str =
     "No captures yet. In a game, take one with Roblox's own capture button and it shows up here.";
 const COLUMNS: u32 = 3;
 
-pub fn captures(state: &AppState, units: Units) -> gtk::Widget {
+pub fn captures(state: &AppState) -> gtk::Widget {
     let content = column();
     content.connect_map(glib::clone!(
         #[strong]
         state,
-        move |content| show_captures(content, backend::newest_captures(&state), units)
+        move |content| show_captures(content, backend::newest_captures(&state))
     ));
-    page(&content).upcast()
+    scrolling(&content).upcast()
 }
 
-fn show_captures(content: &gtk::Box, captures: Vec<PathBuf>, units: Units) {
+fn show_captures(content: &gtk::Box, captures: Vec<PathBuf>) {
     clear(content);
     if captures.is_empty() {
         content.append(&message(NOTHING_CAPTURED));
@@ -32,19 +31,19 @@ fn show_captures(content: &gtk::Box, captures: Vec<PathBuf>, units: Units) {
         .selection_mode(gtk::SelectionMode::None)
         .min_children_per_line(COLUMNS)
         .max_children_per_line(COLUMNS)
-        .column_spacing(units.px(8.0) as u32)
-        .row_spacing(units.px(8.0) as u32)
+        .column_spacing(UNITS.px(8.0) as u32)
+        .row_spacing(UNITS.px(8.0) as u32)
         .build();
     for capture in captures {
-        grid.append(&capture_button(&capture, units));
+        grid.append(&capture_button(&capture));
     }
     content.append(&grid);
 }
 
-fn capture_button(capture: &Path, units: Units) -> gtk::Button {
+fn capture_button(capture: &Path) -> gtk::Button {
     let picture = gtk::Picture::builder()
         .content_fit(gtk::ContentFit::Cover)
-        .height_request(units.px(76.0))
+        .height_request(UNITS.px(110.0))
         .can_shrink(true)
         .build();
     let file = gio::File::for_path(capture);

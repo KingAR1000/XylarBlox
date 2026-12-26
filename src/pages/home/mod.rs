@@ -1,6 +1,4 @@
 mod client_page;
-#[cfg(target_os = "linux")]
-mod custom_ui_buttons;
 mod logs_button;
 #[cfg(target_os = "linux")]
 mod play_button;

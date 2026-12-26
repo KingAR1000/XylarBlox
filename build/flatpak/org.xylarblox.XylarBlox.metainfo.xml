@@ -43,6 +43,20 @@
     <display_length compare="ge">768</display_length>
   </supports>
   <releases>
+    <release version="0.54.0" date="2026-12-26">
+      <description>
+        <ul>
+          <li>Custom Roblox UI (BETA): Play opens a light menu made by XylarBlox, and Roblox starts once you pick a game. It's off by default</li>
+          <li>Four animated themes: Topo Drift, White Sakura, Event Horizon and Paper Tide</li>
+          <li>New logos for XylarBlox and Studio that match each theme</li>
+          <li>Optional privacy and security settings</li>
+          <li>A lighter launcher and a sturdier VR experience</li>
+          <li>Ultra Performance keeps lights and shadows</li>
+          <li>On Gentoo, XylarBlox and Rosemary can be compiled for your own processor</li>
+          <li>New packages: AppImage, RPM and tar.gz next to the Ubuntu one</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.53.3" date="2026-12-24">
       <description>
         <ul>

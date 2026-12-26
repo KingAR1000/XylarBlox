@@ -127,6 +127,12 @@ fn game_row(
     join_availability.applies_to(&play_button);
     row.add_suffix(&play_button);
 
+    if let Some(last_server) = game.servers.first() {
+        let rejoin_button = rejoin_button(state, place_id, last_server, join_availability);
+        rejoin_button.set_tooltip_text(Some("Back to the last server you were in"));
+        row.add_suffix(&rejoin_button);
+    }
+
     for server in &game.servers {
         row.add_row(&server_row(state, place_id, server, join_availability));
     }
@@ -151,6 +157,17 @@ fn server_row(
         .use_markup(false)
         .build();
 
+    row.add_suffix(&rejoin_button(state, place_id, server, join_availability));
+
+    row
+}
+
+fn rejoin_button(
+    state: &AppState,
+    place_id: u64,
+    server: &JoinedServer,
+    join_availability: &JoinAvailability,
+) -> gtk::Button {
     let job_id = server.job_id.clone();
     let rejoin_button = suffix_button("Rejoin");
     rejoin_button.connect_clicked(glib::clone!(
@@ -159,9 +176,8 @@ fn server_row(
         move |_| backend::rejoin_server(&state, place_id, &job_id)
     ));
     join_availability.applies_to(&rejoin_button);
-    row.add_suffix(&rejoin_button);
 
-    row
+    rejoin_button
 }
 
 fn suffix_button(label: &str) -> gtk::Button {

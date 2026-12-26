@@ -23,20 +23,20 @@ XylarBlox downloads the macOS Roblox client, keeps it up to date and runs it on 
 
 ## Install
 
-XylarBlox is released for **Ubuntu 24.04 and 26.04** on x86-64.
+Download the file for your system from the [latest release](https://github.com/XylarBloxHQ/XylarBlox/releases/latest). All of them are for x86-64.
 
-1. Download the `.deb` from the [latest release](https://github.com/XylarBloxHQ/XylarBlox/releases/latest).
-2. Open it to install it, or run this in the folder you saved it to:
+| System | File | How to install it |
+| --- | --- | --- |
+| Ubuntu 24.04 and 26.04 | `.deb` | `sudo apt install ./XylarBlox-v*-amd64.deb` |
+| Fedora 44 or newer | `.rpm` | `sudo dnf install ./XylarBlox-v*-x86_64.rpm` |
+| Any recent distribution | `.AppImage` | `chmod +x XylarBlox-v*.AppImage`, then open it |
+| By hand | `.tar.gz` | Unpack it and run `bin/xylarblox`. Needs GTK 4.18 and libadwaita 1.9 |
 
-   ```sh
-   sudo apt install ./XylarBlox-v*-amd64.deb
-   ```
-
-3. Start XylarBlox and press **Get Roblox**.
+Then start XylarBlox and press **Get Roblox**.
 
 On Gentoo, you can [compile XylarBlox and Rosemary for your own processor](docs/gentoo.md) with one command.
 
-On another distribution? You can [build it yourself](docs/building.md) as a Flatpak, an AppImage or with Nix.
+You can also [build it yourself](docs/building.md) as a Flatpak or with Nix.
 
 ## Themes
 

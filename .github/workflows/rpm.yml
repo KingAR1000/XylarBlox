@@ -1,0 +1,55 @@
+name: RPM package
+
+on:
+  push:
+    branches: ["**"]
+    paths: ["build/rpm/**", ".github/workflows/rpm.yml"]
+  workflow_dispatch:
+  workflow_call:
+
+concurrency:
+  group: rpm-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rpm:
+    name: Build package
+    runs-on: ubuntu-24.04
+    container:
+      image: fedora:44
+    steps:
+      - name: Install build dependencies
+        run: |
+          dnf install -y --setopt=install_weak_deps=False \
+            clang curl gcc git lld pkgconf-pkg-config rpm-build \
+            gtk4-devel libadwaita-devel libsoup3-devel webkitgtk6.0-devel
+
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build package
+        run: ./build/rpm/build.sh
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: XylarBlox-x86_64.rpm
+          path: build/rpm/XylarBlox-*.rpm
+          if-no-files-found: error
+
+  install:
+    name: Install on Fedora
+    needs: rpm
+    runs-on: ubuntu-24.04
+    container:
+      image: fedora:44
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: XylarBlox-x86_64.rpm
+
+      - name: Install and start
+        run: |
+          dnf install -y --setopt=install_weak_deps=False ./XylarBlox-*.rpm
+          rpm -qp --requires ./XylarBlox-*.rpm
+          xylarblox --hardware-report

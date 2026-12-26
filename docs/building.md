@@ -46,6 +46,14 @@ The AppImage is written to `build/appimage/XylarBlox-x86_64.AppImage`.
 
 The package is written to `build/deb/XylarBlox-v<version>-amd64.deb`. `prepare.sh` installs the build dependencies and builds the GTK and libadwaita that the package carries, because Ubuntu 24.04 ships older ones. The package needs glibc 2.39-0ubuntu8.14 or newer; when it is missing, XylarBlox offers to update it from the system's repositories.
 
+**Build an RPM package (on Fedora 44 or newer):**
+
+```
+./build/rpm/build.sh
+```
+
+The package is written to `build/rpm/XylarBlox-v<version>-x86_64.rpm`. It needs `rpm-build`, `clang`, `lld`, `gtk4-devel`, `libadwaita-devel`, `libsoup3-devel` and `webkitgtk6.0-devel`.
+
 **Gentoo:**
 
 See [Compiling everything on Gentoo](gentoo.md).

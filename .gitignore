@@ -11,3 +11,4 @@ AppDir
 /build/tarball/*.tar.gz
 /build/deb/staging
 /build/deb/*.deb
+/build/rpm/*.rpm

@@ -47,25 +47,19 @@ jobs:
     with:
       release: true
 
-  gentoo:
-    name: Gentoo
+  deb:
+    name: Debian package
     needs: version
-    uses: ./.github/workflows/gentoo.yml
-    with:
-      release: true
+    uses: ./.github/workflows/deb.yml
 
-  flatpak:
-    name: Flatpak
+  rpm:
+    name: RPM package
     needs: version
-    uses: ./.github/workflows/flatpak.yml
-    permissions:
-      contents: write
-    with:
-      release: true
+    uses: ./.github/workflows/rpm.yml
 
   release:
     name: Create release
-    needs: [version, appimage, tarball, gentoo, flatpak]
+    needs: [version, appimage, tarball, deb, rpm]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -94,10 +88,10 @@ jobs:
         run: |
           mkdir release-files
           cp "$(find artifacts -type f -name '*.AppImage' | head -n1)" "release-files/XylarBlox-$TAG-x86_64.AppImage"
-          cp "$(find artifacts -type f -name '*.flatpak' | head -n1)" "release-files/XylarBlox-$TAG-x86_64.flatpak"
+          cp "$(find artifacts -type f -name '*.deb' | head -n1)" "release-files/XylarBlox-$TAG-amd64.deb"
+          cp "$(find artifacts -type f -name '*.rpm' | head -n1)" "release-files/XylarBlox-$TAG-x86_64.rpm"
           cp "$(find artifacts -type f -name '*.tar.gz' | head -n1)" "release-files/XylarBlox-$TAG-x86_64.tar.gz"
-          cp "$(find artifacts -type f -name '*.ebuild' | head -n1)" "release-files/xylarblox-${TAG#v}.ebuild"
-          (cd release-files && sha256sum XylarBlox-* xylarblox-* > SHA256SUMS)
+          (cd release-files && sha256sum XylarBlox-* > SHA256SUMS)
           ls -la release-files
           cat release-files/SHA256SUMS
 
@@ -109,6 +103,6 @@ jobs:
         run: |
           gh release create "$TAG" release-files/* \
             --target "$GITHUB_SHA" \
-            --title "$TAG" \
+            --title "XylarBlox ${TAG#v}" \
             --notes-file release-notes.md \
             --prerelease="$PRERELEASE"

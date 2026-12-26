@@ -53,7 +53,7 @@
           <li>A lighter launcher and a sturdier VR experience</li>
           <li>Ultra Performance keeps lights and shadows</li>
           <li>On Gentoo, XylarBlox and Rosemary can be compiled for your own processor</li>
-          <li>New packages: AppImage, RPM and tar.gz next to the Ubuntu one</li>
+          <li>Now released as an AppImage, an RPM package and a tar.gz</li>
         </ul>
       </description>
     </release>

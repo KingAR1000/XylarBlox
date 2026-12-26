@@ -47,11 +47,6 @@ jobs:
     with:
       release: true
 
-  deb:
-    name: Debian package
-    needs: version
-    uses: ./.github/workflows/deb.yml
-
   rpm:
     name: RPM package
     needs: version
@@ -59,7 +54,7 @@ jobs:
 
   release:
     name: Create release
-    needs: [version, appimage, tarball, deb, rpm]
+    needs: [version, appimage, tarball, rpm]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -88,7 +83,6 @@ jobs:
         run: |
           mkdir release-files
           cp "$(find artifacts -type f -name '*.AppImage' | head -n1)" "release-files/XylarBlox-$TAG-x86_64.AppImage"
-          cp "$(find artifacts -type f -name '*.deb' | head -n1)" "release-files/XylarBlox-$TAG-amd64.deb"
           cp "$(find artifacts -type f -name '*.rpm' | head -n1)" "release-files/XylarBlox-$TAG-x86_64.rpm"
           cp "$(find artifacts -type f -name '*.tar.gz' | head -n1)" "release-files/XylarBlox-$TAG-x86_64.tar.gz"
           (cd release-files && sha256sum XylarBlox-* > SHA256SUMS)

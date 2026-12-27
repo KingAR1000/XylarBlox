@@ -13,7 +13,12 @@ use std::path::{Path, PathBuf};
 use std::thread::JoinHandle;
 use std::time::{Duration, SystemTime};
 
-const LATEST_RELEASE_BASE_URL: &str = "https://clientsettingscdn.roblox.com/v2/client-version";
+const LATEST_RELEASE_BASE_URLS: [&str; 2] = [
+    "https://clientsettingscdn.roblox.com/v2/client-version",
+    "https://clientsettings.roblox.com/v2/client-version",
+];
+const LOOKUP_ROUNDS: usize = 2;
+const PAUSE_BETWEEN_LOOKUP_ROUNDS: Duration = Duration::from_secs(1);
 const DOWNLOAD_BASE_URL: &str = "https://setup.rbxcdn.com/mac";
 const INSTALLED_RELEASE_FILE: &str = "release.toml";
 const STUDIO_CHECK_STAYS_FRESH_FOR: Duration = Duration::from_secs(60 * 60);
@@ -68,17 +73,47 @@ pub fn installed_release(client: Client) -> Option<RobloxRelease> {
 }
 
 pub fn latest_release(client: Client) -> anyhow::Result<RobloxRelease> {
-    latest_release_within(client, None)
+    first_answer(LOOKUP_ROUNDS, PAUSE_BETWEEN_LOOKUP_ROUNDS, |base_url| {
+        latest_release_from(base_url, client, None)
+    })
+    .with_context(|| {
+        format!(
+            "Couldn't reach Roblox to look up the newest {}. Check your connection, turn off \
+             any VPN or try another network",
+            client.name()
+        )
+    })
 }
 
-fn latest_release_within(
+fn first_answer<T>(
+    rounds: usize,
+    pause: Duration,
+    ask: impl Fn(&str) -> anyhow::Result<T>,
+) -> anyhow::Result<T> {
+    let mut last_error = anyhow!("Nothing was asked");
+    for round in 0..rounds {
+        if round > 0 {
+            std::thread::sleep(pause);
+        }
+        for base_url in LATEST_RELEASE_BASE_URLS {
+            match ask(base_url) {
+                Ok(answer) => return Ok(answer),
+                Err(error) => {
+                    eprintln!("{error:#}");
+                    last_error = error;
+                }
+            }
+        }
+    }
+    Err(last_error)
+}
+
+fn latest_release_from(
+    base_url: &str,
     client: Client,
     time_limit: Option<Duration>,
 ) -> anyhow::Result<RobloxRelease> {
-    let url = format!(
-        "{LATEST_RELEASE_BASE_URL}/{}",
-        files_of(client).release_channel
-    );
+    let url = format!("{base_url}/{}", files_of(client).release_channel);
     let mut request = api_agent().get(&url);
     if let Some(time_limit) = time_limit {
         request = request.config().timeout_global(Some(time_limit)).build();
@@ -86,7 +121,7 @@ fn latest_release_within(
     request
         .call()
         .and_then(|mut response| response.body_mut().read_json())
-        .with_context(|| format!("Looking up the newest {} release failed", client.name()))
+        .with_context(|| format!("{url} didn't answer"))
 }
 
 pub fn install(client: Client, release: &RobloxRelease, progress: &Progress) -> anyhow::Result<()> {
@@ -143,8 +178,13 @@ pub fn start_update_check(client: Client, installed: Option<&RobloxRelease>) -> 
         return UpdateCheck::RecentlyConfirmed;
     }
     let time_limit = is_installed_studio.then_some(LONGEST_WAIT_BEFORE_OPENING_INSTALLED_STUDIO);
+    let can_start_without_an_answer = installed.is_some();
     UpdateCheck::Running(std::thread::spawn(move || {
-        latest_release_within(client, time_limit)
+        if can_start_without_an_answer {
+            latest_release_from(LATEST_RELEASE_BASE_URLS[0], client, time_limit)
+        } else {
+            latest_release(client)
+        }
     }))
 }
 
@@ -212,6 +252,30 @@ fn download_url(archive_name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::RefCell;
+
+    #[test]
+    fn the_second_address_answers_when_the_first_is_cut_off() {
+        let asked = RefCell::new(Vec::new());
+        let answer = first_answer(2, Duration::ZERO, |base_url| {
+            asked.borrow_mut().push(base_url.to_owned());
+            ensure!(base_url == LATEST_RELEASE_BASE_URLS[1], "connection reset");
+            Ok("release")
+        });
+        assert_eq!(answer.unwrap(), "release");
+        assert_eq!(asked.into_inner(), LATEST_RELEASE_BASE_URLS);
+    }
+
+    #[test]
+    fn every_address_is_asked_again_before_giving_up() {
+        let asked = RefCell::new(0);
+        let answer = first_answer(2, Duration::ZERO, |_| {
+            *asked.borrow_mut() += 1;
+            Err::<(), _>(anyhow!("connection reset"))
+        });
+        assert_eq!(answer.unwrap_err().to_string(), "connection reset");
+        assert_eq!(asked.into_inner(), 2 * LATEST_RELEASE_BASE_URLS.len());
+    }
 
     #[test]
     fn a_confirmation_is_trusted_for_an_hour_and_can_be_renewed() {

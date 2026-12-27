@@ -71,6 +71,8 @@ impl Choice for Theme {
     }
 }
 
+pub const NO_PLACE: u64 = 0;
+
 pub const LONGEST_LOG: usize = 4 * 1024 * 1024;
 
 const LOG_CLEARED: &str = "log-cleared";
@@ -301,6 +303,7 @@ mod imp {
             launch_problem: String,
             running: bool,
             roblox_graphics_started: bool,
+            current_place: u64,
             stopping: bool,
             roblox_installed: bool,
             studio_installed: bool,

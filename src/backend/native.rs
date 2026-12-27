@@ -214,11 +214,15 @@ pub fn open(state: &AppState, client: Client) {
 }
 
 pub fn forget_server_history(state: &AppState) {
-    save_server_history(state, crate::state::ServerHistory::default());
+    save_server_history(state, state.server_history().with_only_pins());
 }
 
 pub fn forget_game(state: &AppState, place_id: u64) {
     save_server_history(state, state.server_history().without_game(place_id));
+}
+
+pub fn set_game_pinned(state: &AppState, place_id: u64, pinned: bool) {
+    save_server_history(state, state.server_history().with_pinned(place_id, pinned));
 }
 
 fn save_server_history(state: &AppState, history: crate::state::ServerHistory) {

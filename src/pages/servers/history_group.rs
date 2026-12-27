@@ -1,7 +1,9 @@
+use super::game_menu::game_menu_button;
 use super::join_availability::JoinAvailability;
 use super::time_since::time_since;
 use crate::backend;
 use crate::state::{AppState, JoinedServer, PlayedGame};
+use crate::utils::format_playtime;
 use adw::prelude::*;
 use gtk::glib;
 use std::cell::{Cell, RefCell};
@@ -9,11 +11,19 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 const UNKNOWN_LOCATION: &str = "Location unknown";
+const SHORTEST_SHOWN_PLAYTIME: u64 = 60;
 
 #[derive(Clone, Default)]
 struct ShownHistory {
     rows: Rc<RefCell<Vec<gtk::Widget>>>,
+    ages: Rc<RefCell<Vec<ShownAge>>>,
     expanded_games: Rc<RefCell<HashSet<u64>>>,
+    is_outdated: Rc<Cell<bool>>,
+}
+
+struct ShownAge {
+    row: glib::WeakRef<adw::ExpanderRow>,
+    game: PlayedGame,
 }
 
 pub fn history_groups(
@@ -29,6 +39,7 @@ pub fn history_groups(
 
     let forget_row = adw::ButtonRow::builder()
         .title("Forget all")
+        .tooltip_text("Pinned games stay, without their servers")
         .css_classes(["destructive-action"])
         .build();
     forget_row.connect_activated(glib::clone!(
@@ -40,15 +51,8 @@ pub fn history_groups(
     forget_group.add(&forget_row);
 
     let shown = ShownHistory::default();
-    show_history(
-        &history_group,
-        &forget_group,
-        &shown,
-        state,
-        join_availability,
-    );
-
-    state.connect_server_history_notify(glib::clone!(
+    shown.is_outdated.set(true);
+    let show = glib::clone!(
         #[weak]
         history_group,
         #[weak]
@@ -57,13 +61,43 @@ pub fn history_groups(
         shown,
         #[strong]
         join_availability,
-        move |state| show_history(
+        move |state: &AppState| show_history(
             &history_group,
             &forget_group,
             &shown,
             state,
             &join_availability
         )
+    );
+
+    state.connect_properties_notify(
+        &["server-history", "show-playtime"],
+        glib::clone!(
+            #[weak]
+            history_group,
+            #[strong]
+            shown,
+            #[strong]
+            show,
+            move |state| {
+                if history_group.is_mapped() {
+                    show(state);
+                } else {
+                    shown.is_outdated.set(true);
+                }
+            }
+        ),
+    );
+    history_group.connect_map(glib::clone!(
+        #[weak]
+        state,
+        move |_| {
+            if shown.is_outdated.get() {
+                show(&state);
+            } else {
+                refresh_ages(&state, &shown.ages.borrow());
+            }
+        }
     ));
 
     [history_group, forget_group]
@@ -81,21 +115,48 @@ fn show_history(
     }
 
     let history = state.server_history();
+    let mut ages = Vec::new();
     let rows: Vec<gtk::Widget> = if history.0.is_empty() {
         vec![nothing_played_row().upcast()]
     } else {
         history
-            .0
-            .iter()
-            .map(|game| game_row(state, game, join_availability, &shown.expanded_games).upcast())
+            .pinned_first()
+            .map(|game| {
+                let row = game_row(state, game, join_availability, &shown.expanded_games);
+                ages.push(ShownAge {
+                    row: row.downgrade(),
+                    game: game.clone(),
+                });
+                row.upcast()
+            })
             .collect()
     };
 
     for row in &rows {
         history_group.add(row);
     }
-    forget_group.set_visible(!history.0.is_empty());
+    forget_group.set_visible(history.has_something_to_forget());
     shown.rows.replace(rows);
+    shown.ages.replace(ages);
+    shown.is_outdated.set(false);
+}
+
+fn refresh_ages(state: &AppState, ages: &[ShownAge]) {
+    for age in ages {
+        if let Some(row) = age.row.upgrade() {
+            row.set_subtitle(&summary_of(state, &age.game));
+        }
+    }
+}
+
+fn summary_of(state: &AppState, game: &PlayedGame) -> String {
+    let age = game.last_played_at().map(time_since);
+    let playtime = (state.show_playtime() && game.playtime_seconds >= SHORTEST_SHOWN_PLAYTIME)
+        .then(|| format!("{} played", format_playtime(game.playtime_seconds)));
+    age.into_iter()
+        .chain(playtime)
+        .collect::<Vec<_>>()
+        .join(" • ")
 }
 
 fn nothing_played_row() -> adw::ActionRow {
@@ -113,11 +174,17 @@ fn game_row(
 ) -> adw::ExpanderRow {
     let row = adw::ExpanderRow::builder()
         .title(game.title())
-        .subtitle(game.last_played_at().map(time_since).unwrap_or_default())
+        .subtitle(summary_of(state, game))
         .use_markup(false)
         .build();
+    if game.pinned {
+        let pin = gtk::Image::from_icon_name("view-pin-symbolic");
+        pin.set_tooltip_text(Some("Pinned"));
+        row.add_prefix(&pin);
+    }
 
     let place_id = game.place_id;
+    row.add_suffix(&game_menu_button(state, game));
     let play_button = suffix_button("Play");
     play_button.add_css_class("suggested-action");
     play_button.connect_clicked(glib::clone!(
@@ -128,20 +195,16 @@ fn game_row(
     join_availability.applies_to(&play_button);
     row.add_suffix(&play_button);
 
-    if let Some(last_server) = game.servers.first() {
-        let rejoin_button = rejoin_button(state, place_id, last_server, join_availability);
-        rejoin_button.set_tooltip_text(Some("Back to the last server you were in"));
-        row.add_suffix(&rejoin_button);
-    }
-
-    let (last_server, earlier_servers) = match game.servers.split_first() {
-        Some((last_server, earlier_servers)) => (Some(last_server), earlier_servers.to_vec()),
-        None => (None, Vec::new()),
+    let Some((last_server, earlier_servers)) = game.servers.split_first() else {
+        row.set_enable_expansion(false);
+        return row;
     };
-    if let Some(last_server) = last_server {
-        row.add_row(&server_row(state, place_id, last_server, join_availability));
-    }
-    let earlier_servers = Cell::new(Some(earlier_servers));
+    let rejoin_button = rejoin_button(state, place_id, last_server, join_availability);
+    rejoin_button.set_tooltip_text(Some("Back to the last server you were in"));
+    row.add_suffix(&rejoin_button);
+    row.add_row(&server_row(state, place_id, last_server, join_availability));
+
+    let earlier_servers = Cell::new(Some(earlier_servers.to_vec()));
     row.connect_expanded_notify(glib::clone!(
         #[weak]
         state,
@@ -155,36 +218,14 @@ fn game_row(
                 return;
             }
             expanded_games.borrow_mut().insert(place_id);
-            let Some(earlier_servers) = earlier_servers.take() else {
-                return;
-            };
-            for server in &earlier_servers {
-                row.add_row(&server_row(&state, place_id, server, &join_availability));
+            for server in earlier_servers.take().into_iter().flatten() {
+                row.add_row(&server_row(&state, place_id, &server, &join_availability));
             }
-            row.add_row(&forget_game_row(&state, place_id));
         }
     ));
     let was_expanded = expanded_games.borrow().contains(&place_id);
     row.set_expanded(was_expanded);
 
-    row
-}
-
-fn forget_game_row(state: &AppState, place_id: u64) -> adw::ActionRow {
-    let forget_button = suffix_button("Forget");
-    forget_button.add_css_class("destructive-action");
-    forget_button.connect_clicked(glib::clone!(
-        #[weak]
-        state,
-        move |_| {
-            glib::idle_add_local_once(move || backend::forget_game(&state, place_id));
-        }
-    ));
-    let row = adw::ActionRow::builder()
-        .title("Forget this game")
-        .subtitle("Takes it and its servers off this list")
-        .build();
-    row.add_suffix(&forget_button);
     row
 }
 

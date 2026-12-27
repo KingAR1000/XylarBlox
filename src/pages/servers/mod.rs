@@ -1,3 +1,4 @@
+mod game_menu;
 mod history_group;
 mod join_availability;
 mod join_by_link_row;

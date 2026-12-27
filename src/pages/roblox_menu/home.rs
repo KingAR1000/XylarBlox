@@ -5,7 +5,7 @@ use super::{Page, column, scrolling};
 use crate::backend::roblox_web::{self, experiences};
 use crate::components::custom_ui::person_details::show_details;
 use crate::components::custom_ui::{clear, follow_while_alive, label};
-use crate::state::AppState;
+use crate::state::{AppState, PlayedGame};
 use adw::prelude::*;
 use gtk::glib;
 use std::collections::HashMap;
@@ -33,20 +33,15 @@ fn recent_games(state: &AppState) -> gtk::Box {
     follow_while_alive(&section, state, &["server-history"], |section, state| {
         clear(section);
         let history = state.server_history();
-        let recent = &history.0[..history.0.len().min(MOST_RECENT_GAMES)];
+        let recent: Vec<&PlayedGame> = history.pinned_first().take(MOST_RECENT_GAMES).collect();
         if recent.is_empty() {
             return;
         }
         section.append(&label("Continue", "section-title"));
         let mut cards = HashMap::new();
         let mut buttons = Vec::new();
-        for game in recent {
-            let name = if game.name.is_empty() {
-                format!("Place {}", game.place_id)
-            } else {
-                game.name.clone()
-            };
-            let card = card(state, "", &name, None);
+        for game in &recent {
+            let card = card(state, "", &game.title(), None);
             joins_game(&card.button, state, game.place_id);
             cards.insert(game.place_id, card.picture.clone());
             buttons.push(card);

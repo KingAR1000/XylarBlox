@@ -503,6 +503,10 @@ pub fn forget_game(state: &AppState, place_id: u64) {
     server_history::forget_game(state, place_id);
 }
 
+pub fn set_game_pinned(state: &AppState, place_id: u64, pinned: bool) {
+    server_history::set_pinned(state, place_id, pinned);
+}
+
 pub fn log_without_secrets(state: &AppState) -> String {
     diagnostics::redact(&state.log())
 }

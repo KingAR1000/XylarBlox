@@ -1,0 +1,19 @@
+# Privacy
+
+XylarBlox has no accounts, no analytics and no servers of its own. Your settings, server history and logs stay on your computer.
+
+Like any program that goes online, it shows your IP address to the services it contacts. These are the ones it uses and why.
+
+| Service | When | What it receives |
+| --- | --- | --- |
+| GitHub | When XylarBlox starts, and when you look for updates | A request for the list of releases |
+| Roblox | When XylarBlox starts | A request for the list of FastFlags it allows |
+| Roblox | When you join a game, for your recent servers or your Discord status. Turn on **Don't remember servers** and leave Discord off to avoid it | The ID of the game, to get its name and picture |
+| ipinfo.io | Only with **Tell me where the server is** on | The address of the game server |
+| Discord | Only with **Show XylarBlox on Discord** on | What your status shows, passed to the Discord app on your computer |
+
+On Linux, XylarBlox also downloads Roblox from Roblox and Rosemary from GitHub. If you choose the region of your servers, it asks RoValra for servers of that game in that region. If you use the account features, it talks to roblox.com with your session.
+
+Roblox itself is a separate program with its own [privacy policy](https://www.roblox.com/info/privacy). GitHub, [ipinfo.io](https://ipinfo.io/privacy-policy) and [Discord](https://discord.com/privacy) have theirs too.
+
+Diagnostics archives are only saved on your computer. They leave out cookies and join tickets, and nobody receives one unless you send it.

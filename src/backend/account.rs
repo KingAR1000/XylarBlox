@@ -1,13 +1,13 @@
 use super::download::remove_directory_if_present;
-use super::{prefix, web_window};
+use super::{prefix, session_vault, web_window};
 use crate::state::AppState;
 use std::fs::{self, Permissions};
 use std::io;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
-const USERS_INSIDE_PREFIX: &str = "root/Users";
-const COOKIES_INSIDE_USER: &str = "Library/Cookies";
+pub const USERS_INSIDE_PREFIX: &str = "root/Users";
+pub const COOKIES_INSIDE_USER: &str = "Library/Cookies";
 const COOKIE_FILE_PREFIX: &str = "com.roblox.";
 const COOKIE_FILE_SUFFIX: &str = ".cookies.tsv";
 const SESSION_COOKIE: &str = "ROBLOSECURITY";
@@ -48,7 +48,12 @@ pub fn session_cookie(prefix_directory: &Path) -> Option<String> {
     cookie_files(prefix_directory)
         .iter()
         .filter_map(|file| fs::read_to_string(file).ok())
+        .chain(session_vault::saved_cookies(prefix_directory))
         .find_map(|cookies| cookies.lines().find_map(session_in_line))
+}
+
+pub fn holds_session(cookies: &str) -> bool {
+    cookies.lines().any(|line| session_in_line(line).is_some())
 }
 
 fn session_in_line(line: &str) -> Option<String> {
@@ -65,6 +70,9 @@ pub fn remove_session(prefix_directory: &Path) -> Vec<String> {
     let web_window_failure = remove_directory_if_present(&web_window_data)
         .err()
         .map(|error| format!("{}: {error:#}", web_window_data.display()));
+    let vault_failure = session_vault::forget(prefix_directory)
+        .err()
+        .map(|error| format!("{error:#}"));
     cookie_files(prefix_directory)
         .into_iter()
         .filter_map(|file| {
@@ -73,6 +81,7 @@ pub fn remove_session(prefix_directory: &Path) -> Vec<String> {
                 .map(|error| format!("{}: {error}", file.display()))
         })
         .chain(web_window_failure)
+        .chain(vault_failure)
         .collect()
 }
 
@@ -81,6 +90,7 @@ fn is_signed_in(prefix_directory: &Path) -> bool {
         .iter()
         .filter_map(|file| fs::read_to_string(file).ok())
         .any(|cookies| cookies.contains(SESSION_COOKIE))
+        || session_vault::is_signed_in(prefix_directory)
 }
 
 fn hide_session_from_other_accounts(prefix_directory: &Path) -> io::Result<()> {

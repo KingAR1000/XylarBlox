@@ -213,6 +213,7 @@ mod imp {
             block_voice_chat: bool,
             #[serde(skip_serializing_if = "String::is_empty")]
             blocked_hosts: String,
+            encrypt_session: bool,
             forbid_core_dumps: bool,
             isolate_files: bool,
             isolate_desktop: bool,

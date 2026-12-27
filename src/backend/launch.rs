@@ -2,6 +2,7 @@ use super::after_playing::Cleanup;
 use super::launch_request::StudioTarget;
 use super::performance::GraphicsPreset;
 use super::runners::Runner;
+use super::session_vault::{self, OpenSession};
 use super::vr::{self, VrSession};
 use super::web_window::{RunningWebWindow, WebWindow};
 use super::{
@@ -103,7 +104,12 @@ pub fn start_roblox(
     }
     let web_window = state
         .web_window()
-        .then(|| WebWindow::for_prefix(prefix::directory_for(&state.prefix()).as_deref()))
+        .then(|| {
+            WebWindow::for_prefix(
+                prefix::directory_for(&state.prefix()).as_deref(),
+                state.encrypt_session(),
+            )
+        })
         .flatten();
 
     run(
@@ -166,6 +172,9 @@ fn run(
         writeln!(log, "{key}={value:?}")?;
     }
     let log_reader = File::open(&log_path)?;
+    let isolation = isolation_words(state, client, &runner.executable)?;
+    let open_session = session_vault::open(state)
+        .context("Your encrypted Roblox sign-in couldn't be unlocked. Unlock your keyring and try again, or turn off \"Encrypt my saved sign-in\" in Settings and sign in again")?;
     let web_window =
         web_window.and_then(|web_window| start_web_window(web_window, &mut command, &mut log));
 
@@ -179,12 +188,18 @@ fn run(
         core_dumps::forbid(&mut command);
     }
     end_when_xylarblox_ends(&mut command);
-    let isolation = isolation_words(state, client, &runner.executable)?;
     let started_at = Instant::now();
 
-    let mut child = command
-        .spawn()
-        .with_context(|| format!("{} failed to start", command.get_program().display()))?;
+    let mut child = match command.spawn() {
+        Ok(child) => child,
+        Err(error) => {
+            if let Some(open_session) = open_session {
+                open_session.close(true)?;
+            }
+            return Err(error)
+                .with_context(|| format!("{} failed to start", command.get_program().display()));
+        }
+    };
     RUNNING_ROBLOX.replace(Some(RunningRoblox {
         process_group: child.id() as i32,
         isolation,
@@ -215,6 +230,7 @@ fn run(
         RUNNING_ROBLOX.replace(None);
         power_profile::release();
         clean_up(&state).await;
+        lock_session(&state, open_session).await;
         let crashed = !exited_cleanly && !state.stopping();
         if client == Client::Player {
             state.set_playtime_seconds(state.playtime_seconds() + started_at.elapsed().as_secs());
@@ -240,6 +256,21 @@ async fn clean_up(state: &AppState) {
         state.report_error(&format!(
             "Some of Roblox's files are still there:\n{}",
             failures.join("\n")
+        ));
+    }
+}
+
+async fn lock_session(state: &AppState, open_session: Option<OpenSession>) {
+    let Some(open_session) = open_session else {
+        return;
+    };
+    let stays_encrypted = state.encrypt_session();
+    let locked = gio::spawn_blocking(move || open_session.close(stays_encrypted))
+        .await
+        .unwrap_or_else(|_| Err(anyhow::anyhow!("The encryption stopped unexpectedly.")));
+    if let Err(error) = locked {
+        state.report_error(&format!(
+            "Your Roblox sign-in couldn't be encrypted again: {error:#}"
         ));
     }
 }

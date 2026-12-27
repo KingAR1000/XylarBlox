@@ -1,4 +1,4 @@
-use super::paths;
+use super::{paths, session_vault};
 use crate::utils::{find_in_path, is_executable_file};
 use gtk::glib;
 use sha2::{Digest, Sha256};
@@ -26,11 +26,15 @@ pub struct RunningWebWindow {
 }
 
 impl WebWindow {
-    pub fn for_prefix(prefix_directory: Option<&Path>) -> Option<Self> {
+    pub fn for_prefix(prefix_directory: Option<&Path>, stays_only_in_memory: bool) -> Option<Self> {
         Some(Self {
             program: program()?,
             socket: socket_folder()?.join(format!("{}.sock", process::id())),
-            data_directory: data_directory(prefix_directory),
+            data_directory: if stays_only_in_memory {
+                session_vault::web_window_folder(prefix_directory)
+            } else {
+                data_directory(prefix_directory)
+            },
         })
     }
 
@@ -91,7 +95,7 @@ fn program() -> Option<PathBuf> {
     beside_xylarblox.or_else(|| find_in_path(PROGRAM))
 }
 
-fn data_name(prefix_directory: Option<&Path>) -> String {
+pub fn data_name(prefix_directory: Option<&Path>) -> String {
     let Some(prefix_directory) = prefix_directory else {
         return DEFAULT_PREFIX_DATA.to_owned();
     };

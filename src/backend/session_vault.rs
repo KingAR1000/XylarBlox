@@ -1,0 +1,181 @@
+mod key_store;
+mod sealed_file;
+mod vault;
+
+use super::background::run_quietly;
+use super::{account, paths, prefix, web_window};
+use crate::state::AppState;
+use gtk::glib;
+use gtk::prelude::*;
+use std::ffi::OsStr;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use vault::Vault;
+
+pub const MEMORY_FOLDER: &str = "xylarblox-session";
+const SEALED_FOLDER: &str = "session";
+const SEALED_EXTENSION: &str = "sealed";
+const WEB_WINDOW_FOLDER: &str = "web";
+
+type Key = [u8; sealed_file::KEY_BYTES];
+
+static KEY: Mutex<Option<Key>> = Mutex::new(None);
+
+pub struct OpenSession {
+    prefix_directory: PathBuf,
+    key: Key,
+}
+
+impl OpenSession {
+    pub fn close(self, stays_encrypted: bool) -> anyhow::Result<()> {
+        let vault = vault_of(&self.prefix_directory);
+        if stays_encrypted {
+            vault.lock(&self.key)
+        } else {
+            vault.dissolve(&self.key)
+        }
+    }
+}
+
+pub fn initialize(state: &AppState) {
+    if state.encrypt_session() {
+        lock_quietly(state);
+    }
+    state.connect_notify_local(Some("encrypt-session"), |state, _| {
+        if state.running() {
+            return;
+        }
+        if state.encrypt_session() {
+            lock_quietly(state);
+        } else {
+            dissolve_quietly(state);
+        }
+    });
+}
+
+pub fn open(state: &AppState) -> anyhow::Result<Option<OpenSession>> {
+    let Some(prefix_directory) = prefix::directory_for(&state.prefix()) else {
+        return Ok(None);
+    };
+    if !state.encrypt_session() {
+        return Ok(None);
+    }
+    let key = key()?;
+    vault_of(&prefix_directory).open_in_memory(&key)?;
+    Ok(Some(OpenSession {
+        prefix_directory,
+        key,
+    }))
+}
+
+pub fn is_signed_in(prefix_directory: &Path) -> bool {
+    vault_of(prefix_directory).holds_a_sign_in()
+}
+
+pub fn saved_cookies(prefix_directory: &Path) -> Vec<String> {
+    let known_key = *KEY.lock().unwrap_or_else(|error| error.into_inner());
+    known_key
+        .and_then(|key| vault_of(prefix_directory).saved_texts(&key).ok())
+        .unwrap_or_default()
+}
+
+pub fn forget(prefix_directory: &Path) -> anyhow::Result<()> {
+    vault_of(prefix_directory).forget()
+}
+
+pub fn web_window_folder(prefix_directory: Option<&Path>) -> PathBuf {
+    memory_folder(prefix_directory).join(WEB_WINDOW_FOLDER)
+}
+
+fn lock_quietly(state: &AppState) {
+    let prefix_directory = prefix::directory_for(&state.prefix());
+    let state = state.clone();
+    run_quietly(
+        move || {
+            let key = key()?;
+            match prefix_directory {
+                Some(prefix_directory) => {
+                    super::download::remove_directory_if_present(&web_window::data_directory(
+                        Some(&prefix_directory),
+                    ))?;
+                    vault_of(&prefix_directory).lock(&key)
+                }
+                None => Ok(()),
+            }
+        },
+        move |locked| {
+            if let Err(error) = locked {
+                state.report_error(&format!(
+                    "Your Roblox sign-in couldn't be encrypted, so it stays as it was: {error:#}"
+                ));
+                state.set_encrypt_session(false);
+            }
+            account::refresh(&state);
+            state.notify("signed-in");
+        },
+    );
+}
+
+fn dissolve_quietly(state: &AppState) {
+    let Some(prefix_directory) = prefix::directory_for(&state.prefix()) else {
+        return;
+    };
+    let state = state.clone();
+    run_quietly(
+        move || {
+            let vault = vault_of(&prefix_directory);
+            if !vault.is_in_use() {
+                return Ok(());
+            }
+            key().and_then(|key| vault.dissolve(&key)).or_else(|error| {
+                vault.forget()?;
+                Err(error)
+            })
+        },
+        move |dissolved| {
+            if let Err(error) = dissolved {
+                state.report_error(&format!(
+                    "Your encrypted Roblox sign-in couldn't be unlocked, so it was removed. Sign in again: {error:#}"
+                ));
+            }
+            account::refresh(&state);
+        },
+    );
+}
+
+fn key() -> anyhow::Result<Key> {
+    let mut known_key = KEY.lock().unwrap_or_else(|error| error.into_inner());
+    if let Some(key) = *known_key {
+        return Ok(key);
+    }
+    let key = key_store::load_or_create(&sealed_folder(), something_is_sealed(&sealed_folder()))?;
+    *known_key = Some(key);
+    Ok(key)
+}
+
+fn something_is_sealed(folder: &Path) -> bool {
+    std::fs::read_dir(folder).is_ok_and(|entries| {
+        entries
+            .flatten()
+            .any(|entry| entry.path().extension() == Some(OsStr::new(SEALED_EXTENSION)))
+    })
+}
+
+fn vault_of(prefix_directory: &Path) -> Vault {
+    let name = web_window::data_name(Some(prefix_directory));
+    Vault {
+        prefix_directory: prefix_directory.to_owned(),
+        sealed_file: sealed_folder().join(name).with_extension(SEALED_EXTENSION),
+        memory_folder: memory_folder(Some(prefix_directory)),
+    }
+}
+
+fn sealed_folder() -> PathBuf {
+    paths::xylarblox_data_directory().join(SEALED_FOLDER)
+}
+
+fn memory_folder(prefix_directory: Option<&Path>) -> PathBuf {
+    glib::user_runtime_dir()
+        .join(MEMORY_FOLDER)
+        .join(web_window::data_name(prefix_directory))
+}

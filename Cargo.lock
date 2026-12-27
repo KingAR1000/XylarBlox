@@ -2221,6 +2221,7 @@ dependencies = [
  "nix 0.32.0",
  "pango",
  "pangocairo",
+ "ring",
  "serde",
  "serde_json",
  "sha2",

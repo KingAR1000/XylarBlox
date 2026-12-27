@@ -40,6 +40,11 @@ fn protection_group(state: &AppState) -> adw::PreferencesGroup {
     folders_row
         .set_subtitle("Other accounts on this computer can't read your saved Roblox session");
 
+    let encryption_row = switch_row(state, "encrypt-session", "Encrypt my saved sign-in");
+    encryption_row.set_subtitle(
+        "A copied file can't be used to get into your Roblox account. Your system keeps the key",
+    );
+
     let dumps_row = switch_row(state, "forbid-core-dumps", "No memory dumps");
     dumps_row
         .set_subtitle("A Roblox crash can't save its memory, which holds your session, to disk");
@@ -55,6 +60,7 @@ fn protection_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&isolation_row);
     group.add(&desktop_row);
     group.add(&folders_row);
+    group.add(&encryption_row);
     group.add(&dumps_row);
     group.add(&links_row);
     group

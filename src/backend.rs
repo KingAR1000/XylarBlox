@@ -46,6 +46,7 @@ pub mod roblox_web;
 mod runners;
 mod server_history;
 mod server_location;
+mod session_vault;
 mod sign_in_watch;
 mod steamvr;
 mod unpack;
@@ -107,6 +108,7 @@ pub fn initialize(state: &AppState) {
     fast_flags::initialize(state);
     server_history::initialize(state);
     data_folders::initialize(state);
+    session_vault::initialize(state);
     game_activity::notify_of_events(
         state,
         [

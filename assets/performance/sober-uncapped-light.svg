@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="242" viewBox="0 0 860 242" font-family="system-ui,-apple-system,Segoe UI,sans-serif" role="img" aria-label="Average FPS without a cap, lowest graphics">
+<rect width="860" height="242" rx="12" fill="#ffffff"/>
+<text x="28" y="38" font-size="19" font-weight="600" fill="#191919">Average FPS without a cap, lowest graphics</text>
+<text x="28" y="60" font-size="13.5" fill="#666666">Higher is faster. Bar: average. Dots: single matches.</text>
+<line x1="150.0" x2="150.0" y1="80" y2="206" stroke="#c2c2c2"/>
+<text x="150.0" y="226" font-size="12.5" text-anchor="middle" fill="#666666">0</text>
+<line x1="310.0" x2="310.0" y1="80" y2="206" stroke="#e7e7e7"/>
+<text x="310.0" y="226" font-size="12.5" text-anchor="middle" fill="#666666">50</text>
+<line x1="470.0" x2="470.0" y1="80" y2="206" stroke="#e7e7e7"/>
+<text x="470.0" y="226" font-size="12.5" text-anchor="middle" fill="#666666">100</text>
+<line x1="630.0" x2="630.0" y1="80" y2="206" stroke="#e7e7e7"/>
+<text x="630.0" y="226" font-size="12.5" text-anchor="middle" fill="#666666">150</text>
+<line x1="790.0" x2="790.0" y1="80" y2="206" stroke="#e7e7e7"/>
+<text x="790.0" y="226" font-size="12.5" text-anchor="middle" fill="#666666">200</text>
+<text x="136" y="111" font-size="15" text-anchor="end" fill="#191919">XylarBlox</text>
+<path d="M150 94H626.2q4 0 4 4V114q0 4 -4 4H150Z" fill="#257de0"/>
+<circle cx="597.7" cy="106" r="5" fill="#191919" stroke="#ffffff" stroke-width="2"/>
+<circle cx="585.2" cy="106" r="5" fill="#191919" stroke="#ffffff" stroke-width="2"/>
+<circle cx="674.5" cy="106" r="5" fill="#191919" stroke="#ffffff" stroke-width="2"/>
+<circle cx="663.6" cy="106" r="5" fill="#191919" stroke="#ffffff" stroke-width="2"/>
+<text x="688.5" y="112" font-size="16" font-weight="600" fill="#191919">150</text>
+<text x="136" y="169" font-size="15" text-anchor="end" fill="#191919">Sober</text>
+<path d="M150 152H695.4q4 0 4 4V172q0 4 -4 4H150Z" fill="#f47230"/>
+<circle cx="663.0" cy="164" r="5" fill="#191919" stroke="#ffffff" stroke-width="2"/>
+<circle cx="692.7" cy="164" r="5" fill="#191919" stroke="#ffffff" stroke-width="2"/>
+<circle cx="685.0" cy="164" r="5" fill="#191919" stroke="#ffffff" stroke-width="2"/>
+<circle cx="634.5" cy="164" r="5" fill="#191919" stroke="#ffffff" stroke-width="2"/>
+<circle cx="727.3" cy="164" r="5" fill="#191919" stroke="#ffffff" stroke-width="2"/>
+<circle cx="739.4" cy="164" r="5" fill="#191919" stroke="#ffffff" stroke-width="2"/>
+<circle cx="692.4" cy="164" r="5" fill="#191919" stroke="#ffffff" stroke-width="2"/>
+<circle cx="760.6" cy="164" r="5" fill="#191919" stroke="#ffffff" stroke-width="2"/>
+<text x="774.6" y="170" font-size="16" font-weight="600" fill="#191919">172</text>
+</svg>

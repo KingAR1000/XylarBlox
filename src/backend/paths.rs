@@ -93,6 +93,12 @@ pub fn desktop_entry_icon_file(client: Client) -> PathBuf {
     })
 }
 
+pub fn game_icon_file(place_id: u64) -> PathBuf {
+    xylarblox_data_directory()
+        .join("icons")
+        .join(format!("game-{place_id}.png"))
+}
+
 pub fn fast_flags_file() -> PathBuf {
     xylarblox_data_directory()
         .join("ClientSettings")

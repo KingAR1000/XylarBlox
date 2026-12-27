@@ -27,5 +27,5 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
         "Roblox",
         "video-display-symbolic",
     );
-    crate::shell::settings(&stack)
+    crate::shell::settings(&stack, || {})
 }

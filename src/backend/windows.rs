@@ -76,7 +76,9 @@ pub use handlers::{Handler, is_enabled as handler_is_enabled};
 pub use installed_settings::{change_roblox_setting, reload_roblox_settings};
 pub use launch_request::{LaunchRequest, StudioTarget};
 pub use mods::{disabled_units as disabled_mods, enable_unit as enable_mod, folder as mods_folder};
-pub use server_history::{forget_all as forget_server_history, forget_game};
+pub use server_history::{
+    forget_all as forget_server_history, forget_game, set_pinned as set_game_pinned,
+};
 pub use session::{leave, stop};
 pub use updates::{check as check_for_updates, open_release_page as install_update};
 
@@ -143,6 +145,10 @@ pub fn launch(state: &AppState, request: LaunchRequest) {
         LaunchRequest::Roblox { link: Some(link) } => open_link(state, link),
         LaunchRequest::Studio(target) => open_studio(state, target),
     }
+}
+
+pub fn running_roblox_takes(state: &AppState, request: &LaunchRequest) -> bool {
+    request.link().is_some() && state.is_running(request.client())
 }
 
 pub fn hand_to_running_roblox(state: &AppState, request: &LaunchRequest) -> bool {

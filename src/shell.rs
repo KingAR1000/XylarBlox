@@ -1,3 +1,4 @@
+use crate::components::settings_search::settings_search;
 use crate::theme::Theme;
 use adw::prelude::*;
 use gtk::glib;
@@ -18,19 +19,30 @@ pub fn navigation(pages: &adw::ViewStack, state: &crate::state::AppState) -> adw
     header
 }
 
-pub fn settings(stack: &adw::ViewStack) -> gtk::Widget {
+pub fn settings(stack: &adw::ViewStack, fill_sections: impl Fn() + 'static) -> gtk::Widget {
     stack.set_hexpand(true);
     stack.set_vexpand(true);
+    let search = settings_search(stack, fill_sections);
+    search.entry.add_css_class("settings-search");
     let sidebar = adw::ViewSwitcherSidebar::builder()
         .stack(stack)
         .width_request(232)
+        .vexpand(true)
         .build();
     let page = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     page.add_css_class("settings-page");
     sidebar.add_css_class("settings-sidebar");
-    page.append(&sidebar);
+    sidebar.connect_activated(glib::clone!(
+        #[weak(rename_to = entry)]
+        search.entry,
+        move |_| entry.set_text("")
+    ));
+    let side = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    side.append(&search.entry);
+    side.append(&sidebar);
+    page.append(&side);
     page.append(&gtk::Separator::new(gtk::Orientation::Vertical));
-    page.append(stack);
+    page.append(&search.content);
     crate::utils::unfocus_on_outside_click(&page);
     page.upcast()
 }

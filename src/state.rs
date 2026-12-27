@@ -75,6 +75,8 @@ impl Choice for Theme {
     }
 }
 
+pub const NO_PLACE: u64 = 0;
+
 pub const LONGEST_LOG: usize = 4 * 1024 * 1024;
 
 const LOG_CLEARED: &str = "log-cleared";
@@ -307,8 +309,10 @@ mod imp {
             task_description: String,
             task_progress: f64,
             error_message: String,
+            launch_problem: String,
             running: bool,
             roblox_graphics_started: bool,
+            current_place: u64,
             stopping: bool,
             roblox_installed: bool,
             studio_installed: bool,
@@ -435,6 +439,12 @@ impl AppState {
     pub fn report_error(&self, message: &str) {
         eprintln!("{message}");
         self.set_error_message(message);
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn report_launch_problem(&self, problem: &str) {
+        eprintln!("{problem}");
+        self.set_launch_problem(problem);
     }
 
     pub fn log(&self) -> String {

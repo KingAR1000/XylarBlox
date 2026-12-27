@@ -120,7 +120,7 @@ button:focus-visible, toggle:focus-visible, row:focus-visible, switch:focus-visi
   outline: 3px solid alpha(#0a7aff, 0.55); outline-offset: 1px;
 }
 
-.settings-page > stack > scrolledwindow > viewport > clamp { margin-top: 10px; margin-bottom: 14px; }
+.settings-page stack > scrolledwindow > viewport > clamp { margin-top: 10px; margin-bottom: 14px; }
 .settings-page separator.vertical { background: transparent; }
 .settings-sidebar {
   margin: 8px 4px 12px 12px;

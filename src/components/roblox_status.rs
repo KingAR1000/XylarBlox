@@ -1,11 +1,13 @@
-use crate::state::{AppState, Client};
+use crate::state::{AppState, Client, NO_PLACE};
 
-pub const PROPERTIES_THAT_DECIDE_STATUS: [&str; 11] = [
+pub const PROPERTIES_THAT_DECIDE_STATUS: [&str; 13] = [
     "busy",
     "running",
     "running-client",
     "selected-client",
     "roblox-graphics-started",
+    "current-place",
+    "server-history",
     "task-description",
     "task-progress",
     "roblox-installed",
@@ -38,6 +40,11 @@ pub fn status_text(state: &AppState, client: Client) -> String {
         }
     } else if is_opening {
         format!("Opening {}…", client.name())
+    } else if state.is_running(client) && state.current_place() != NO_PLACE {
+        match state.server_history().name_of(state.current_place()) {
+            Some(game) => format!("Playing {game}"),
+            None => "Playing a game".to_owned(),
+        }
     } else if state.is_installed(client) {
         format!(
             "{} {} • XylarBlox {}",

@@ -40,20 +40,20 @@ impl Handler {
     pub(super) fn entry(self) -> DesktopEntry {
         match self {
             Self::RobloxLinks => DesktopEntry {
-                file_name: "org.xylarblox.XylarBlox.RobloxLinks.desktop",
+                file_name: "org.xylarblox.XylarBlox.RobloxLinks.desktop".into(),
                 client: Client::Player,
-                name: "Roblox",
-                description: "Sends Roblox links to XylarBlox",
+                name: "Roblox".into(),
+                description: "Sends Roblox links to XylarBlox".into(),
                 command_line_option: Some("--roblox"),
                 opens: Opens::Link,
                 mime_types: &["x-scheme-handler/roblox", "x-scheme-handler/roblox-player"],
                 shown_in_app_menu: false,
             },
             Self::StudioLinks => DesktopEntry {
-                file_name: "org.xylarblox.XylarBlox.StudioLinks.desktop",
+                file_name: "org.xylarblox.XylarBlox.StudioLinks.desktop".into(),
                 client: Client::Studio,
-                name: "Roblox Studio",
-                description: "Sends Roblox Studio links to XylarBlox",
+                name: "Roblox Studio".into(),
+                description: "Sends Roblox Studio links to XylarBlox".into(),
                 command_line_option: Some("--studio"),
                 opens: Opens::Link,
                 mime_types: &[
@@ -63,10 +63,10 @@ impl Handler {
                 shown_in_app_menu: false,
             },
             Self::StudioPlaces => DesktopEntry {
-                file_name: "org.xylarblox.XylarBlox.StudioPlaces.desktop",
+                file_name: "org.xylarblox.XylarBlox.StudioPlaces.desktop".into(),
                 client: Client::Studio,
-                name: "Roblox Studio",
-                description: "Sends Roblox place files to Roblox Studio through XylarBlox",
+                name: "Roblox Studio".into(),
+                description: "Sends Roblox place files to Roblox Studio through XylarBlox".into(),
                 command_line_option: Some("--studio"),
                 opens: Opens::File,
                 mime_types: &["application/x-roblox-rbxl", "application/x-roblox-rbxlx"],
@@ -78,7 +78,7 @@ impl Handler {
 
 pub fn is_enabled(handler: Handler) -> bool {
     let entry = handler.entry();
-    entry.exists() && mime_defaults::is_default_for_all(entry.file_name, entry.mime_types)
+    entry.exists() && mime_defaults::is_default_for_all(&entry.file_name, entry.mime_types)
 }
 
 pub fn enable(handler: Handler) -> anyhow::Result<()> {
@@ -87,12 +87,12 @@ pub fn enable(handler: Handler) -> anyhow::Result<()> {
     }
     let entry = handler.entry();
     entry.add()?;
-    mime_defaults::make_default(entry.file_name, entry.mime_types)
+    mime_defaults::make_default(&entry.file_name, entry.mime_types)
 }
 
 pub fn disable(handler: Handler) -> anyhow::Result<()> {
     let entry = handler.entry();
-    mime_defaults::stop_being_default(entry.file_name, entry.mime_types)?;
+    mime_defaults::stop_being_default(&entry.file_name, entry.mime_types)?;
     entry.remove()?;
     if handler == Handler::StudioPlaces {
         remove_place_mime_types()?;

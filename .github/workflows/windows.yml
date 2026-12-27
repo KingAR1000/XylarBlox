@@ -8,7 +8,7 @@ on:
         default: false
   push:
     branches:
-      - windows-support
+      - main
   pull_request:
     paths:
       - 'src/**'

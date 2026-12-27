@@ -12,88 +12,99 @@ use super::vr::vr_section;
 use crate::state::AppState;
 use crate::utils::{is_running_in_flatpak, scrollable_filled_once_shown};
 use adw::prelude::*;
+use std::rc::Rc;
+
+struct Sections<'a> {
+    state: &'a AppState,
+    stack: adw::ViewStack,
+    fills: Vec<Rc<dyn Fn()>>,
+}
+
+impl Sections<'_> {
+    fn add(
+        &mut self,
+        name: &str,
+        title: &str,
+        icon_name: &str,
+        section: fn(&AppState) -> gtk::Box,
+    ) -> adw::ViewStackPage {
+        let state = self.state.clone();
+        let lazy = scrollable_filled_once_shown(move || section(&state));
+        self.fills.push(lazy.fill);
+        self.stack
+            .add_titled_with_icon(&lazy.page, Some(name), title, icon_name)
+    }
+
+    fn add_for_experts(
+        &mut self,
+        name: &str,
+        title: &str,
+        icon_name: &str,
+        section: fn(&AppState) -> gtk::Box,
+    ) {
+        let page = self.add(name, title, icon_name, section);
+        self.state
+            .bind_property("advanced-settings-visible", &page, "visible")
+            .sync_create()
+            .build();
+    }
+}
 
 pub fn settings_page(state: &AppState) -> gtk::Widget {
-    let stack = adw::ViewStack::new();
-    stack.set_vexpand(true);
-
-    stack.add_titled_with_icon(
-        &section_page(state, general_section),
-        Some("general"),
+    let mut sections = Sections {
+        state,
+        stack: adw::ViewStack::new(),
+        fills: Vec::new(),
+    };
+    sections.add(
+        "general",
         "General",
         "preferences-system-symbolic",
+        general_section,
     );
-    stack.add_titled_with_icon(
-        &section_page(state, privacy_section),
-        Some("privacy"),
+    sections.add(
+        "privacy",
         "Privacy",
         "security-high-symbolic",
+        privacy_section,
     );
-    let roblox = stack.add_titled_with_icon(
-        &section_page(state, roblox_settings_section),
-        Some("roblox"),
+    sections.add_for_experts(
+        "roblox",
         "Roblox",
         "video-display-symbolic",
+        roblox_settings_section,
     );
-    stack.add_titled_with_icon(
-        &section_page(state, mods_section),
-        Some("mods"),
-        "Mods",
-        "application-x-addon-symbolic",
-    );
+    sections.add("mods", "Mods", "application-x-addon-symbolic", mods_section);
     #[cfg(target_os = "linux")]
-    stack.add_titled_with_icon(
-        &section_page(state, vr_section),
-        Some("vr"),
-        "VR",
-        "input-gaming-symbolic",
-    );
-    stack.add_titled_with_icon(
-        &section_page(state, studio_section),
-        Some("studio"),
+    sections.add("vr", "VR", "input-gaming-symbolic", vr_section);
+    sections.add(
+        "studio",
         "Studio",
         "applications-engineering-symbolic",
+        studio_section,
     );
     if !is_running_in_flatpak() {
-        stack.add_titled_with_icon(
-            &section_page(state, integration_section),
-            Some("integration"),
+        sections.add(
+            "integration",
             "Integration",
             "view-app-grid-symbolic",
+            integration_section,
         );
     }
     #[cfg(target_os = "linux")]
-    stack.add_titled_with_icon(
-        &section_page(state, experimental_section),
-        Some("experimental"),
+    sections.add(
+        "experimental",
         "Experimental Features",
         "applications-science-symbolic",
+        experimental_section,
     );
-    let advanced_content = section_page(state, advanced_section);
-    stack.add_titled_with_icon(
-        &advanced_content,
-        Some("advanced"),
+    sections.add_for_experts(
+        "advanced",
         "Advanced",
         "preferences-other-symbolic",
+        advanced_section,
     );
 
-    let advanced_page = stack.page(&advanced_content);
-    state
-        .bind_property("advanced-settings-visible", &advanced_page, "visible")
-        .sync_create()
-        .build();
-
-    state
-        .bind_property("advanced-settings-visible", &roblox, "visible")
-        .sync_create()
-        .build();
-
-    stack.set_hexpand(true);
-
-    crate::shell::settings(&stack)
-}
-
-fn section_page(state: &AppState, section: fn(&AppState) -> gtk::Box) -> gtk::ScrolledWindow {
-    let state = state.clone();
-    scrollable_filled_once_shown(move || section(&state))
+    let Sections { stack, fills, .. } = sections;
+    crate::shell::settings(&stack, move || fills.iter().for_each(|fill| fill()))
 }

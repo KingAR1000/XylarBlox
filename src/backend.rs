@@ -25,6 +25,7 @@ mod file_removal;
 mod flatpak_override;
 mod game_activity;
 mod game_details;
+mod game_icon;
 mod game_mode;
 mod gamescope;
 mod gpus;
@@ -94,7 +95,7 @@ pub use captures::newest as newest_captures;
 pub use controller_access::{
     command_to_change as controller_access_command, is_granted as controller_access_is_granted,
 };
-pub use desktop_entries::Shortcut;
+pub use desktop_entries::{GameShortcut, Shortcut};
 pub use diagnostics::{
     collect_for_command_line as collect_diagnostics,
     collect_in_background as collect_diagnostics_in_background,
@@ -385,14 +386,15 @@ pub fn launch(state: &AppState, request: LaunchRequest) {
     }
 }
 
+pub fn running_roblox_takes(state: &AppState, request: &LaunchRequest) -> bool {
+    request.sign_in_link().is_some() && state.is_running(request.client())
+}
+
 pub fn hand_to_running_roblox(state: &AppState, request: &LaunchRequest) -> bool {
     let client = request.client();
-    let Some(link) = request.sign_in_link() else {
+    let Some(link) = request.sign_in_link().filter(|_| state.is_running(client)) else {
         return false;
     };
-    if !state.running() || state.running_client() != client {
-        return false;
-    }
     if let Err(error) = launch::hand_to_running_roblox(client, link) {
         state.report_error(&format!("{error:#}"));
     }
@@ -494,6 +496,10 @@ pub fn forget_server_history(state: &AppState) {
 
 pub fn forget_game(state: &AppState, place_id: u64) {
     server_history::forget_game(state, place_id);
+}
+
+pub fn set_game_pinned(state: &AppState, place_id: u64, pinned: bool) {
+    server_history::set_pinned(state, place_id, pinned);
 }
 
 pub fn log_without_secrets(state: &AppState) -> String {
@@ -605,6 +611,37 @@ pub fn remove_shortcut(state: &AppState, shortcut: Shortcut) {
     }
 }
 
+pub fn has_game_shortcut(place_id: u64) -> bool {
+    GameShortcut::exists_for(place_id)
+}
+
+pub fn game_shortcuts() -> Vec<GameShortcut> {
+    GameShortcut::all()
+}
+
+pub fn add_game_shortcut(state: &AppState, shortcut: GameShortcut) {
+    if let Err(error) = shortcut.entry().add() {
+        state.report_error(&format!("{error:#}"));
+        return;
+    }
+    let place_id = shortcut.place_id;
+    run_quietly(
+        move || game_icon::save(place_id),
+        move |saved| {
+            let shown = saved.and_then(|()| shortcut.entry().refresh());
+            if let Err(error) = shown {
+                eprintln!("The shortcut keeps Roblox's icon: {error:#}");
+            }
+        },
+    );
+}
+
+pub fn remove_game_shortcut(state: &AppState, shortcut: &GameShortcut) {
+    if let Err(error) = shortcut.entry().remove() {
+        state.report_error(&format!("{error:#}"));
+    }
+}
+
 pub fn handler_is_enabled(handler: Handler) -> bool {
     handlers::is_enabled(handler)
 }
@@ -691,7 +728,12 @@ fn refresh_desktop_entries() {
     let entries = Shortcut::ALL
         .map(Shortcut::entry)
         .into_iter()
-        .chain(Handler::ALL.map(Handler::entry));
+        .chain(Handler::ALL.map(Handler::entry))
+        .chain(
+            GameShortcut::all()
+                .into_iter()
+                .map(|shortcut| shortcut.entry()),
+        );
     for entry in entries {
         if let Err(error) = entry.refresh() {
             eprintln!("Couldn't update {}: {error:#}", entry.file_name);

@@ -3,34 +3,64 @@ use super::game_activity::GameEvent;
 use super::game_details;
 use super::paths;
 use super::regions::PickedServer;
-use crate::state::{AppState, JoinedServer, ServerHistory};
-use std::cell::RefCell;
+use crate::state::{AppState, JoinedServer, NO_PLACE, ServerHistory};
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::fs;
 use std::io::ErrorKind;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 thread_local! {
     static LOCATIONS_OF_PICKED_SERVERS: RefCell<HashMap<String, String>> = RefCell::default();
+    static VISIT_BEGAN_AT: Cell<Option<Instant>> = const { Cell::new(None) };
 }
 
 pub fn initialize(state: &AppState) {
     state.set_server_history(read());
+    state.connect_running_notify(|state| {
+        if !state.running() {
+            finish_visit(state);
+        }
+    });
 }
 
 pub fn follow_game(state: &AppState, events: &[GameEvent]) {
     for event in events {
-        if let GameEvent::Joining {
-            place_id,
-            job_id,
-            server_address,
-        } = event
-        {
-            if state.skip_server_history() {
-                continue;
+        match event {
+            GameEvent::Joining {
+                place_id,
+                job_id,
+                server_address,
+            } => {
+                finish_visit(state);
+                begin_visit(state, *place_id);
+                if !state.skip_server_history() {
+                    remember_join(state, *place_id, job_id.clone(), server_address.clone());
+                }
             }
-            remember_join(state, *place_id, job_id.clone(), server_address.clone());
+            GameEvent::Left | GameEvent::ShowingRobloxHome => finish_visit(state),
+            _ => {}
         }
+    }
+}
+
+fn begin_visit(state: &AppState, place_id: u64) {
+    state.set_current_place(place_id);
+    VISIT_BEGAN_AT.set(Some(Instant::now()));
+}
+
+fn finish_visit(state: &AppState) {
+    let Some(began_at) = VISIT_BEGAN_AT.take() else {
+        return;
+    };
+    let place_id = state.current_place();
+    state.set_current_place(NO_PLACE);
+    if !state.skip_server_history() {
+        let seconds = began_at.elapsed().as_secs();
+        save(
+            state,
+            state.server_history().with_playtime(place_id, seconds),
+        );
     }
 }
 
@@ -49,7 +79,11 @@ pub fn remember_location(state: &AppState, job_id: &str, location: &str) {
 }
 
 pub fn forget_all(state: &AppState) {
-    save(state, ServerHistory::default());
+    save(state, state.server_history().with_only_pins());
+}
+
+pub fn set_pinned(state: &AppState, place_id: u64, pinned: bool) {
+    save(state, state.server_history().with_pinned(place_id, pinned));
 }
 
 pub fn forget_game(state: &AppState, place_id: u64) {
@@ -70,7 +104,7 @@ fn remember_join(state: &AppState, place_id: u64, job_id: String, server_address
         state.server_history().with_join(place_id, joined_server),
     );
 
-    if !state.server_history().has_name_for(place_id) {
+    if !state.server_history().name_of(place_id).is_some() {
         fetch_game_name(state, place_id);
     }
 }

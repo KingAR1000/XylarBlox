@@ -6,6 +6,7 @@ use crate::components::launch_window::{launch_window, present_unless_launch_fini
 use crate::components::logs_dialog::logs_dialog;
 use crate::components::open_link_dialog::ask_before_opening_link;
 use crate::components::play_action::PlayAction;
+use crate::components::switch_roblox_dialog::ask_before_switching;
 use crate::components::tray::{TrayIcon, TrayRequest};
 use crate::components::update_banner::update_banner;
 #[cfg(target_os = "linux")]
@@ -66,6 +67,7 @@ pub struct XylarBlox {
     tray_icon: RefCell<Option<TrayIcon>>,
     launched_directly: Cell<bool>,
     quits_once_roblox_exits: Cell<bool>,
+    starts_once_roblox_exits: RefCell<Option<LaunchRequest>>,
 }
 
 impl XylarBlox {
@@ -83,6 +85,7 @@ impl XylarBlox {
             tray_icon: RefCell::new(None),
             launched_directly: Cell::new(false),
             quits_once_roblox_exits: Cell::new(false),
+            starts_once_roblox_exits: RefCell::default(),
         });
 
         xylarblox.add_action("show-home", |xylarblox| xylarblox.show(Page::Home));
@@ -166,7 +169,7 @@ impl XylarBlox {
         }
     }
 
-    pub fn activate(&self) {
+    pub fn activate(self: &Rc<Self>) {
         #[cfg(target_os = "linux")]
         if self.state.roblox_menu_open() && !self.state.running() {
             self.custom_ui.present();
@@ -180,7 +183,8 @@ impl XylarBlox {
     }
 
     pub fn launch_directly(self: &Rc<Self>, request: LaunchRequest) {
-        if self.state.confirm_links() && request.link().is_some() {
+        let asks_anyway = self.has_to_close_roblox_for(&request);
+        if self.state.confirm_links() && request.link().is_some() && !asks_anyway {
             self.start_launch_once_confirmed(request);
         } else {
             self.start_launch(request);
@@ -204,8 +208,12 @@ impl XylarBlox {
         });
     }
 
-    fn start_launch(&self, request: LaunchRequest) {
+    fn start_launch(self: &Rc<Self>, request: LaunchRequest) {
         if backend::hand_to_running_roblox(&self.state, &request) {
+            return;
+        }
+        if self.has_to_close_roblox_for(&request) {
+            self.switch_once_confirmed(request);
             return;
         }
         if self.state.running() || self.state.busy() {
@@ -219,6 +227,54 @@ impl XylarBlox {
         if self.state.busy() {
             present_unless_launch_finishes_soon(&self.launch_window, &self.state);
         }
+    }
+
+    fn has_to_close_roblox_for(&self, request: &LaunchRequest) -> bool {
+        self.state.running()
+            && !self.quits_once_roblox_exits.get()
+            && request.sign_in_link().is_none()
+            && !backend::running_roblox_takes(&self.state, request)
+            && request.leads_somewhere_else_than(self.state.running_client())
+    }
+
+    fn switch_once_confirmed(self: &Rc<Self>, request: LaunchRequest) {
+        let window_was_hidden = !self.window.is_visible();
+        self.window.present();
+        let xylarblox = Rc::downgrade(self);
+        ask_before_switching(
+            &self.window,
+            self.state.running_client(),
+            &request.destination(),
+            move |confirmed| {
+                let Some(xylarblox) = xylarblox.upgrade() else {
+                    return;
+                };
+                if confirmed {
+                    xylarblox.switch_to(request);
+                }
+                if window_was_hidden {
+                    xylarblox.window.set_visible(false);
+                }
+            },
+        );
+    }
+
+    fn switch_to(self: &Rc<Self>, request: LaunchRequest) {
+        if self.state.running() {
+            self.starts_once_roblox_exits.replace(Some(request));
+            backend::stop(&self.state);
+        } else {
+            self.start_launch(request);
+        }
+    }
+
+    fn start_what_waited_for_roblox(self: &Rc<Self>) {
+        let xylarblox = self.clone();
+        glib::idle_add_local_once(move || {
+            if let Some(request) = xylarblox.starts_once_roblox_exits.take() {
+                xylarblox.start_launch(request);
+            }
+        });
     }
 
     fn show(&self, page: Page) {
@@ -235,13 +291,21 @@ impl XylarBlox {
                 let action = PlayAction::for_client(&self.state, self.state.current_client());
                 if action.is_available(&self.state) {
                     action.perform(&self.state);
+                    self.show_launch_progress_beside_hidden_window();
                 }
             }
             TrayRequest::JoinGame(place_id) => {
                 self.state.set_selected_client(Client::Player);
                 backend::join_game(&self.state, place_id);
+                self.show_launch_progress_beside_hidden_window();
             }
             TrayRequest::Quit => self.confirm_quit(),
+        }
+    }
+
+    fn show_launch_progress_beside_hidden_window(&self) {
+        if self.state.busy() && !self.window.is_visible() {
+            present_unless_launch_finishes_soon(&self.launch_window, &self.state);
         }
     }
 
@@ -291,9 +355,13 @@ impl XylarBlox {
         }
     }
 
-    fn adjust_window_to_running_roblox(&self) {
+    fn adjust_window_to_running_roblox(self: &Rc<Self>) {
         if self.quits_once_roblox_exits.get() && !self.state.running() {
             self.app.quit();
+            return;
+        }
+        if !self.state.running() && self.starts_once_roblox_exits.borrow().is_some() {
+            self.start_what_waited_for_roblox();
             return;
         }
         if self.state.roblox_menu_open() {
@@ -319,7 +387,8 @@ impl XylarBlox {
         let is_hidden_while_playing =
             self.state.hide_launcher_while_playing() && self.state.running();
         let is_watching_roblox = !backend::ROBLOX_ENDS_WITH_XYLARBLOX && self.state.running();
-        let is_closing_roblox_first = self.quits_once_roblox_exits.get();
+        let is_closing_roblox_first =
+            self.quits_once_roblox_exits.get() || self.starts_once_roblox_exits.borrow().is_some();
 
         (self.state.run_in_background() && can_be_reopened_from_tray)
             || is_launching_right_away
@@ -412,11 +481,6 @@ fn window(app: &Application, state: &AppState, pages: &ViewStack) -> Application
         .content(&backdrop)
         .build();
 
-    state.connect_error_message_notify(glib::clone!(
-        #[weak]
-        window,
-        move |_| window.present()
-    ));
     show_errors_from(state, &window);
 
     window

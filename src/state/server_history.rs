@@ -19,7 +19,15 @@ pub struct PlayedGame {
     pub place_id: u64,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub name: String,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub pinned: bool,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub playtime_seconds: u64,
     pub servers: Vec<JoinedServer>,
+}
+
+fn is_default<T: Default + PartialEq>(value: &T) -> bool {
+    *value == T::default()
 }
 
 impl PlayedGame {
@@ -49,6 +57,8 @@ impl ServerHistory {
             None => PlayedGame {
                 place_id,
                 name: String::new(),
+                pinned: false,
+                playtime_seconds: 0,
                 servers: Vec::new(),
             },
         };
@@ -66,16 +76,36 @@ impl ServerHistory {
         game.servers.truncate(MAX_REMEMBERED_SERVERS_PER_GAME);
 
         games.insert(0, game);
-        games.truncate(MAX_REMEMBERED_GAMES);
+        Self(without_oldest_unpinned(games))
+    }
+
+    pub fn with_pinned(&self, place_id: u64, pinned: bool) -> Self {
+        self.with_game(place_id, |game| game.pinned = pinned)
+    }
+
+    pub fn with_playtime(&self, place_id: u64, seconds: u64) -> Self {
+        self.with_game(place_id, |game| {
+            game.playtime_seconds = game.playtime_seconds.saturating_add(seconds)
+        })
+    }
+
+    fn with_game(&self, place_id: u64, change: impl Fn(&mut PlayedGame)) -> Self {
+        let mut games = self.0.clone();
+        games
+            .iter_mut()
+            .filter(|game| game.place_id == place_id)
+            .for_each(change);
         Self(games)
     }
 
+    pub fn pinned_first(&self) -> impl Iterator<Item = &PlayedGame> {
+        let pinned = self.0.iter().filter(|game| game.pinned);
+        let others = self.0.iter().filter(|game| !game.pinned);
+        pinned.chain(others)
+    }
+
     pub fn with_game_name(&self, place_id: u64, name: &str) -> Self {
-        let mut games = self.0.clone();
-        for game in games.iter_mut().filter(|game| game.place_id == place_id) {
-            game.name = name.to_owned();
-        }
-        Self(games)
+        self.with_game(place_id, |game| game.name = name.to_owned())
     }
 
     pub fn with_location(&self, job_id: &str, location: &str) -> Self {
@@ -88,6 +118,26 @@ impl ServerHistory {
         Self(games)
     }
 
+    pub fn with_only_pins(&self) -> Self {
+        Self(
+            self.0
+                .iter()
+                .filter(|game| game.pinned)
+                .map(|game| PlayedGame {
+                    playtime_seconds: 0,
+                    servers: Vec::new(),
+                    ..game.clone()
+                })
+                .collect(),
+        )
+    }
+
+    pub fn has_something_to_forget(&self) -> bool {
+        self.0
+            .iter()
+            .any(|game| !game.pinned || !game.servers.is_empty() || game.playtime_seconds > 0)
+    }
+
     pub fn without_game(&self, place_id: u64) -> Self {
         Self(
             self.0
@@ -98,10 +148,12 @@ impl ServerHistory {
         )
     }
 
-    pub fn has_name_for(&self, place_id: u64) -> bool {
+    pub fn name_of(&self, place_id: u64) -> Option<&str> {
         self.0
             .iter()
-            .any(|game| game.place_id == place_id && !game.name.is_empty())
+            .find(|game| game.place_id == place_id)
+            .map(|game| game.name.as_str())
+            .filter(|name| !name.is_empty())
     }
 
     pub fn job_ids_in(&self, place_id: u64) -> Vec<String> {
@@ -110,5 +162,83 @@ impl ServerHistory {
             .filter(|game| game.place_id == place_id)
             .flat_map(|game| game.servers.iter().map(|server| server.job_id.clone()))
             .collect()
+    }
+}
+
+fn without_oldest_unpinned(games: Vec<PlayedGame>) -> Vec<PlayedGame> {
+    let mut unpinned = 0;
+    games
+        .into_iter()
+        .filter(|game| {
+            unpinned += usize::from(!game.pinned);
+            game.pinned || unpinned <= MAX_REMEMBERED_GAMES
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn joined(history: ServerHistory, place_id: u64) -> ServerHistory {
+        let server = JoinedServer {
+            job_id: format!("job-{place_id}"),
+            address: None,
+            location: None,
+            joined_at: place_id as i64,
+        };
+        history.with_join(place_id, server)
+    }
+
+    fn place_ids<'a>(games: impl Iterator<Item = &'a PlayedGame>) -> Vec<u64> {
+        games.map(|game| game.place_id).collect()
+    }
+
+    #[test]
+    fn pinned_games_come_first_and_are_never_dropped() {
+        let mut history = joined(ServerHistory::default(), 1).with_pinned(1, true);
+        for place_id in 2..=MAX_REMEMBERED_GAMES as u64 + 5 {
+            history = joined(history, place_id);
+        }
+
+        assert_eq!(history.0.len(), MAX_REMEMBERED_GAMES + 1);
+        assert_eq!(place_ids(history.pinned_first())[..2], [1, 55]);
+        assert!(!place_ids(history.0.iter()).contains(&2));
+    }
+
+    #[test]
+    fn joining_again_keeps_the_pin_and_the_time_played() {
+        let history = joined(ServerHistory::default(), 1)
+            .with_pinned(1, true)
+            .with_playtime(1, 90)
+            .with_playtime(1, 30);
+        let game = &joined(history, 1).0[0];
+
+        assert!(game.pinned);
+        assert_eq!(game.playtime_seconds, 120);
+    }
+
+    #[test]
+    fn forgetting_keeps_only_the_pins_themselves() {
+        let history = joined(joined(ServerHistory::default(), 1), 2)
+            .with_pinned(1, true)
+            .with_game_name(1, "Pinned")
+            .with_playtime(1, 60);
+        let forgotten = history.with_only_pins();
+
+        assert!(history.has_something_to_forget());
+        assert!(!forgotten.has_something_to_forget());
+        assert_eq!(place_ids(forgotten.0.iter()), [1]);
+        assert_eq!(forgotten.name_of(1), Some("Pinned"));
+        assert!(forgotten.0[0].servers.is_empty());
+    }
+
+    #[test]
+    fn reads_a_history_from_before_pins_existed() {
+        let saved = r#"[{"place_id":7,"servers":[{"job_id":"a","joined_at":5}]}]"#;
+        let history: ServerHistory = serde_json::from_str(saved).unwrap();
+
+        assert!(!history.0[0].pinned);
+        assert_eq!(serde_json::to_string(&history).unwrap(), saved);
     }
 }

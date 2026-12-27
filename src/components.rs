@@ -26,6 +26,9 @@ pub mod open_link_dialog;
 pub mod play_action;
 pub mod roblox_status;
 pub mod scenery;
+pub mod settings_search;
+#[cfg(not(target_os = "macos"))]
+pub mod switch_roblox_dialog;
 #[cfg(not(target_os = "macos"))]
 pub mod tray;
 #[cfg(not(target_os = "macos"))]

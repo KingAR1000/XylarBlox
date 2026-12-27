@@ -11,6 +11,7 @@ pub fn vr_section(state: &AppState) -> gtk::Box {
         .bind_property("vr-status", &vr_row, "subtitle")
         .sync_create()
         .build();
+    vr_row.set_use_markup(false);
     ask_for_vr_access_when_turned_on(&vr_row);
 
     let mirror_row = switch_row(state, "vr-mirror", "Show the game in its window too");

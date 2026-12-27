@@ -54,8 +54,7 @@ impl TrayStatus {
 fn recent_games(state: &AppState) -> Vec<RecentGame> {
     state
         .server_history()
-        .0
-        .iter()
+        .pinned_first()
         .take(MOST_RECENT_GAMES)
         .map(|game| RecentGame {
             place_id: game.place_id,

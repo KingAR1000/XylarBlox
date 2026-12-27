@@ -18,7 +18,10 @@ pub fn file_row(
     title: &str,
     picks: &[Pick],
 ) -> adw::ActionRow {
-    let row = adw::ActionRow::builder().title(title).build();
+    let row = adw::ActionRow::builder()
+        .title(title)
+        .use_markup(false)
+        .build();
 
     state
         .bind_property(property, &row, "subtitle")

@@ -53,7 +53,10 @@ fn unit_row(unit: &str, group: &adw::PreferencesGroup, rows: &Rows) -> adw::Acti
         }
     ));
 
-    let row = adw::ActionRow::builder().title(unit).build();
+    let row = adw::ActionRow::builder()
+        .title(unit)
+        .use_markup(false)
+        .build();
     row.add_suffix(&enable_button);
     row
 }

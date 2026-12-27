@@ -41,7 +41,7 @@ fn show_launch_wrapper_problem(row: &adw::EntryRow, group: &adw::PreferencesGrou
     match backend::launch_wrapper_problem(wrapper) {
         Some(problem) => {
             row.add_css_class("error");
-            group.set_description(Some(&problem));
+            group.set_description(Some(&glib::markup_escape_text(&problem)));
         }
         None => {
             row.remove_css_class("error");

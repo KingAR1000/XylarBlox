@@ -33,6 +33,14 @@ impl LaunchRequest {
         }
     }
 
+    pub fn leads_somewhere_else_than(&self, running: Client) -> bool {
+        let has_target = !matches!(
+            self,
+            Self::Roblox { link: None } | Self::Studio(StudioTarget::StartPage)
+        );
+        has_target || self.client() != running
+    }
+
     pub fn destination(&self) -> String {
         match self.link().and_then(place_id_in) {
             Some(place_id) => format!("game {place_id} in {}", self.client().name()),
@@ -74,6 +82,18 @@ mod sign_in_tests {
             assert_eq!(roblox(link).destination(), "game 1818 in Roblox");
         }
         assert_eq!(roblox("roblox://home").destination(), "Roblox");
+    }
+
+    #[test]
+    fn only_a_new_target_replaces_what_is_already_open() {
+        let start_page = LaunchRequest::Studio(StudioTarget::StartPage);
+        let home = LaunchRequest::Roblox { link: None };
+
+        assert!(roblox("roblox://placeId=1").leads_somewhere_else_than(Client::Player));
+        assert!(!home.leads_somewhere_else_than(Client::Player));
+        assert!(home.leads_somewhere_else_than(Client::Studio));
+        assert!(!start_page.leads_somewhere_else_than(Client::Studio));
+        assert!(start_page.leads_somewhere_else_than(Client::Player));
     }
 
     #[test]

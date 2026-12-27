@@ -1,11 +1,8 @@
-use super::bound_rows::{choice_row, named_choice_row, switch_row};
+use super::bound_rows::{choice_row, named_choice_row, number_entry, switch_row};
 use super::controller_access::controller_access_row;
 use super::mangohud::mangohud_row;
 use crate::backend;
-use crate::state::{
-    AppState, CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar,
-    USE_MONITOR_REFRESH_RATE,
-};
+use crate::state::{AppState, CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar};
 use adw::prelude::*;
 
 pub fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
@@ -135,41 +132,11 @@ fn web_compositing_row(state: &AppState) -> adw::SwitchRow {
 }
 
 pub fn refresh_rate_row(state: &AppState) -> adw::ActionRow {
-    let refresh_rate_input = gtk::Entry::builder()
-        .placeholder_text("Automatic")
-        .valign(gtk::Align::Center)
-        .build();
-
     let row = adw::ActionRow::builder()
         .title("Refresh rate (Hz)")
         .subtitle("Guest display rate. Automatic follows Player limits above 60 FPS. Studio, VR and lower limits use the monitor.")
         .build();
-    row.add_suffix(&refresh_rate_input);
-
-    state
-        .bind_property("refresh-rate", &refresh_rate_input, "text")
-        .transform_to(|_, rate: u32| Some(refresh_rate_as_text(rate)))
-        .transform_from(|_, text: String| refresh_rate_from_text(&text))
-        .bidirectional()
-        .sync_create()
-        .build();
+    row.add_suffix(&number_entry(state, "refresh-rate", "Automatic"));
 
     row
-}
-
-fn refresh_rate_as_text(rate: u32) -> String {
-    if rate == USE_MONITOR_REFRESH_RATE {
-        String::new()
-    } else {
-        rate.to_string()
-    }
-}
-
-fn refresh_rate_from_text(text: &str) -> Option<u32> {
-    let text = text.trim();
-    if text.is_empty() {
-        Some(USE_MONITOR_REFRESH_RATE)
-    } else {
-        text.parse().ok()
-    }
 }

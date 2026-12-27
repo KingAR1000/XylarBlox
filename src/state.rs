@@ -17,7 +17,7 @@ pub use choice::Choice;
 pub use client::Client;
 pub use environment_variables::{EnvironmentVariable, EnvironmentVariables};
 pub use fast_flags::{FastFlagValue, FastFlags};
-pub use gamescope::{GameResolution, Upscaler};
+pub use gamescope::{AUTOMATIC_SIZE, GamescopeWindow, NO_FPS_LIMIT, SHARPEST, Upscaler};
 pub use launch_mode::LaunchMode;
 pub use mods::CursorStyle;
 pub use regions::{Region, Regions, country_and_city_of};
@@ -167,8 +167,8 @@ mod imp {
             title_bar: TitleBar,
             command_key: CommandKey,
             cursor_style: CursorStyle,
-            gamescope_resolution: GameResolution,
             gamescope_upscaler: Upscaler,
+            gamescope_window: GamescopeWindow,
         }
         saved {
             run_in_background: bool,
@@ -183,7 +183,19 @@ mod imp {
             gpu: String = AUTOMATIC_GPU.to_owned(),
             mangohud: bool,
             gamescope: bool,
-            gamescope_fullscreen: bool = true,
+            gamescope_upscaling: bool,
+            gamescope_game_width: u32 = 1280,
+            gamescope_game_height: u32 = 720,
+            gamescope_output_width: u32 = AUTOMATIC_SIZE,
+            gamescope_output_height: u32 = AUTOMATIC_SIZE,
+            gamescope_sharpness: u32 = 18,
+            gamescope_limits_fps: bool,
+            gamescope_fps_limit: u32 = 60,
+            gamescope_unfocused_fps_limit: u32 = NO_FPS_LIMIT,
+            gamescope_grabs_mouse: bool,
+            gamescope_adaptive_sync: bool,
+            #[serde(skip_serializing_if = "String::is_empty")]
+            gamescope_extra_options: String,
             refresh_rate: u32 = USE_MONITOR_REFRESH_RATE,
             show_menu_bar: bool = true,
             #[serde(rename = "ctrl_edit_shortcuts")]

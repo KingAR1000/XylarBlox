@@ -38,6 +38,8 @@ mod mods;
 mod performance;
 #[cfg(target_os = "linux")]
 mod privacy;
+#[cfg(target_os = "linux")]
+mod resolution_row;
 mod roblox_settings;
 #[cfg(target_os = "linux")]
 pub use roblox_settings::roblox_settings_section;

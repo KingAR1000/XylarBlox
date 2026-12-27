@@ -62,6 +62,43 @@ pub fn number_row(
     row
 }
 
+const NOTHING_TYPED: u32 = 0;
+
+pub fn number_entry(state: &AppState, property: &str, when_empty: &str) -> gtk::Entry {
+    let entry = gtk::Entry::builder()
+        .placeholder_text(when_empty)
+        .input_purpose(gtk::InputPurpose::Digits)
+        .valign(gtk::Align::Center)
+        .build();
+
+    state
+        .bind_property(property, &entry, "text")
+        .transform_to(|_, number: u32| Some(number_as_text(number)))
+        .transform_from(|_, text: String| number_from_text(&text))
+        .bidirectional()
+        .sync_create()
+        .build();
+
+    entry
+}
+
+fn number_as_text(number: u32) -> String {
+    if number == NOTHING_TYPED {
+        String::new()
+    } else {
+        number.to_string()
+    }
+}
+
+fn number_from_text(text: &str) -> Option<u32> {
+    let text = text.trim();
+    if text.is_empty() {
+        Some(NOTHING_TYPED)
+    } else {
+        text.parse().ok()
+    }
+}
+
 pub fn show_when<T: glib::value::ValueType>(
     widget: &impl IsA<gtk::Widget>,
     state: &AppState,

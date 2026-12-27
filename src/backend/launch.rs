@@ -567,16 +567,21 @@ fn rosemary_environment(
         environment.push(("ROSEMARY_PREFIX_SETUP", "download".to_owned()));
     }
 
+    let (swap_interval, presentation_mode) = if gamescope::limits_fps(state, client) {
+        (SwapInterval::VSync, PresentationMode::Fifo)
+    } else {
+        (state.opengl_swap_interval(), state.presentation_mode())
+    };
     if vr_session.is_some() || renderer_for(state, client) == Renderer::OpenGl {
         environment.push((VULKAN_DRIVERS_VARIABLE, "/dev/null".to_owned()));
-        if let Some(swap_interval) = swap_interval_value(state.opengl_swap_interval()) {
+        if let Some(swap_interval) = swap_interval_value(swap_interval) {
             environment.push(("ROSEMARY_SWAP_INTERVAL", swap_interval.to_owned()));
         }
         if client == Client::Player {
             environment.push(("ROSEMARY_GL_PERSISTENT_UNIFORMS", "1".to_owned()));
         }
     } else {
-        if let Some(presentation_mode) = presentation_mode_value(state.presentation_mode()) {
+        if let Some(presentation_mode) = presentation_mode_value(presentation_mode) {
             environment.push((
                 "ROSEMARY_METAL_PRESENTATION_MODE",
                 presentation_mode.to_owned(),
@@ -619,8 +624,11 @@ fn rosemary_environment(
         vr_session.is_some(),
         std::env::var_os("ROSEMARY_SCREEN_REFRESH_RATE").is_some(),
     );
-    let refresh_rate =
-        refresh_rate.or_else(|| inside_gamescope.then(gamescope::refresh_rate).flatten());
+    let refresh_rate = refresh_rate.or_else(|| {
+        inside_gamescope
+            .then(|| gamescope::refresh_rate(state))
+            .flatten()
+    });
     if let Some(rate) = refresh_rate {
         environment.push(("ROSEMARY_SCREEN_REFRESH_RATE", rate.to_string()));
     }
@@ -1024,6 +1032,32 @@ mod tests {
             name == VULKAN_DRIVERS_VARIABLE && value == Some("/chosen.json".as_ref())
         }));
         assert!(!chosen.get_args().any(|argument| argument == "env"));
+    }
+
+    #[test]
+    fn the_gamescope_limiter_makes_roblox_wait_for_it() {
+        let state: AppState = glib::Object::new();
+        state.set_gamescope(true);
+        state.set_gamescope_fps_limit(90);
+        let sent = |state: &AppState, wanted: &str| {
+            rosemary_environment(state, Client::Player, None, None)
+                .into_iter()
+                .find_map(|(name, value)| (name == wanted).then_some(value))
+        };
+        for (renderer, variable) in [
+            (Renderer::OpenGl, "ROSEMARY_SWAP_INTERVAL"),
+            (Renderer::Metal, "ROSEMARY_METAL_PRESENTATION_MODE"),
+        ] {
+            state.set_renderer(renderer);
+            state.set_gamescope_limits_fps(false);
+            assert_eq!(sent(&state, variable), None);
+            state.set_gamescope_limits_fps(true);
+            assert!(sent(&state, variable).is_some());
+        }
+        assert_eq!(
+            sent(&state, "ROSEMARY_SCREEN_REFRESH_RATE").as_deref(),
+            Some("90")
+        );
     }
 
     #[test]

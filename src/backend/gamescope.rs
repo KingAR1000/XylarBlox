@@ -1,5 +1,5 @@
 use super::launch;
-use crate::state::{AppState, Client};
+use crate::state::{AUTOMATIC_SIZE, AppState, Client, NO_FPS_LIMIT, SHARPEST};
 use crate::utils::{find_in_path, is_executable_file};
 use anyhow::Context;
 use gtk::prelude::*;
@@ -47,46 +47,118 @@ pub fn command_words(state: &AppState, rosemary: &Path) -> anyhow::Result<Vec<Os
     forget_exit_status(&status_file)?;
 
     let mut words = vec![program.into_os_string()];
-    words.extend(options(state, current_screen()).into_iter().map(Into::into));
+    words.extend(
+        options(state, current_screen())?
+            .into_iter()
+            .map(Into::into),
+    );
     words.extend(["--", "sh", "-c", RUN_THEN_LET_GAMESCOPE_CLOSE].map(Into::into));
     words.push(rosemary.into());
     words.push(status_file.into());
     Ok(words)
 }
 
-pub fn refresh_rate() -> Option<u32> {
-    current_screen()?.refresh_rate
+pub fn limits_fps(state: &AppState, client: Client) -> bool {
+    state.gamescope_limits_fps() && is_used(state, client)
+}
+
+pub fn refresh_rate(state: &AppState) -> Option<u32> {
+    let limit = state.gamescope_fps_limit();
+    if state.gamescope_limits_fps() && limit != NO_FPS_LIMIT {
+        Some(limit)
+    } else {
+        current_screen()?.refresh_rate
+    }
 }
 
 pub fn roblox_failed() -> bool {
     fs::read_to_string(exit_status_file()).is_ok_and(|status| status.trim() != SUCCESS)
 }
 
-fn options(state: &AppState, screen: Option<Screen>) -> Vec<String> {
+fn options(state: &AppState, screen: Option<Screen>) -> anyhow::Result<Vec<String>> {
     let mut options = Vec::new();
-    if let Some(screen) = screen {
-        let percent = state.gamescope_resolution().percent();
-        for (option, pixels) in [
-            ("-W", screen.width),
-            ("-H", screen.height),
-            ("-w", even_share(screen.width, percent)),
-            ("-h", even_share(screen.height, percent)),
-        ] {
-            options.extend([option.to_owned(), pixels.to_string()]);
+    let mut add_number = |option: &str, number: u32| {
+        if number > 0 {
+            options.extend([option.to_owned(), number.to_string()]);
+        }
+    };
+
+    let screen_size = screen.map_or((AUTOMATIC_SIZE, AUTOMATIC_SIZE), |screen| {
+        (screen.width, screen.height)
+    });
+    let upscaling = state.gamescope_upscaling();
+    let chosen_output = (
+        state.gamescope_output_width(),
+        state.gamescope_output_height(),
+    );
+    let chosen_game = (state.gamescope_game_width(), state.gamescope_game_height());
+    let output = if upscaling {
+        chosen_or(chosen_output, screen_size)
+    } else {
+        screen_size
+    };
+    let game = if upscaling {
+        chosen_or(chosen_game, output)
+    } else {
+        output
+    };
+    add_number("-W", output.0);
+    add_number("-H", output.1);
+    add_number("-w", game.0);
+    add_number("-h", game.1);
+    if state.gamescope_limits_fps() {
+        add_number("-r", state.gamescope_fps_limit());
+        add_number("-o", state.gamescope_unfocused_fps_limit());
+    }
+
+    if upscaling {
+        let upscaler = state.gamescope_upscaler();
+        options.extend(upscaler.gamescope_options().iter().map(ToString::to_string));
+        if upscaler.can_sharpen() {
+            let softness = SHARPEST.saturating_sub(state.gamescope_sharpness());
+            options.extend(["--sharpness".to_owned(), softness.to_string()]);
         }
     }
-    options.extend([
-        "-F".to_owned(),
-        state.gamescope_upscaler().gamescope_name().to_owned(),
-    ]);
-    if state.gamescope_fullscreen() {
-        options.push("-f".to_owned());
+    options.extend(
+        state
+            .gamescope_window()
+            .gamescope_option()
+            .map(str::to_owned),
+    );
+    if state.gamescope_grabs_mouse() {
+        options.push("--force-grab-cursor".to_owned());
     }
-    options
+    if state.gamescope_adaptive_sync() {
+        options.push("--adaptive-sync".to_owned());
+    }
+    options.extend(extra_options(&state.gamescope_extra_options())?);
+    Ok(options)
 }
 
-fn even_share(pixels: u32, percent: u32) -> u32 {
-    (pixels * percent).div_ceil(100).next_multiple_of(2)
+fn chosen_or(chosen: (u32, u32), fallback: (u32, u32)) -> (u32, u32) {
+    if chosen == (AUTOMATIC_SIZE, AUTOMATIC_SIZE) {
+        fallback
+    } else {
+        chosen
+    }
+}
+
+fn extra_options(text: &str) -> anyhow::Result<Vec<String>> {
+    let options = shlex::split(text)
+        .context("A quote in the Gamescope options is missing its closing pair.")?;
+    anyhow::ensure!(
+        !options.iter().any(|option| option == "--"),
+        "Leave out -- from the Gamescope options. XylarBlox adds it for you."
+    );
+    Ok(options)
+}
+
+pub fn extra_options_problem(text: &str) -> Option<String> {
+    extra_options(text).err().map(|error| error.to_string())
+}
+
+pub fn screen_size() -> Option<(u32, u32)> {
+    current_screen().map(|screen| (screen.width, screen.height))
 }
 
 fn current_screen() -> Option<Screen> {
@@ -127,7 +199,7 @@ fn forget_exit_status(status_file: &Path) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::state::{GameResolution, Upscaler};
+    use crate::state::{GamescopeWindow, Upscaler};
     use std::os::unix::fs::PermissionsExt;
     use std::process::Command;
 
@@ -137,17 +209,69 @@ mod tests {
         refresh_rate: Some(144),
     };
 
+    fn options_for(state: &AppState, screen: Option<Screen>) -> String {
+        options(state, screen).unwrap().join(" ")
+    }
+
     #[test]
-    fn roblox_is_drawn_smaller_and_shown_at_the_screen_size() {
+    fn without_upscaling_roblox_fills_the_screen_at_its_own_size() {
         let state: AppState = glib::Object::new();
-        state.set_gamescope_resolution(GameResolution::Balanced);
-        state.set_gamescope_upscaler(Upscaler::Nis);
-        state.set_gamescope_fullscreen(true);
         assert_eq!(
-            options(&state, Some(FULL_HD)).join(" "),
-            "-W 1920 -H 1080 -w 1288 -h 724 -F nis -f"
+            options_for(&state, Some(FULL_HD)),
+            "-W 1920 -H 1080 -w 1920 -h 1080 -f"
         );
-        assert_eq!(options(&state, None).join(" "), "-F nis -f");
+        assert_eq!(options_for(&state, None), "-f");
+    }
+
+    #[test]
+    fn every_chosen_value_reaches_gamescope() {
+        let state: AppState = glib::Object::new();
+        state.set_gamescope_upscaling(true);
+        state.set_gamescope_game_width(1280);
+        state.set_gamescope_game_height(720);
+        state.set_gamescope_sharpness(18);
+        assert_eq!(
+            options_for(&state, Some(FULL_HD)),
+            "-W 1920 -H 1080 -w 1280 -h 720 -F fsr --sharpness 2 -f"
+        );
+
+        state.set_gamescope_game_width(854);
+        state.set_gamescope_game_height(480);
+        state.set_gamescope_output_width(2560);
+        state.set_gamescope_output_height(1440);
+        state.set_gamescope_upscaler(Upscaler::Integer);
+        state.set_gamescope_window(GamescopeWindow::Borderless);
+        state.set_gamescope_limits_fps(true);
+        state.set_gamescope_fps_limit(144);
+        state.set_gamescope_unfocused_fps_limit(30);
+        state.set_gamescope_grabs_mouse(true);
+        state.set_gamescope_adaptive_sync(true);
+        state.set_gamescope_extra_options("-F sgsr");
+        assert_eq!(
+            options_for(&state, Some(FULL_HD)),
+            "-W 2560 -H 1440 -w 854 -h 480 -r 144 -o 30 -S integer -b --force-grab-cursor --adaptive-sync -F sgsr"
+        );
+    }
+
+    #[test]
+    fn empty_sizes_follow_the_screen() {
+        let state: AppState = glib::Object::new();
+        state.set_gamescope_upscaling(true);
+        state.set_gamescope_game_width(AUTOMATIC_SIZE);
+        state.set_gamescope_game_height(AUTOMATIC_SIZE);
+        state.set_gamescope_upscaler(Upscaler::Linear);
+        state.set_gamescope_window(GamescopeWindow::Windowed);
+        assert_eq!(
+            options_for(&state, Some(FULL_HD)),
+            "-W 1920 -H 1080 -w 1920 -h 1080 -F linear"
+        );
+    }
+
+    #[test]
+    fn broken_extra_options_are_explained() {
+        assert_eq!(extra_options_problem("--sharpness 5"), None);
+        assert!(extra_options_problem("--cursor 'a").is_some());
+        assert!(extra_options_problem("-e -- sh").is_some());
     }
 
     #[test]

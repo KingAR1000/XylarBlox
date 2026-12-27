@@ -1,11 +1,36 @@
-use super::bound_rows::{choice_row, switch_row};
+use super::bound_rows::{choice_row, number_entry, number_row, switch_row};
+use super::resolution_row::{Resolution, resolution_row};
 use crate::backend;
-use crate::state::{AppState, GameResolution, Upscaler};
+use crate::state::{AUTOMATIC_SIZE, AppState, GamescopeWindow, SHARPEST, Upscaler};
 use adw::prelude::*;
 use gtk::glib;
 
-const PURPOSE: &str = "Runs Roblox in its own small display, so it can draw fewer pixels and fill the screen anyway. Not used for Studio or VR";
+const PURPOSE: &str =
+    "Runs Roblox in its own small display that you control. Not used for Studio or VR";
 const MISSING: &str = "Needs the gamescope package, which isn't installed";
+const EXTRA_OPTIONS_TITLE: &str = "Extra Gamescope options";
+
+const GAME_SIZES: &[Resolution] = &[
+    size("540p", 960, 540),
+    size("720p", 1280, 720),
+    size("900p", 1600, 900),
+    size("1080p", 1920, 1080),
+    size("1440p", 2560, 1440),
+];
+const OUTPUT_SIZES: &[Resolution] = &[
+    size("My screen", AUTOMATIC_SIZE, AUTOMATIC_SIZE),
+    size("1080p", 1920, 1080),
+    size("1440p", 2560, 1440),
+    size("4K", 3840, 2160),
+];
+
+const fn size(label: &'static str, width: u32, height: u32) -> Resolution {
+    Resolution {
+        label,
+        width,
+        height,
+    }
+}
 
 pub fn gamescope_group(state: &AppState) -> adw::PreferencesGroup {
     let switch = switch_row(state, "gamescope", "Play inside Gamescope");
@@ -16,40 +41,147 @@ pub fn gamescope_group(state: &AppState) -> adw::PreferencesGroup {
         switch.set_sensitive(state.gamescope());
     }
 
-    let resolution_row =
-        choice_row::<GameResolution>(state, "gamescope-resolution", "Roblox's resolution");
-    resolution_row.set_subtitle("Lower is faster when the graphics card is the limit");
+    let window_row = choice_row::<GamescopeWindow>(state, "gamescope-window", "Window type");
+    window_row.set_subtitle("Super+F switches while playing, unless your desktop uses it");
 
-    let upscaler_row = choice_row::<Upscaler>(state, "gamescope-upscaler", "Enlarge with");
-    let fullscreen_row = switch_row(state, "gamescope-fullscreen", "Start in full screen");
-    fullscreen_row.set_subtitle("Super+F switches while playing, unless your desktop uses it");
+    let upscaling_row = switch_row(state, "gamescope-upscaling", "Upscaling");
+    upscaling_row.set_subtitle("Roblox draws at one size and Gamescope shows it at another");
+    let upscaler_row = choice_row::<Upscaler>(state, "gamescope-upscaler", "Upscale method");
+    let sharpness_row = number_row(state, "gamescope-sharpness", "Sharpness", 0..=SHARPEST, 1);
+    let screen_size = backend::screen_size()
+        .map(|(width, height)| [width.to_string(), height.to_string()])
+        .unwrap_or_default();
+    let [screen_width, screen_height] = &screen_size;
+    let game_size_row = resolution_row(
+        state,
+        "Game resolution",
+        ["gamescope-game-width", "gamescope-game-height"],
+        [screen_width, screen_height],
+        GAME_SIZES,
+    );
+    game_size_row.set_subtitle("What Roblox draws. Lower is faster");
+    let output_size_row = resolution_row(
+        state,
+        "Upscale resolution",
+        ["gamescope-output-width", "gamescope-output-height"],
+        [screen_width, screen_height],
+        OUTPUT_SIZES,
+    );
+    output_size_row.set_subtitle("What you see. Empty follows your screen");
+
+    let limiter_row = switch_row(state, "gamescope-limits-fps", "FPS limiter");
+    let limit_row = fps_row(
+        state,
+        "gamescope-fps-limit",
+        "FPS while playing",
+        "Screen rate",
+    );
+    let unfocused_limit_row = fps_row(
+        state,
+        "gamescope-unfocused-fps-limit",
+        "FPS in the background",
+        "Same",
+    );
+
+    let grab_row = switch_row(state, "gamescope-grabs-mouse", "Always capture the mouse");
+    grab_row.set_subtitle("Try this if the camera stops at the edge of the screen");
+    let adaptive_sync_row = switch_row(state, "gamescope-adaptive-sync", "Adaptive sync (VRR)");
+    adaptive_sync_row.set_subtitle("Needs a screen and a desktop that support it");
+    let extra_options_row = extra_options_row(state);
 
     let group = adw::PreferencesGroup::builder()
         .title("Gamescope")
         .description("Changes apply the next time Roblox starts.")
         .build();
     group.add(&switch);
-    group.add(&resolution_row);
-    group.add(&upscaler_row);
-    group.add(&fullscreen_row);
+
+    let always: [gtk::Widget; 6] = [
+        window_row.upcast(),
+        upscaling_row.upcast(),
+        limiter_row.upcast(),
+        grab_row.upcast(),
+        adaptive_sync_row.upcast(),
+        extra_options_row.upcast(),
+    ];
+    let upscaling: [gtk::Widget; 3] = [
+        upscaler_row.upcast(),
+        game_size_row.upcast(),
+        output_size_row.upcast(),
+    ];
+    let limiter: [gtk::Widget; 2] = [limit_row.upcast(), unfocused_limit_row.upcast()];
+
+    let [
+        window,
+        upscaling_switch,
+        limiter_switch,
+        grab,
+        adaptive_sync,
+        extra,
+    ] = &always;
+    let [method, game_size, output_size] = &upscaling;
+    group.add(window);
+    group.add(upscaling_switch);
+    group.add(method);
+    group.add(&sharpness_row);
+    group.add(game_size);
+    group.add(output_size);
+    group.add(limiter_switch);
+    limiter.iter().for_each(|row| group.add(row));
+    group.add(grab);
+    group.add(adaptive_sync);
+    group.add(extra);
 
     state.follow_properties(
-        &["gamescope", "gamescope-resolution"],
+        &[
+            "gamescope",
+            "gamescope-upscaling",
+            "gamescope-upscaler",
+            "gamescope-limits-fps",
+        ],
+        move |state| {
+            let on = state.gamescope();
+            let upscales = on && state.gamescope_upscaling();
+            let limits = on && state.gamescope_limits_fps();
+            always.iter().for_each(|row| row.set_visible(on));
+            upscaling.iter().for_each(|row| row.set_visible(upscales));
+            sharpness_row.set_visible(upscales && state.gamescope_upscaler().can_sharpen());
+            limiter.iter().for_each(|row| row.set_visible(limits));
+        },
+    );
+    group
+}
+
+fn fps_row(state: &AppState, property: &str, title: &str, when_empty: &str) -> adw::ActionRow {
+    let row = adw::ActionRow::builder().title(title).build();
+    row.add_suffix(&number_entry(state, property, when_empty));
+    row
+}
+
+fn extra_options_row(state: &AppState) -> adw::EntryRow {
+    let row = adw::EntryRow::builder().title(EXTRA_OPTIONS_TITLE).build();
+    state
+        .bind_property("gamescope-extra-options", &row, "text")
+        .bidirectional()
+        .sync_create()
+        .build();
+    state.follow_properties(
+        &["gamescope-extra-options"],
         glib::clone!(
             #[weak]
-            resolution_row,
-            #[weak]
-            upscaler_row,
-            #[weak]
-            fullscreen_row,
+            row,
             move |state| {
-                resolution_row.set_visible(state.gamescope());
-                fullscreen_row.set_visible(state.gamescope());
-                upscaler_row.set_visible(
-                    state.gamescope() && state.gamescope_resolution() != GameResolution::Full,
-                );
+                match backend::gamescope_options_problem(&state.gamescope_extra_options()) {
+                    Some(problem) => {
+                        row.add_css_class("error");
+                        row.set_title(&problem);
+                    }
+                    None => {
+                        row.remove_css_class("error");
+                        row.set_title(EXTRA_OPTIONS_TITLE);
+                    }
+                }
             }
         ),
     );
-    group
+    row
 }

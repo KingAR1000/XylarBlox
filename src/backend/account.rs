@@ -1,7 +1,9 @@
 use super::download::remove_directory_if_present;
 use super::{prefix, web_window};
 use crate::state::AppState;
-use std::fs;
+use std::fs::{self, Permissions};
+use std::io;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 const USERS_INSIDE_PREFIX: &str = "root/Users";
@@ -10,10 +12,18 @@ const COOKIE_FILE_PREFIX: &str = "com.roblox.";
 const COOKIE_FILE_SUFFIX: &str = ".cookies.tsv";
 const SESSION_COOKIE: &str = "ROBLOSECURITY";
 const ROBLOX_DOMAIN: &str = "roblox.com";
+const FOLDER_ONLY_FOR_THE_OWNER: u32 = 0o700;
+const FILE_ONLY_FOR_THE_OWNER: u32 = 0o600;
 
 pub fn refresh(state: &AppState) {
-    let signed_in = prefix::directory_for(&state.prefix())
-        .is_some_and(|prefix_directory| is_signed_in(&prefix_directory));
+    let prefix_directory = prefix::directory_for(&state.prefix());
+    if let Some(prefix_directory) = &prefix_directory
+        && let Err(error) = hide_session_from_other_accounts(prefix_directory)
+    {
+        eprintln!("Couldn't hide the Roblox session from other accounts: {error}");
+    }
+    let signed_in =
+        prefix_directory.is_some_and(|prefix_directory| is_signed_in(&prefix_directory));
     state.set_signed_in(signed_in);
 }
 
@@ -73,18 +83,34 @@ fn is_signed_in(prefix_directory: &Path) -> bool {
         .any(|cookies| cookies.contains(SESSION_COOKIE))
 }
 
-fn cookie_files(prefix_directory: &Path) -> Vec<PathBuf> {
-    let users = prefix_directory.join(USERS_INSIDE_PREFIX);
-    let mut files: Vec<PathBuf> = fs::read_dir(users)
+fn hide_session_from_other_accounts(prefix_directory: &Path) -> io::Result<()> {
+    let web_window_data = web_window::data_directory(Some(prefix_directory));
+    for folder in cookie_folders(prefix_directory)
+        .into_iter()
+        .chain([web_window_data])
+        .filter(|folder| folder.is_dir())
+    {
+        fs::set_permissions(folder, Permissions::from_mode(FOLDER_ONLY_FOR_THE_OWNER))?;
+    }
+    for file in cookie_files(prefix_directory) {
+        fs::set_permissions(file, Permissions::from_mode(FILE_ONLY_FOR_THE_OWNER))?;
+    }
+    Ok(())
+}
+
+fn cookie_folders(prefix_directory: &Path) -> Vec<PathBuf> {
+    fs::read_dir(prefix_directory.join(USERS_INSIDE_PREFIX))
         .into_iter()
         .flatten()
         .flatten()
-        .flat_map(|user| {
-            fs::read_dir(user.path().join(COOKIES_INSIDE_USER))
-                .into_iter()
-                .flatten()
-                .flatten()
-        })
+        .map(|user| user.path().join(COOKIES_INSIDE_USER))
+        .collect()
+}
+
+fn cookie_files(prefix_directory: &Path) -> Vec<PathBuf> {
+    let mut files: Vec<PathBuf> = cookie_folders(prefix_directory)
+        .into_iter()
+        .flat_map(|folder| fs::read_dir(folder).into_iter().flatten().flatten())
         .map(|cookies| cookies.path())
         .filter(|file| is_roblox_cookie_file(file))
         .collect();
@@ -143,6 +169,29 @@ mod tests {
             fs::remove_file(file).unwrap();
         }
         assert!(!is_signed_in(&root));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn other_accounts_cannot_read_the_session() {
+        let root = std::env::temp_dir().join(format!("xylarblox-session-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let folder = root
+            .join(USERS_INSIDE_PREFIX)
+            .join("a")
+            .join(COOKIES_INSIDE_USER);
+        fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("com.roblox.RobloxPlayer.cookies.tsv");
+        fs::write(&file, "x ROBLOSECURITY y").unwrap();
+        fs::set_permissions(&folder, Permissions::from_mode(0o755)).unwrap();
+        fs::set_permissions(&file, Permissions::from_mode(0o644)).unwrap();
+
+        hide_session_from_other_accounts(&root).unwrap();
+
+        let mode = |path: &Path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode(&folder), FOLDER_ONLY_FOR_THE_OWNER);
+        assert_eq!(mode(&file), FILE_ONLY_FOR_THE_OWNER);
+        assert!(is_signed_in(&root));
         let _ = fs::remove_dir_all(&root);
     }
 }

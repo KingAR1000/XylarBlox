@@ -1,27 +1,29 @@
-#[cfg(target_os = "linux")]
+#[cfg(not(target_os = "macos"))]
 mod about;
 #[cfg(target_os = "linux")]
 mod account;
-#[cfg(target_os = "linux")]
+#[cfg(not(target_os = "macos"))]
 mod advanced;
 mod bound_rows;
 #[cfg(target_os = "linux")]
 mod butter_access;
 #[cfg(target_os = "linux")]
 mod controller_access;
-#[cfg(target_os = "linux")]
+#[cfg(not(target_os = "macos"))]
 mod custom_flags;
 #[cfg(target_os = "linux")]
 mod discord_access;
-#[cfg(target_os = "linux")]
+#[cfg(not(target_os = "macos"))]
 mod discord_status;
+#[cfg(not(target_os = "linux"))]
+mod displays;
 #[cfg(target_os = "linux")]
 mod environment_variables;
 #[cfg(target_os = "linux")]
 mod experimental;
-#[cfg(target_os = "linux")]
+#[cfg(not(target_os = "macos"))]
 mod fast_flag_allowlist;
-#[cfg(target_os = "linux")]
+#[cfg(not(target_os = "macos"))]
 mod fast_flags;
 #[cfg(target_os = "linux")]
 mod game_mode;
@@ -29,19 +31,19 @@ mod game_mode;
 mod gamescope;
 #[cfg(target_os = "linux")]
 mod gamescope_presets;
-#[cfg(target_os = "linux")]
+#[cfg(not(target_os = "macos"))]
 mod general;
-#[cfg(target_os = "linux")]
+#[cfg(not(target_os = "macos"))]
 mod integration;
 #[cfg(target_os = "linux")]
 mod launch_wrapper;
 #[cfg(target_os = "linux")]
 mod mangohud;
-#[cfg(target_os = "linux")]
+#[cfg(not(target_os = "macos"))]
 mod mods;
-#[cfg(any(target_os = "linux", target_os = "windows"))]
+#[cfg(not(target_os = "macos"))]
 mod performance;
-#[cfg(target_os = "linux")]
+#[cfg(not(target_os = "macos"))]
 mod privacy;
 #[cfg(target_os = "linux")]
 mod resolution_row;
@@ -52,24 +54,26 @@ pub use roblox_settings::roblox_settings_section;
 mod rosemary_options;
 #[cfg(target_os = "linux")]
 mod rosemary_runtime;
-#[cfg(target_os = "linux")]
+#[cfg(not(target_os = "macos"))]
 mod session;
-#[cfg(target_os = "linux")]
+#[cfg(not(target_os = "macos"))]
 mod studio;
-#[cfg(target_os = "linux")]
+#[cfg(not(target_os = "macos"))]
 mod support;
-#[cfg(target_os = "linux")]
+#[cfg(not(target_os = "macos"))]
 mod updates;
 #[cfg(target_os = "linux")]
 mod vr;
 #[cfg(target_os = "linux")]
 mod vr_access;
+#[cfg(target_os = "windows")]
+mod windows_performance;
 
-#[cfg(target_os = "linux")]
-mod linux;
-#[cfg(target_os = "linux")]
-pub use linux::settings_page;
-#[cfg(not(target_os = "linux"))]
-mod native;
-#[cfg(not(target_os = "linux"))]
-pub use native::settings_page;
+#[cfg(not(target_os = "macos"))]
+mod desktop;
+#[cfg(not(target_os = "macos"))]
+pub use desktop::settings_page;
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(target_os = "macos")]
+pub use macos::settings_page;

@@ -12,9 +12,14 @@ const CHECK_AGAIN_NEXT_BUILD: &str = "vr-toolchain-missing";
 const MACH_O_LINKER: &str = "ld64.lld";
 const RUST_LINKER: &str = "rust-lld";
 
+const WINDOWS_ICON: &str = "data/icons/hicolor/256x256/apps/org.xylarblox.XylarBlox.png";
+const WINDOWS_RESOURCE_COMPILERS: [&str; 2] = ["windres", "llvm-windres"];
+
 fn main() {
-    if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("linux") {
-        return;
+    match env::var("CARGO_CFG_TARGET_OS").as_deref() {
+        Ok("linux") => {}
+        Ok("windows") => return add_windows_icon(),
+        _ => return,
     }
     // Only re-run if specific source files or toolchain env vars change
     for source in VR_SOURCES {
@@ -35,6 +40,50 @@ fn main() {
         );
         fs::write(&library, []).expect("OUT_DIR is writable");
     }
+}
+
+fn add_windows_icon() {
+    println!("cargo:rerun-if-changed={WINDOWS_ICON}");
+    let out_directory = PathBuf::from(env::var("OUT_DIR").expect("cargo sets OUT_DIR"));
+    let picture = fs::read(WINDOWS_ICON).expect("the icon is part of the repository");
+    fs::write(
+        out_directory.join("xylarblox.ico"),
+        windows_icon_holding(&picture),
+    )
+    .expect("OUT_DIR is writable");
+    fs::write(
+        out_directory.join("xylarblox.rc"),
+        "1 ICON \"xylarblox.ico\"\n",
+    )
+    .expect("OUT_DIR is writable");
+
+    let compiled = WINDOWS_RESOURCE_COMPILERS.iter().any(|compiler| {
+        run(Command::new(compiler).current_dir(&out_directory).args([
+            "xylarblox.rc",
+            "-O",
+            "coff",
+            "-o",
+            "xylarblox.res.o",
+        ]))
+        .is_ok()
+    });
+    if compiled {
+        println!(
+            "cargo:rustc-link-arg-bins={}",
+            out_directory.join("xylarblox.res.o").display()
+        );
+    } else {
+        println!("cargo:warning=windres is missing, so the program has no icon in Explorer");
+    }
+}
+
+fn windows_icon_holding(png: &[u8]) -> Vec<u8> {
+    const HEADER_SIZE: u32 = 22;
+    let mut icon = vec![0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 32, 0];
+    icon.extend((png.len() as u32).to_le_bytes());
+    icon.extend(HEADER_SIZE.to_le_bytes());
+    icon.extend(png);
+    icon
 }
 
 fn build_vr_library(out_directory: &Path, library: &Path) -> Result<(), String> {

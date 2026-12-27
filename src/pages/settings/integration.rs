@@ -1,19 +1,11 @@
-use crate::backend::{self, Handler, Shortcut};
+#[cfg(target_os = "linux")]
+use crate::backend::Shortcut;
+use crate::backend::{self, Handler};
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
 
 pub fn integration_section(state: &AppState) -> gtk::Box {
-    let group = adw::PreferencesGroup::builder()
-        .title("Shortcuts")
-        .description(
-            "Put launchers in your app menu. The Roblox ones skip this window and go right into the game.",
-        )
-        .build();
-    for shortcut in Shortcut::ALL {
-        group.add(&shortcut_row(state, shortcut));
-    }
-
     let handlers_group = adw::PreferencesGroup::builder()
         .title("Default app")
         .description("Choose what your system hands over to XylarBlox.")
@@ -23,10 +15,25 @@ pub fn integration_section(state: &AppState) -> gtk::Box {
     }
 
     let section = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    section.append(&group);
+    #[cfg(target_os = "linux")]
+    section.append(&shortcuts_group(state));
     section.append(&handlers_group);
 
     section
+}
+
+#[cfg(target_os = "linux")]
+fn shortcuts_group(state: &AppState) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder()
+        .title("Shortcuts")
+        .description(
+            "Put launchers in your app menu. The Roblox ones skip this window and go right into the game.",
+        )
+        .build();
+    for shortcut in Shortcut::ALL {
+        group.add(&shortcut_row(state, shortcut));
+    }
+    group
 }
 
 fn handler_row(state: &AppState, handler: Handler) -> adw::SwitchRow {
@@ -51,6 +58,7 @@ fn handler_row(state: &AppState, handler: Handler) -> adw::SwitchRow {
     row
 }
 
+#[cfg(target_os = "linux")]
 fn shortcut_row(state: &AppState, shortcut: Shortcut) -> adw::ActionRow {
     let button = gtk::Button::builder().valign(gtk::Align::Center).build();
 
@@ -78,6 +86,7 @@ fn shortcut_row(state: &AppState, shortcut: Shortcut) -> adw::ActionRow {
     row
 }
 
+#[cfg(target_os = "linux")]
 fn show_whether_added(button: &gtk::Button, shortcut: Shortcut) {
     if backend::has_shortcut(shortcut) {
         button.set_label("Remove");

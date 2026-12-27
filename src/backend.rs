@@ -21,6 +21,7 @@ mod download;
 mod fast_flag_allowlist;
 mod fast_flags;
 mod file_isolation;
+mod file_removal;
 mod flatpak_override;
 mod game_activity;
 mod game_details;
@@ -62,9 +63,23 @@ mod vpn_guard;
 mod vr;
 mod vr_access;
 mod web_window;
-#[cfg(test)]
-mod windows_performance;
 mod xylarblox_rosemary;
+
+#[cfg(test)]
+#[path = "backend/windows/client_settings.rs"]
+mod windows_client_settings;
+#[cfg(test)]
+#[path = "backend/windows/gpu_preference.rs"]
+mod windows_gpu_preference;
+#[cfg(test)]
+#[path = "backend/windows/installations.rs"]
+mod windows_installations;
+#[cfg(test)]
+#[path = "backend/windows/player_log.rs"]
+mod windows_player_log;
+#[cfg(test)]
+#[path = "backend/windows/process_tuning.rs"]
+mod windows_process_tuning;
 
 pub use background::cancel_task;
 pub use blocked_hosts::hosts_in as blockable_hosts_in;
@@ -74,6 +89,11 @@ pub use controller_access::{
     command_to_change as controller_access_command, is_granted as controller_access_is_granted,
 };
 pub use desktop_entries::Shortcut;
+pub use diagnostics::{
+    collect_for_command_line as collect_diagnostics,
+    collect_in_background as collect_diagnostics_in_background,
+    default_directory as diagnostics_directory, hardware_report,
+};
 pub use discord_access::{MissingDiscordAccess, missing as missing_discord_access};
 pub use file_isolation::is_available as file_isolation_is_available;
 pub use game_mode::{
@@ -90,6 +110,7 @@ pub use mods::{disabled_units as disabled_mods, enable_unit as enable_mod, folde
 pub use vr_access::missing as missing_vr_access;
 
 pub const ROVALRA_IS_ENABLED: bool = false;
+pub const ROBLOX_ENDS_WITH_XYLARBLOX: bool = true;
 
 use crate::state::{
     AppState, Client, Regions, RobloxSetting, SAME_RUNNER_AS_PLAYER, SettingValue,
@@ -98,7 +119,6 @@ use crate::state::{
 use crate::utils::is_executable_file;
 use background::{Progress, run_quietly, run_task};
 use destination::Destination;
-use gtk::glib;
 use gtk::prelude::*;
 use runners::Runner;
 use std::path::{Path, PathBuf};
@@ -132,7 +152,7 @@ pub fn initialize(state: &AppState) {
     });
     game_activity::notify_of_events(
         state,
-        [
+        vec![
             Box::new(discord_presence::follower(state)),
             Box::new(server_history::follow_game),
             Box::new(server_location::follow_game),
@@ -359,7 +379,7 @@ pub fn launch(state: &AppState, request: LaunchRequest) {
     }
 }
 
-pub fn finish_sign_in(state: &AppState, request: &LaunchRequest) -> bool {
+pub fn hand_to_running_roblox(state: &AppState, request: &LaunchRequest) -> bool {
     let client = request.client();
     let Some(link) = request.sign_in_link() else {
         return false;
@@ -438,10 +458,6 @@ pub fn can_update_itself() -> bool {
     updater::can_update_itself()
 }
 
-pub fn hardware_report() -> String {
-    diagnostics::hardware_report()
-}
-
 pub fn sign_out(state: &AppState) {
     account::sign_out(state);
 }
@@ -464,35 +480,6 @@ pub fn remove_current_account(state: &AppState) {
 
 pub fn clear_roblox_cache(state: &AppState, when_finished: impl FnOnce(u64) + 'static) {
     cache::clear(state, when_finished);
-}
-
-pub fn diagnostics_directory() -> std::path::PathBuf {
-    glib::user_special_dir(glib::UserDirectory::Documents).unwrap_or_else(glib::home_dir)
-}
-
-pub fn collect_diagnostics_in_background(state: &AppState) {
-    if state.busy() {
-        return;
-    }
-    let summary = diagnostics::xylarblox_summary(state);
-    let directory = diagnostics_directory();
-
-    run_task(
-        state,
-        move |progress| {
-            progress.step("Gathering diagnostics");
-            diagnostics::collect(&summary, &directory)
-        },
-        |_, archive| {
-            gtk::FileLauncher::new(Some(&gtk::gio::File::for_path(archive)))
-                .open_containing_folder(gtk::Window::NONE, gtk::gio::Cancellable::NONE, |_| {});
-        },
-    );
-}
-
-pub fn collect_diagnostics(directory: &Path) -> anyhow::Result<std::path::PathBuf> {
-    let state = AppState::load();
-    diagnostics::collect(&diagnostics::xylarblox_summary(&state), directory)
 }
 
 pub fn forget_server_history(state: &AppState) {

@@ -16,7 +16,7 @@ fn scrolling(clamp: &adw::Clamp) -> gtk::ScrolledWindow {
         .build()
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(not(target_os = "macos"))]
 pub fn scrollable_filled_once_shown<W: IsA<gtk::Widget>>(
     content: impl FnOnce() -> W + 'static,
 ) -> gtk::ScrolledWindow {

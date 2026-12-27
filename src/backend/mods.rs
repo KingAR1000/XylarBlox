@@ -16,7 +16,11 @@ use std::fs;
 use std::io;
 use std::path::PathBuf;
 
-const CONTENT_INSIDE_APP: &str = "Contents/Resources/content";
+const CONTENT_INSIDE_APP: &str = if cfg!(windows) {
+    "content"
+} else {
+    "Contents/Resources/content"
+};
 
 pub fn prepare(settings: &ModSettings) -> anyhow::Result<()> {
     let Some(release) = roblox::installed_release(Client::Player) else {

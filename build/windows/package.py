@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory(dir=args.archive.parent) as temp:
     binaries = root / "bin"
     binaries.mkdir(parents=True)
     queue = [Path(shutil.copy(args.executable, binaries / "XylarBlox.exe"))]
-    for helper in ("gspawn-win64-helper.exe", "gspawn-win64-helper-console.exe"):
+    for helper in ("gspawn-win64-helper.exe", "gspawn-win64-helper-console.exe", "gdbus.exe"):
         queue.append(Path(shutil.copy(args.gtk_prefix / "bin" / helper, binaries)))
     dlls = {file.name.lower(): file for file in (args.gtk_prefix / "bin").glob("*.dll")}
     while queue:

@@ -1,4 +1,4 @@
-use super::release::{self, AppImageUpdate};
+use super::release::{self, AvailableUpdate};
 use crate::backend::background::Progress;
 use crate::backend::download::{checksum_listed_for, download_file, sha256_of_file};
 use anyhow::{Context, bail, ensure};
@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 const EXECUTABLE_MODE: u32 = 0o755;
 
 pub fn replace(
-    update: &AppImageUpdate,
+    update: &AvailableUpdate,
     running_appimage: &Path,
     progress: &Progress,
 ) -> anyhow::Result<()> {

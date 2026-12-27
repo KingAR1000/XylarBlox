@@ -54,16 +54,22 @@ pub fn schedule_if_requested(app: &impl IsA<gtk::Application>, state: &crate::st
     glib::timeout_add_local_once(Duration::from_secs(2), move || application.quit());
 }
 
-#[cfg(target_os = "linux")]
-fn show_page(app: &gtk::Application, name: &str) {
+fn show_page(app: &gtk::Application, path: &str) {
     for window in app.windows() {
-        if let Some(stack) = find_view_stack(window.upcast_ref()) {
+        let mut container: gtk::Widget = window.upcast();
+        for name in path.split('/') {
+            let Some(stack) = find_view_stack(&container) else {
+                break;
+            };
             stack.set_visible_child_name(name);
+            let Some(page) = stack.visible_child() else {
+                break;
+            };
+            container = page;
         }
     }
 }
 
-#[cfg(target_os = "linux")]
 fn find_view_stack(widget: &gtk::Widget) -> Option<adw::ViewStack> {
     if let Some(stack) = widget.downcast_ref::<adw::ViewStack>() {
         return Some(stack.clone());
@@ -77,9 +83,6 @@ fn find_view_stack(widget: &gtk::Widget) -> Option<adw::ViewStack> {
     }
     None
 }
-
-#[cfg(not(target_os = "linux"))]
-fn show_page(_: &gtk::Application, _: &str) {}
 
 fn save_screenshot(window: &gtk::Window, path: std::ffi::OsString) -> anyhow::Result<()> {
     let widget: gtk::Widget = window

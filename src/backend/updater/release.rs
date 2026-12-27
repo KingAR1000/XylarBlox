@@ -5,7 +5,11 @@ use serde::Deserialize;
 
 const RELEASES_URL: &str =
     "https://api.github.com/repos/XylarBloxHQ/XylarBlox/releases?per_page=30";
-const APPIMAGE_SUFFIX: &str = "-x86_64.AppImage";
+const PACKAGE_SUFFIX: &str = if cfg!(windows) {
+    "-Windows-x64.zip"
+} else {
+    "-x86_64.AppImage"
+};
 const CHECKSUMS_NAME: &str = "SHA256SUMS";
 
 #[derive(Deserialize)]
@@ -26,14 +30,14 @@ struct GithubAsset {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AppImageUpdate {
+pub struct AvailableUpdate {
     pub version: String,
     pub file_name: String,
     pub url: String,
     pub checksums_url: Option<String>,
 }
 
-pub fn newest_after(current: &str) -> anyhow::Result<Option<AppImageUpdate>> {
+pub fn newest_after(current: &str) -> anyhow::Result<Option<AvailableUpdate>> {
     let releases: Vec<GithubRelease> = api_agent()
         .get(RELEASES_URL)
         .call()
@@ -50,7 +54,7 @@ pub fn download_checksums(url: &str) -> anyhow::Result<String> {
         .context("Fetching the release's checksums failed")
 }
 
-fn newest_in(releases: Vec<GithubRelease>, current: &str) -> Option<AppImageUpdate> {
+fn newest_in(releases: Vec<GithubRelease>, current: &str) -> Option<AvailableUpdate> {
     let current = Version::parse(current)?;
     let include_prereleases = current.is_prerelease();
 
@@ -65,21 +69,21 @@ fn newest_in(releases: Vec<GithubRelease>, current: &str) -> Option<AppImageUpda
         .map(|(_, update)| update)
 }
 
-fn update_of(release: GithubRelease) -> Option<AppImageUpdate> {
+fn update_of(release: GithubRelease) -> Option<AvailableUpdate> {
     let checksums_url = release
         .assets
         .iter()
         .find(|asset| asset.name == CHECKSUMS_NAME)
         .map(|asset| asset.browser_download_url.clone());
-    let appimage = release
+    let package = release
         .assets
         .into_iter()
-        .find(|asset| asset.name.ends_with(APPIMAGE_SUFFIX))?;
+        .find(|asset| asset.name.ends_with(PACKAGE_SUFFIX))?;
 
-    Some(AppImageUpdate {
+    Some(AvailableUpdate {
         version: release.tag_name.trim_start_matches('v').to_owned(),
-        file_name: appimage.name,
-        url: appimage.browser_download_url,
+        file_name: package.name,
+        url: package.browser_download_url,
         checksums_url,
     })
 }

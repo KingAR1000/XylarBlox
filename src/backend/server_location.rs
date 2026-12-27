@@ -4,8 +4,8 @@ use super::req_agent::api_agent;
 use super::server_history;
 use crate::state::AppState;
 use anyhow::Context;
-use gtk::gio;
-use gtk::gio::prelude::*;
+#[cfg(not(windows))]
+use gtk::{gio, gio::prelude::*};
 use serde_json::Value;
 use std::cell::RefCell;
 use std::net::Ipv4Addr;
@@ -82,13 +82,17 @@ fn location_in(response: &Value) -> Option<String> {
 }
 
 fn notify(location: &str) {
-    let Some(application) = gio::Application::default() else {
-        return;
-    };
-    let notification = gio::Notification::new("You're in");
-    notification.set_body(Some(&format!("This server runs in {location}")));
-    notification.set_icon(&gio::ThemedIcon::new(crate::APP_ID));
-    application.send_notification(Some(NOTIFICATION_ID), &notification);
+    let title = "You're in";
+    let body = format!("This server runs in {location}");
+    #[cfg(windows)]
+    super::notify(title, &body);
+    #[cfg(not(windows))]
+    if let Some(application) = gio::Application::default() {
+        let notification = gio::Notification::new(title);
+        notification.set_body(Some(&body));
+        notification.set_icon(&gio::ThemedIcon::new(crate::APP_ID));
+        application.send_notification(Some(NOTIFICATION_ID), &notification);
+    }
 }
 
 fn is_public(address: &Ipv4Addr) -> bool {

@@ -1,9 +1,9 @@
-#[cfg(target_os = "linux")]
+#[cfg(not(target_os = "macos"))]
 use crate::components::play_action::{PROPERTIES_THAT_DECIDE_PLAY_ACTION, PlayAction};
 use crate::state::AppState;
-#[cfg(target_os = "linux")]
+#[cfg(not(target_os = "macos"))]
 use crate::state::Client;
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "macos")]
 const PROPERTIES_THAT_DECIDE_PLAY_ACTION: [&str; 1] = ["busy"];
 use adw::prelude::*;
 use gtk::glib;
@@ -48,13 +48,13 @@ fn show_availability(state: &AppState, join_widgets: &[glib::WeakRef<gtk::Widget
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(not(target_os = "macos"))]
 fn can_join(state: &AppState) -> bool {
     let action = PlayAction::for_client(state, Client::Player);
     action == PlayAction::Play(Client::Player) && action.is_available(state)
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "macos")]
 fn can_join(state: &AppState) -> bool {
     !state.busy()
 }

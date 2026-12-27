@@ -1,9 +1,6 @@
 mod client_page;
 mod logs_button;
-#[cfg(target_os = "linux")]
-mod play_button;
-#[cfg(not(target_os = "linux"))]
-#[path = "native_play_button.rs"]
+#[cfg_attr(target_os = "macos", path = "macos_play_button.rs")]
 mod play_button;
 mod playtime_label;
 mod status_label;

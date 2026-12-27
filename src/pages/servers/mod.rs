@@ -2,17 +2,21 @@ mod history_group;
 mod join_availability;
 mod join_by_link_row;
 mod place_link;
+#[cfg(target_os = "linux")]
 mod region_row;
 pub mod time_since;
 
+#[cfg(target_os = "linux")]
 use crate::backend;
 use crate::state::AppState;
 use crate::utils::{scrollable, unfocus_on_outside_click};
 use adw::prelude::*;
+#[cfg(target_os = "linux")]
 use gtk::glib;
 use history_group::history_groups;
 use join_availability::JoinAvailability;
 use join_by_link_row::join_by_link_row;
+#[cfg(target_os = "linux")]
 use region_row::preferred_region_row;
 
 pub fn servers_page(state: &AppState) -> gtk::Widget {

@@ -25,7 +25,8 @@ pub fn performance_group(state: &AppState) -> adw::PreferencesGroup {
     );
     group.add(&ultra_performance_row);
 
-    if crate::platform::FEATURES.rosemary {
+    #[cfg(not(target_os = "macos"))]
+    {
         let low_end_pc_row = switch_row(state, "low-end-pc", "Low-end PC");
         low_end_pc_row.set_subtitle(
             "For laptops with little memory or built-in graphics: the lowest quality, a plain sky, no shadows and less memory used",

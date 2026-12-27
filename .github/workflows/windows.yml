@@ -1,0 +1,76 @@
+name: Windows build
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - windows-support
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'Cargo.*'
+      - 'build.rs'
+      - 'build/windows/**'
+      - '.github/workflows/windows.yml'
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    env:
+      CARGO_BUILD_TARGET: x86_64-pc-windows-gnullvm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANG64
+          update: true
+          path-type: inherit
+          install: >-
+            mingw-w64-clang-x86_64-clang
+            mingw-w64-clang-x86_64-lld
+            mingw-w64-clang-x86_64-llvm-tools
+            mingw-w64-clang-x86_64-gtk4
+            mingw-w64-clang-x86_64-libadwaita
+            mingw-w64-clang-x86_64-pkgconf
+            mingw-w64-clang-x86_64-python
+            mingw-w64-clang-x86_64-rust
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: windows-${{ hashFiles('Cargo.lock') }}
+      - name: Build
+        run: cargo build --release --locked
+      - name: Test
+        run: cargo test --release --locked
+      - name: Package
+        run: |
+          python build/windows/package.py "target/$CARGO_BUILD_TARGET/release/xylarblox.exe" "$MINGW_PREFIX" target/dist/XylarBlox-Windows-x64.zip
+          python -m zipfile -e target/dist/XylarBlox-Windows-x64.zip target/package
+      - name: Play with a stand-in for Roblox
+        run: |
+          rustc -O --target "$CARGO_BUILD_TARGET" build/windows/fake_roblox.rs -o target/fake_roblox.exe
+          PATH=/c/Windows/System32:/c/Windows "$MINGW_PREFIX/bin/python" build/windows/test_session.py target/package/XylarBlox/bin/XylarBlox.exe target/fake_roblox.exe
+      - name: Take screenshots
+        run: |
+          export XDG_CONFIG_HOME="$(cygpath -w "$PWD/target/smoke")" GSK_RENDERER=cairo XYLARBLOX_SMOKE_TEST=1
+          mkdir -p target/smoke/xylarblox target/screenshots
+          echo 'advanced_settings_visible = true' > target/smoke/xylarblox/config.toml
+          for page in home servers settings/general settings/privacy settings/roblox settings/mods settings/studio settings/integration settings/advanced; do
+            file="target/screenshots/${page//\//-}.png"
+            PATH=/c/Windows/System32:/c/Windows:/usr/bin XYLARBLOX_SMOKE_PAGE="$page" XYLARBLOX_SCREENSHOT="$(cygpath -w "$PWD/$file")" timeout 90 target/package/XylarBlox/bin/XylarBlox.exe
+            test -s "$file"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: XylarBlox-Windows-screenshots
+          path: target/screenshots
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XylarBlox-Windows-x64
+          path: target/dist/XylarBlox-Windows-x64.zip
+          if-no-files-found: error

@@ -1,7 +1,7 @@
 use super::background::run_quietly;
 use super::process::{self, RobloxProcess};
-use super::process_tuning::{ProcessTuning, is_crash};
-use super::{cache, live_log, mods, player_log, roblox, tuning};
+use super::process_tuning::{PriorityClass, ProcessTuning, is_crash};
+use super::{cache, live_log, mods, player_log, power_plan, roblox, tuning};
 use crate::state::{AppState, Client};
 use gtk::glib;
 use std::cell::Cell;
@@ -20,7 +20,8 @@ const CHECKS_BEFORE_A_HIDDEN_WINDOW_COUNTS_AS_CLOSED: u32 = 3;
 const FRESHLY_STARTED: Duration = Duration::from_secs(60);
 const FORCE_STOP_DELAY: Duration = Duration::from_secs(10);
 const COUNT_PLAYTIME_EVERY: Duration = Duration::from_secs(60);
-const PROPERTIES_THAT_DECIDE_PROCESS_TUNING: [&str; 3] = [
+const PROPERTIES_THAT_DECIDE_PROCESS_TUNING: [&str; 4] = [
+    "performance-boost",
     "process-priority",
     "save-power-in-background",
     "cpu-core-limit",
@@ -75,8 +76,10 @@ pub fn initialize(state: &AppState) {
             priority: state.process_priority(),
             saves_power_in_background: state.save_power_in_background(),
             core_limit: state.cpu_core_limit(),
+            full_speed: state.performance_boost(),
         };
     });
+    give_back_power_plan(state);
 
     let (events, received_events) = async_channel::unbounded();
     std::thread::spawn(move || Watcher::new(events).run());
@@ -112,6 +115,31 @@ pub fn expect(state: &AppState, client: Client) {
     state.set_running(true);
 }
 
+pub fn priority_at_start() -> PriorityClass {
+    watch().tuning.priority_class(true)
+}
+
+pub fn leave(state: &AppState) {
+    count_playtime(state);
+    give_back_power_plan(state);
+}
+
+fn hold_fastest_power_plan(state: &AppState) {
+    if state.fastest_power_plan()
+        && let Err(error) = power_plan::hold_fastest()
+    {
+        state.append_log(&format!("The power plan stays as it was: {error:#}\n"));
+    }
+}
+
+fn give_back_power_plan(state: &AppState) {
+    if let Err(error) = power_plan::release() {
+        state.append_log(&format!(
+            "The power plan didn't go back to what it was: {error:#}\n"
+        ));
+    }
+}
+
 pub fn stop(state: &AppState) {
     if !state.running() || state.stopping() {
         return;
@@ -140,6 +168,8 @@ fn handle(state: &AppState, event: Event) {
             state.set_running(true);
             state.set_roblox_graphics_started(true);
             COUNTED_UNTIL.set((client == Client::Player).then(Instant::now));
+            process::make_room_for_roblox(true);
+            hold_fastest_power_plan(state);
         }
         Event::LogFound(log, writer_finished) => live_log::follow(state, log, writer_finished),
         Event::Closed {
@@ -158,14 +188,17 @@ fn handle(state: &AppState, event: Event) {
             tuning::apply_quietly(state);
         }
         Event::TuningFailed(problem) => {
-            state.append_log(&format!("Couldn't change Roblox's priority: {problem}\n"));
+            state.append_log(&format!(
+                "Roblox keeps the speed Windows gave it: {problem}\n"
+            ));
         }
     }
 }
 
 fn finish(state: &AppState, crashed: bool, has_exited: bool) {
-    count_playtime(state);
+    leave(state);
     COUNTED_UNTIL.set(None);
+    process::make_room_for_roblox(false);
     if state.running_client() == Client::Player {
         let set_aside = mods::finish_session(crashed);
         if !set_aside.is_empty() {

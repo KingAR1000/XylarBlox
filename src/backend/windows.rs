@@ -2,10 +2,14 @@ mod background;
 mod bloxstrap_rpc;
 #[path = "windows/cache.rs"]
 mod cache;
+#[path = "windows/checkup.rs"]
+mod checkup;
 #[path = "windows/client_settings.rs"]
 mod client_settings;
 #[path = "windows/compression.rs"]
 mod compression;
+#[path = "windows/cores.rs"]
+mod cores;
 mod diagnostics;
 mod discord_ipc;
 mod discord_presence;
@@ -34,6 +38,8 @@ mod paths;
 mod performance;
 #[path = "windows/player_log.rs"]
 mod player_log;
+#[path = "windows/power_plan.rs"]
+mod power_plan;
 #[path = "windows/process.rs"]
 mod process;
 #[path = "windows/process_tuning.rs"]
@@ -59,6 +65,7 @@ mod updates;
 
 pub use background::cancel_task;
 pub use cache::clear as clear_roblox_cache;
+pub use checkup::Suggestion;
 pub use diagnostics::{
     collect_for_command_line as collect_diagnostics,
     collect_in_background as collect_diagnostics_in_background,
@@ -70,7 +77,7 @@ pub use installed_settings::{change_roblox_setting, reload_roblox_settings};
 pub use launch_request::{LaunchRequest, StudioTarget};
 pub use mods::{disabled_units as disabled_mods, enable_unit as enable_mod, folder as mods_folder};
 pub use server_history::{forget_all as forget_server_history, forget_game};
-pub use session::stop;
+pub use session::{leave, stop};
 pub use updates::{check as check_for_updates, open_release_page as install_update};
 
 pub const ROVALRA_IS_ENABLED: bool = false;
@@ -79,6 +86,7 @@ pub const ROBLOX_ENDS_WITH_XYLARBLOX: bool = false;
 use crate::state::{AppState, Client};
 use background::run_task;
 use notifications::notify;
+use process_tuning::PriorityClass;
 use roblox::data_directory as roblox_data_directory;
 use std::ffi::OsString;
 use tuning::Tuning;
@@ -142,7 +150,7 @@ pub fn hand_to_running_roblox(state: &AppState, request: &LaunchRequest) -> bool
     let Some(link) = request.link().filter(|_| state.is_running(client)) else {
         return false;
     };
-    if let Err(error) = roblox::start(client, &[link.into()]) {
+    if let Err(error) = roblox::start(client, &[link.into()], session::priority_at_start()) {
         state.report_error(&format!("{error:#}"));
     }
     true
@@ -187,6 +195,10 @@ fn start(state: &AppState, client: Client, arguments: Vec<OsString>) {
     }
     let tuning = Tuning::wanted_by(state);
     let mod_settings = mods::ModSettings::of(state);
+    let priority = match client {
+        Client::Player => session::priority_at_start(),
+        Client::Studio => PriorityClass::Normal,
+    };
 
     run_task(
         state,
@@ -197,7 +209,7 @@ fn start(state: &AppState, client: Client, arguments: Vec<OsString>) {
                 progress.step("Putting mods in place");
                 prepared = prepared.and(mods::prepare(&mod_settings));
             }
-            roblox::start(client, &arguments)?;
+            roblox::start(client, &arguments, priority)?;
             Ok(prepared)
         },
         move |state, prepared| {
@@ -232,6 +244,16 @@ pub fn add_game_shortcut(state: &AppState, place_id: u64, title: &str) -> bool {
             state.report_error(&format!("{error:#}"));
             false
         }
+    }
+}
+
+pub fn suggestions_for_windows() -> Vec<Suggestion> {
+    checkup::suggestions(&checkup::look_around())
+}
+
+pub fn open_windows_settings(state: &AppState, page: &str) {
+    if let Err(error) = shell::open_uri(page) {
+        state.report_error(&format!("{error:#}"));
     }
 }
 

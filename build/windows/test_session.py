@@ -2,6 +2,7 @@
 import ctypes
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -10,6 +11,8 @@ from pathlib import Path
 
 ABOVE_NORMAL_PRIORITY = 0x8000
 QUERY_LIMITED_INFORMATION = 0x1000
+HIGH_PERFORMANCE_PLAN = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"
+BALANCED_PLAN = "381b4222-f694-41f0-9685-ff5bb260df2e"
 LINK = "roblox://placeId=1818&gameInstanceId=fake-job"
 
 launcher, stand_in = map(Path, sys.argv[1:])
@@ -42,9 +45,17 @@ def priority_of(process):
     return kernel.GetPriorityClass(handle)
 
 
+def power_plan():
+    listed = subprocess.check_output(["powercfg", "/getactivescheme"], text=True)
+    return re.search(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", listed).group()
+
+
 def contents_of(file):
     return file.read_text(encoding="utf-8") if file.is_file() else ""
 
+
+subprocess.run(["powercfg", "/setactive", BALANCED_PLAN], check=True)
+usual_plan = power_plan()
 
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
     root = Path(folder)
@@ -58,6 +69,8 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
     (mods / "test.ogg").write_text("mod")
     (root / "xylarblox" / "config.toml").write_text(
         'process_priority = "above_normal"\n'
+        'graphics_api = "vulkan"\n'
+        "fastest_power_plan = true\n"
         "ultra_performance = true\n"
         "compress_roblox = true\n"
         "[fast_flags]\n"
@@ -83,18 +96,23 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         flags = json.loads(contents_of(version / "ClientSettings" / "ClientAppSettings.json"))
         assert str(flags["DFIntExample"]) == "7", flags
         assert len(flags) > 3, flags
+        assert flags["FFlagDebugGraphicsPreferVulkan"].lower() == "true", flags
         print("ok: FastFlags and the preset are written")
         print("mod in place:", contents_of(sounds / "test.ogg"))
         assert contents_of(sounds / "test.ogg") == "mod"
+        assert (version / "xylarblox-compressed").is_file(), "Roblox was not compressed"
         wait_for("the priority is raised", lambda: priority_of(process) == ABOVE_NORMAL_PRIORITY)
         wait_for(
             "the joined server is remembered",
             lambda: "fake-job" in contents_of(root / "xylarblox" / "server-history.json"),
         )
+        wait_for("the power plan is raised", lambda: power_plan() == HIGH_PERFORMANCE_PLAN)
         assert session.poll() is None, "XylarBlox closed while Roblox was open"
         subprocess.run(["taskkill", "/IM", "RobloxPlayerBeta.exe"], check=True)
         wait_for("XylarBlox ends with the game", lambda: session.poll() is not None)
         assert session.returncode == 0, session.returncode
+        assert power_plan() == usual_plan, power_plan()
+        print("ok: the power plan is back to normal")
     finally:
         session.kill()
         subprocess.run(["taskkill", "/F", "/IM", "RobloxPlayerBeta.exe"], capture_output=True)

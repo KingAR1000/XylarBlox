@@ -1,11 +1,24 @@
 use super::bound_rows::{choice_row, switch_row};
-use crate::state::{AppState, ProcessPriority};
+use crate::state::{AppState, GraphicsApi, ProcessPriority};
 use adw::prelude::*;
 
-pub fn windows_performance_rows(state: &AppState) -> [gtk::Widget; 3] {
+pub fn windows_performance_rows(state: &AppState) -> [gtk::Widget; 5] {
+    let api_row = choice_row::<GraphicsApi>(state, "graphics-api", "Graphics API");
+    api_row
+        .set_subtitle("Automatic suits most computers. If Roblox stutters, try Vulkan and compare");
+
+    let plan_row = switch_row(
+        state,
+        "fastest-power-plan",
+        "High performance while playing",
+    );
+    plan_row.set_subtitle(
+        "Switches Windows to its High performance power plan and back afterwards. Uses more battery and makes more heat",
+    );
+
     let priority_row = choice_row::<ProcessPriority>(state, "process-priority", "Priority");
     priority_row.set_subtitle(
-        "How much Windows favors Roblox over other programs. High can make voice calls and recordings stutter",
+        "Helps when other programs are busy. High can make voice calls and recordings stutter",
     );
 
     let background_row = switch_row(
@@ -22,6 +35,8 @@ pub fn windows_performance_rows(state: &AppState) -> [gtk::Widget; 3] {
     );
 
     [
+        api_row.upcast(),
+        plan_row.upcast(),
         priority_row.upcast(),
         background_row.upcast(),
         compression_row.upcast(),

@@ -15,6 +15,8 @@ use super::session::session_group;
 use super::support::support_group;
 use super::updates::launcher_version_row;
 #[cfg(target_os = "windows")]
+use super::windows_checkup::windows_checkup_group;
+#[cfg(target_os = "windows")]
 use super::windows_performance::windows_performance_rows;
 use crate::state::{AppFont, AppState, LaunchMode, Theme};
 use adw::prelude::*;
@@ -54,6 +56,8 @@ pub fn general_section(state: &AppState) -> gtk::Box {
     #[cfg(target_os = "linux")]
     section.append(&rosemary_runtime_group(state));
     section.append(&performance);
+    #[cfg(target_os = "windows")]
+    section.append(&windows_checkup_group(state));
     #[cfg(target_os = "linux")]
     section.append(&graphics_group(state));
     #[cfg(target_os = "linux")]

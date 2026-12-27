@@ -5,7 +5,7 @@ use std::ptr::null_mut;
 use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS};
 pub use windows_sys::Win32::System::Registry::{HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
 use windows_sys::Win32::System::Registry::{
-    REG_SZ, RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW,
+    REG_SZ, RRF_RT_REG_DWORD, RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW,
 };
 
 pub fn text(root: HKEY, key: &str, value: &str) -> Option<OsString> {
@@ -29,6 +29,25 @@ pub fn text(root: HKEY, key: &str, value: &str) -> Option<OsString> {
     }
     let mut buffer = vec![0_u16; size.div_ceil(2) as usize];
     (read(buffer.as_mut_ptr(), &mut size) == ERROR_SUCCESS).then(|| until_null(&buffer))
+}
+
+pub fn number(root: HKEY, key: &str, value: &str) -> Option<u32> {
+    let key = null_terminated(key);
+    let value = null_terminated(value);
+    let mut number = 0_u32;
+    let mut size = size_of::<u32>() as u32;
+    let result = unsafe {
+        RegGetValueW(
+            root,
+            key.as_ptr(),
+            value.as_ptr(),
+            RRF_RT_REG_DWORD,
+            null_mut(),
+            (&raw mut number).cast(),
+            &mut size,
+        )
+    };
+    (result == ERROR_SUCCESS).then_some(number)
 }
 
 pub fn set_user_text(key: &str, value: &str, text: &str) -> io::Result<()> {
@@ -73,6 +92,10 @@ mod tests {
         let version = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
         assert!(text(HKEY_LOCAL_MACHINE, version, "ProductName").is_some());
         assert!(text(HKEY_LOCAL_MACHINE, version, "XylarBloxMissing").is_none());
+        assert_eq!(
+            number(HKEY_LOCAL_MACHINE, version, "CurrentMajorVersionNumber"),
+            Some(10)
+        );
     }
 
     #[test]

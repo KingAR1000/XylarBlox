@@ -47,7 +47,7 @@ impl ContentFiles {
 
     pub fn place_file(&mut self, relative: &Path, source: &Path) -> io::Result<()> {
         let target = self.prepare(relative)?;
-        fs::copy(source, target).map(drop)
+        fs::write(target, fs::read(source)?)
     }
 
     pub fn remove(&mut self, relative: &Path) -> io::Result<()> {

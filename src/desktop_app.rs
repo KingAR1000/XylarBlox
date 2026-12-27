@@ -35,7 +35,11 @@ pub fn run() -> glib::ExitCode {
             app.connect_shutdown(glib::clone!(
                 #[strong]
                 state,
-                move |_| state.save_pending_changes()
+                move |_| {
+                    #[cfg(target_os = "windows")]
+                    backend::leave(&state);
+                    state.save_pending_changes();
+                }
             ));
             xylarblox.get_or_init(|| XylarBlox::start(app, &state));
             crate::smoke::schedule_if_requested(app, &state);

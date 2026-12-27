@@ -66,8 +66,14 @@ mod web_window;
 mod xylarblox_rosemary;
 
 #[cfg(test)]
+#[path = "backend/windows/checkup.rs"]
+mod windows_checkup;
+#[cfg(test)]
 #[path = "backend/windows/client_settings.rs"]
 mod windows_client_settings;
+#[cfg(test)]
+#[path = "backend/windows/cores.rs"]
+mod windows_cores;
 #[cfg(test)]
 #[path = "backend/windows/gpu_preference.rs"]
 mod windows_gpu_preference;

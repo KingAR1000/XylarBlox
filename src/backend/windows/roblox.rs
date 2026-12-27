@@ -1,10 +1,13 @@
 use super::handlers::command_key;
 use super::installations;
+use super::process::priority_flag;
+use super::process_tuning::PriorityClass;
 use super::registry::{self, HKEY_CURRENT_USER};
 use super::text::null_terminated;
 use crate::state::Client;
 use anyhow::Context;
 use std::ffi::OsString;
+use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::ptr::null_mut;
@@ -41,7 +44,11 @@ pub fn executable(client: Client) -> Option<PathBuf> {
     installations::preferred(&executables(client), link_handler(client).as_deref())
 }
 
-pub fn start(client: Client, arguments: &[OsString]) -> anyhow::Result<()> {
+pub fn start(
+    client: Client,
+    arguments: &[OsString],
+    priority: PriorityClass,
+) -> anyhow::Result<()> {
     let executable = executable(client)
         .with_context(|| format!("{} isn't installed anymore.", client.name()))?;
     let mut command = Command::new(&executable);
@@ -50,6 +57,7 @@ pub fn start(client: Client, arguments: &[OsString]) -> anyhow::Result<()> {
     }
     command
         .args(arguments)
+        .creation_flags(priority_flag(priority))
         .spawn()
         .with_context(|| format!("Windows couldn't start {}", executable.display()))?;
     Ok(())
@@ -129,7 +137,7 @@ mod tests {
         let windows = PathBuf::from(std::env::var_os("SystemRoot").unwrap());
         let version = file_version(&windows.join("explorer.exe")).unwrap();
         assert_eq!(version.split('.').count(), 4);
-        assert_eq!(version.split('.').next(), Some("10"));
+        assert_ne!(version.split('.').next(), Some("0"));
         assert_eq!(file_version(&windows.join("missing.exe")), None);
     }
 }

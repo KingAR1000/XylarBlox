@@ -7,6 +7,7 @@ pub struct ProcessTuning {
     pub priority: ProcessPriority,
     pub saves_power_in_background: bool,
     pub core_limit: u32,
+    pub full_speed: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,12 +18,20 @@ pub enum PriorityClass {
     High,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Speed {
+    ChosenByWindows,
+    Full,
+    Efficient,
+}
+
 impl ProcessTuning {
     #[cfg(windows)]
     pub const UNTOUCHED: Self = Self {
         priority: ProcessPriority::Normal,
         saves_power_in_background: false,
         core_limit: 0,
+        full_speed: false,
     };
 
     pub fn rests(self, is_focused: bool) -> bool {
@@ -40,15 +49,14 @@ impl ProcessTuning {
         }
     }
 
-    pub fn cores_from(self, available: usize) -> usize {
-        if self.core_limit == 0 || self.core_limit >= available.count_ones() {
-            return available;
+    pub fn speed(self, is_focused: bool) -> Speed {
+        if self.rests(is_focused) {
+            Speed::Efficient
+        } else if self.full_speed {
+            Speed::Full
+        } else {
+            Speed::ChosenByWindows
         }
-        (0..usize::BITS)
-            .map(|core| 1 << core)
-            .filter(|core| available & core != 0)
-            .take(self.core_limit as usize)
-            .fold(0, |cores, core| cores | core)
     }
 }
 
@@ -65,26 +73,17 @@ mod tests {
         let tuning = ProcessTuning {
             priority: ProcessPriority::High,
             saves_power_in_background: true,
-            core_limit: 0,
+            full_speed: true,
+            ..ProcessTuning::default()
         };
+        assert_eq!(tuning.speed(true), Speed::Full);
+        assert_eq!(tuning.speed(false), Speed::Efficient);
         assert_eq!(tuning.priority_class(true), PriorityClass::High);
         assert_eq!(tuning.priority_class(false), PriorityClass::BelowNormal);
 
         let untouched = ProcessTuning::default();
         assert_eq!(untouched.priority_class(false), PriorityClass::Normal);
-        assert!(!untouched.rests(false));
-    }
-
-    #[test]
-    fn a_core_limit_keeps_the_first_usable_cores() {
-        let limit = |core_limit| ProcessTuning {
-            core_limit,
-            ..ProcessTuning::default()
-        };
-        assert_eq!(limit(0).cores_from(0b1111), 0b1111);
-        assert_eq!(limit(2).cores_from(0b1111), 0b0011);
-        assert_eq!(limit(2).cores_from(0b1010_1000), 0b0010_1000);
-        assert_eq!(limit(9).cores_from(0b1111), 0b1111);
+        assert_eq!(untouched.speed(false), Speed::ChosenByWindows);
     }
 
     #[test]

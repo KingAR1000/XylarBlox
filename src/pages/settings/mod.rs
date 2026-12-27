@@ -67,6 +67,8 @@ mod vr;
 #[cfg(target_os = "linux")]
 mod vr_access;
 #[cfg(target_os = "windows")]
+mod windows_checkup;
+#[cfg(target_os = "windows")]
 mod windows_performance;
 
 #[cfg(not(target_os = "macos"))]

@@ -99,7 +99,7 @@ mod tests {
         }];
         if with_appimage {
             assets.push(GithubAsset {
-                name: format!("XylarBlox-{tag}-x86_64.AppImage"),
+                name: format!("XylarBlox-{tag}{PACKAGE_SUFFIX}"),
                 browser_download_url: format!("https://example/{tag}/app"),
             });
         }
@@ -122,7 +122,7 @@ mod tests {
         assert_eq!(update.version, "0.50.0-alpha.3");
         assert_eq!(
             update.file_name,
-            "XylarBlox-v0.50.0-alpha.3-x86_64.AppImage"
+            format!("XylarBlox-v0.50.0-alpha.3{PACKAGE_SUFFIX}")
         );
         assert_eq!(
             update.checksums_url.as_deref(),

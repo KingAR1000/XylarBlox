@@ -6,8 +6,7 @@ use gtk::glib;
 #[cfg(target_os = "linux")]
 const BOOST_SUBTITLE: &str = "Keeps more compiled shaders. With a separate graphics card and six or more cores, also holds the fastest power profile and keeps Roblox's threads ready between frames";
 #[cfg(not(target_os = "linux"))]
-const BOOST_SUBTITLE: &str =
-    "Asks Windows to run Roblox on the fastest graphics card, unless you already chose one";
+const BOOST_SUBTITLE: &str = "Runs Roblox on the fastest graphics card, unless you already chose one, and stops Windows from slowing it down to save power";
 
 pub fn performance_group(state: &AppState) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()

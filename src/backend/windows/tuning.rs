@@ -5,11 +5,12 @@ use crate::state::{AppState, Client, FastFlags};
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
-const PROPERTIES_THAT_DECIDE_FLAGS: [&str; 4] = [
+const PROPERTIES_THAT_DECIDE_FLAGS: [&str; 5] = [
     "fast-flags",
     "studio-fast-flags",
     "ultra-performance",
     "low-end-pc",
+    "graphics-api",
 ];
 
 static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
@@ -25,10 +26,12 @@ impl Tuning {
     pub fn wanted_by(state: &AppState) -> Self {
         let flags = state.fast_flags();
         Self {
-            player_flags: match GraphicsPreset::chosen_in(state) {
-                Some(preset) => preset.applied_to(flags),
-                None => flags,
-            },
+            player_flags: state
+                .graphics_api()
+                .applied_to(match GraphicsPreset::chosen_in(state) {
+                    Some(preset) => preset.applied_to(flags),
+                    None => flags,
+                }),
             studio_flags: state.studio_fast_flags(),
             fastest_gpu: state.performance_boost(),
             compressed: state.compress_roblox(),

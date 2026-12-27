@@ -1,5 +1,6 @@
+use super::cores;
 use super::installations::client_running_as;
-use super::process_tuning::{PriorityClass, ProcessTuning};
+use super::process_tuning::{PriorityClass, ProcessTuning, Speed};
 use super::text::until_null;
 use crate::state::Client;
 use std::ffi::OsString;
@@ -12,12 +13,14 @@ use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
 };
 use windows_sys::Win32::System::Threading::{
-    ABOVE_NORMAL_PRIORITY_CLASS, BELOW_NORMAL_PRIORITY_CLASS, GetExitCodeProcess,
-    GetProcessAffinityMask, GetProcessTimes, HIGH_PRIORITY_CLASS, MEMORY_PRIORITY_INFORMATION,
-    MEMORY_PRIORITY_LOW, MEMORY_PRIORITY_NORMAL, NORMAL_PRIORITY_CLASS, OpenProcess,
+    ABOVE_NORMAL_PRIORITY_CLASS, BELOW_NORMAL_PRIORITY_CLASS, GetCurrentProcess,
+    GetExitCodeProcess, GetProcessAffinityMask, GetProcessTimes, HIGH_PRIORITY_CLASS,
+    MEMORY_PRIORITY_INFORMATION, MEMORY_PRIORITY_LOW, MEMORY_PRIORITY_NORMAL,
+    NORMAL_PRIORITY_CLASS, OpenProcess, PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+    PROCESS_POWER_THROTTLING_EXECUTION_SPEED, PROCESS_POWER_THROTTLING_STATE,
     PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION, PROCESS_SYNCHRONIZE,
-    PROCESS_TERMINATE, ProcessMemoryPriority, SetPriorityClass, SetProcessAffinityMask,
-    SetProcessInformation, TerminateProcess, WaitForSingleObject,
+    PROCESS_TERMINATE, ProcessMemoryPriority, ProcessPowerThrottling, SetPriorityClass,
+    SetProcessAffinityMask, SetProcessInformation, TerminateProcess, WaitForSingleObject,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GetForegroundWindow, GetWindowThreadProcessId, IsWindowVisible, PostMessageW,
@@ -178,12 +181,54 @@ impl RobloxProcess {
                 (&raw const memory).cast(),
                 size_of_val(&memory) as u32,
             ))?;
-            if let Some(cores) = self.usable_cores {
-                succeeded(SetProcessAffinityMask(process.0, tuning.cores_from(cores)))?;
-            }
+        }
+        set_speed(process.0, tuning.speed(is_focused))?;
+        if let Some(available) = self.usable_cores {
+            let cores = cores::fastest(&cores::threads(), available, tuning.core_limit);
+            succeeded(unsafe { SetProcessAffinityMask(process.0, cores) })?;
         }
         Ok(())
     }
+}
+
+pub fn make_room_for_roblox(roblox_is_open: bool) {
+    let (priority, speed) = if roblox_is_open {
+        (PriorityClass::BelowNormal, Speed::Efficient)
+    } else {
+        (PriorityClass::Normal, Speed::ChosenByWindows)
+    };
+    let changed = unsafe {
+        succeeded(SetPriorityClass(
+            GetCurrentProcess(),
+            priority_flag(priority),
+        ))
+        .and_then(|()| set_speed(GetCurrentProcess(), speed))
+    };
+    if let Err(error) = changed {
+        eprintln!("XylarBlox kept its own priority: {error}");
+    }
+}
+
+fn set_speed(process: HANDLE, speed: Speed) -> io::Result<()> {
+    let limits = PROCESS_POWER_THROTTLING_EXECUTION_SPEED;
+    let (controlled, limited) = match speed {
+        Speed::ChosenByWindows => (0, 0),
+        Speed::Full => (limits, 0),
+        Speed::Efficient => (limits, limits),
+    };
+    let throttling = PROCESS_POWER_THROTTLING_STATE {
+        Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+        ControlMask: controlled,
+        StateMask: limited,
+    };
+    succeeded(unsafe {
+        SetProcessInformation(
+            process,
+            ProcessPowerThrottling,
+            (&raw const throttling).cast(),
+            size_of_val(&throttling) as u32,
+        )
+    })
 }
 
 pub fn ask_to_close(process_id: u32) {
@@ -240,7 +285,7 @@ fn usable_cores(process: &OwnedHandle) -> Option<usize> {
     (known && allowed != 0).then_some(allowed)
 }
 
-fn priority_flag(priority: PriorityClass) -> u32 {
+pub fn priority_flag(priority: PriorityClass) -> u32 {
     match priority {
         PriorityClass::BelowNormal => BELOW_NORMAL_PRIORITY_CLASS,
         PriorityClass::Normal => NORMAL_PRIORITY_CLASS,
@@ -322,13 +367,14 @@ mod tests {
         process
             .tune(ProcessTuning {
                 priority: ProcessPriority::AboveNormal,
-                saves_power_in_background: false,
+                saves_power_in_background: true,
                 core_limit: 1,
+                full_speed: true,
             })
             .unwrap();
         assert_eq!(
             unsafe { GetPriorityClass(process.watched.0) },
-            ABOVE_NORMAL_PRIORITY_CLASS
+            BELOW_NORMAL_PRIORITY_CLASS
         );
         assert_eq!(usable_cores(&process.watched).unwrap().count_ones(), 1);
 

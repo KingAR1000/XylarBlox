@@ -176,6 +176,7 @@ fn run(
         writeln!(log, "{key}={value:?}")?;
     }
     let log_reader = File::open(&log_path)?;
+    let output = log.try_clone()?;
     let isolation = isolation_words(state, client, &runner.executable)?;
     let open_session = session_vault::open(state)
         .context("Your encrypted Roblox sign-in couldn't be unlocked. Unlock your keyring and try again, or turn off \"Encrypt my saved sign-in\" in Settings and sign in again")?;
@@ -184,7 +185,7 @@ fn run(
 
     command
         .stdin(Stdio::null())
-        .stdout(log.try_clone()?)
+        .stdout(output)
         .stderr(log)
         .process_group(0);
     cpu_limit::limit(&mut command, state.cpu_core_limit());

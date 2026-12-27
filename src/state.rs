@@ -17,7 +17,7 @@ pub use client::Client;
 pub use environment_variables::{EnvironmentVariable, EnvironmentVariables};
 pub use fast_flags::{FastFlagValue, FastFlags};
 pub use launch_mode::LaunchMode;
-pub use mods::{CursorStyle, DeathSound};
+pub use mods::CursorStyle;
 pub use regions::{Region, Regions, country_and_city_of};
 pub use roblox_people::{Friendship, Person, Presence, RobloxPeople};
 pub use roblox_settings::{RobloxSetting, RobloxSettings, SettingKind, SettingValue};
@@ -163,7 +163,6 @@ mod imp {
             vr_refresh_rate: VrRefreshRate,
             title_bar: TitleBar,
             command_key: CommandKey,
-            death_sound: DeathSound,
             cursor_style: CursorStyle,
         }
         saved {
@@ -197,8 +196,6 @@ mod imp {
             vr_mirror: bool = true,
             vr_render_scale: u32 = DEFAULT_VR_RENDER_SCALE,
             vr_zink: bool,
-            #[serde(skip_serializing_if = "String::is_empty")]
-            custom_death_sound: String,
             old_character_sounds: bool,
             #[serde(skip_serializing_if = "String::is_empty")]
             custom_cursor: String,
@@ -228,6 +225,7 @@ mod imp {
             web_compositing: bool,
             advanced_settings_visible: bool,
             ultra_performance: bool,
+            low_end_pc: bool,
             performance_boost: bool = true,
             custom_ui: bool,
             custom_ui_sign_in: bool,
@@ -840,6 +838,17 @@ mod tests {
         assert_eq!(settings.renderer, Renderer::OpenGl);
 
         let (settings, _) = parse_settings("force_opengl = true\nrenderer = \"metal\"\n");
+        assert_eq!(settings.renderer, Renderer::Automatic);
+    }
+
+    #[test]
+    fn the_old_default_renderer_becomes_automatic() {
+        let (settings, problem) = parse_settings("renderer = \"metal\"\n");
+        assert!(problem.is_none());
+        assert_eq!(settings.renderer, Renderer::Automatic);
+
+        let (settings, problem) = parse_settings("renderer = \"metal_through_vulkan\"\n");
+        assert!(problem.is_none());
         assert_eq!(settings.renderer, Renderer::Metal);
     }
 

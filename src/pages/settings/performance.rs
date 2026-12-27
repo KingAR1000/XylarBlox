@@ -1,9 +1,10 @@
 use super::bound_rows::switch_row;
 use crate::state::AppState;
 use adw::prelude::*;
+use gtk::glib;
 
 #[cfg(target_os = "linux")]
-const BOOST_SUBTITLE: &str = "Holds your PC's fastest power profile while you play, keeps Roblox's threads ready between frames and keeps more compiled shaders. Turn it off to save battery";
+const BOOST_SUBTITLE: &str = "Keeps more compiled shaders. With a separate graphics card and six or more cores, also holds the fastest power profile and keeps Roblox's threads ready between frames";
 #[cfg(not(target_os = "linux"))]
 const BOOST_SUBTITLE: &str =
     "Asks Windows to run Roblox on the fastest graphics card, unless you already chose one";
@@ -24,5 +25,28 @@ pub fn performance_group(state: &AppState) -> adw::PreferencesGroup {
     );
     group.add(&ultra_performance_row);
 
+    if crate::platform::FEATURES.rosemary {
+        let low_end_pc_row = switch_row(state, "low-end-pc", "Low-end PC");
+        low_end_pc_row.set_subtitle(
+            "For laptops with little memory or built-in graphics: the lowest quality, a plain sky, no shadows and less memory used",
+        );
+        only_one_active(&ultra_performance_row, &low_end_pc_row);
+        group.add(&low_end_pc_row);
+    }
+
     group
+}
+
+fn only_one_active(first: &adw::SwitchRow, second: &adw::SwitchRow) {
+    for (changed, other) in [(first, second), (second, first)] {
+        changed.connect_active_notify(glib::clone!(
+            #[weak]
+            other,
+            move |changed| {
+                if changed.is_active() {
+                    other.set_active(false);
+                }
+            }
+        ));
+    }
 }

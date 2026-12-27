@@ -33,10 +33,6 @@ pub fn prepare(settings: &ModSettings) -> anyhow::Result<()> {
         .context("Restoring the files from earlier mods failed")?;
 
     report(
-        "death sound",
-        sound_presets::apply_death_sound(&mut files, settings),
-    );
-    report(
         "classic movement sounds",
         sound_presets::apply_old_character_sounds(&mut files, settings),
     );

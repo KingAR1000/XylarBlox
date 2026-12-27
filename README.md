@@ -65,9 +65,11 @@ Pick yours in **Settings → General → App theme**. Right below it, **Font →
 
 **Tune**
 - Ultra Performance preset that lightens the graphics and keeps lights and shadows
+- Low-end PC preset with the lowest quality and no shadows, for weak laptops
 - Holds your PC's fastest power profile while you play
 - FPS cap, renderer, frame pacing and graphics card selection
 - FastFlags editor that knows Roblox's allowlist
+- Picks the faster renderer by itself: OpenGL on older built-in AMD graphics, Metal through Vulkan elsewhere
 - MangoHud overlay and launch wrappers such as gamescope and gamemode
 
 **Make it yours**

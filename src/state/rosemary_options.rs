@@ -6,17 +6,20 @@ use serde::{Deserialize, Serialize};
 #[enum_type(name = "XylarBloxRenderer")]
 pub enum Renderer {
     #[default]
-    #[serde(rename = "metal")]
+    #[serde(rename = "automatic", alias = "metal")]
+    Automatic,
+    #[serde(rename = "metal_through_vulkan")]
     Metal,
     #[serde(rename = "opengl")]
     OpenGl,
 }
 
 impl Choice for Renderer {
-    const ALL: &'static [Self] = &[Self::Metal, Self::OpenGl];
+    const ALL: &'static [Self] = &[Self::Automatic, Self::Metal, Self::OpenGl];
 
     fn label(self) -> &'static str {
         match self {
+            Self::Automatic => "Automatic",
             Self::Metal => "Metal (via Vulkan)",
             Self::OpenGl => "OpenGL",
         }

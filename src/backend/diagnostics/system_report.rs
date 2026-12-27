@@ -34,7 +34,12 @@ pub fn xylarblox_section(state: &AppState) -> String {
     );
     let _ = writeln!(report, "Runner: {}", state.runner());
     let _ = writeln!(report, "Prefix: {}", state.prefix());
-    let _ = writeln!(report, "Renderer: {:?}", state.renderer());
+    let _ = writeln!(
+        report,
+        "Renderer: {:?}, Roblox gets {:?}",
+        state.renderer(),
+        backend::renderer_for(state, Client::Player)
+    );
     let _ = writeln!(report, "Flatpak: {}", crate::utils::is_running_in_flatpak());
     for client in Client::ALL {
         let version = roblox::installed_release(client).map(|release| release.version);

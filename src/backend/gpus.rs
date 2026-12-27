@@ -2,24 +2,69 @@ use super::background::run_quietly;
 use crate::state::{AUTOMATIC_GPU, AppState};
 use anyhow::Context;
 use ash::vk;
+use std::cell::RefCell;
+
+thread_local! {
+    static DISCRETE_GPUS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
+
+const OLDER_BUILT_IN_AMD_DRIVERS: [&str; 2] = ["RADV RENOIR", "RADV RAVEN"];
+
+struct Gpu {
+    label: String,
+    is_discrete: bool,
+}
 
 pub fn refresh(state: &AppState) {
     let state = state.clone();
     run_quietly(vulkan_gpus, move |gpus| match gpus {
-        Ok(gpus) => state.set_available_gpus(
-            std::iter::once(AUTOMATIC_GPU.to_owned())
-                .chain(gpus)
-                .collect::<Vec<_>>(),
-        ),
+        Ok(gpus) => {
+            DISCRETE_GPUS.set(
+                gpus.iter()
+                    .filter(|gpu| gpu.is_discrete)
+                    .map(|gpu| gpu.label.clone())
+                    .collect(),
+            );
+            state.set_available_gpus(
+                std::iter::once(AUTOMATIC_GPU.to_owned())
+                    .chain(gpus.into_iter().map(|gpu| gpu.label))
+                    .collect::<Vec<_>>(),
+            );
+        }
         Err(error) => eprintln!("Couldn't list the Vulkan GPUs: {error:#}"),
     });
+}
+
+pub fn is_discrete(chosen_gpu: &str) -> bool {
+    DISCRETE_GPUS.with_borrow(|discrete_gpus| is_discrete_among(discrete_gpus, chosen_gpu))
+}
+
+fn is_discrete_among(discrete_gpus: &[String], chosen_gpu: &str) -> bool {
+    if chosen_gpu == AUTOMATIC_GPU {
+        !discrete_gpus.is_empty()
+    } else {
+        discrete_gpus.iter().any(|gpu| gpu == chosen_gpu)
+    }
+}
+
+pub fn are_all_older_built_in_amd(available_gpus: &[String]) -> bool {
+    let mut gpus = available_gpus
+        .iter()
+        .filter(|gpu| *gpu != AUTOMATIC_GPU)
+        .peekable();
+    gpus.peek().is_some()
+        && gpus.all(|gpu| {
+            OLDER_BUILT_IN_AMD_DRIVERS
+                .iter()
+                .any(|driver| gpu.contains(driver))
+        })
 }
 
 pub fn device_select_value(gpu: &str) -> Option<&str> {
     gpu.strip_suffix(')')?.rsplit_once(" (").map(|(_, ids)| ids)
 }
 
-fn vulkan_gpus() -> anyhow::Result<Vec<String>> {
+fn vulkan_gpus() -> anyhow::Result<Vec<Gpu>> {
     let entry = unsafe { ash::Entry::load() }.context("Vulkan isn't installed")?;
     let instance = unsafe { entry.create_instance(&vk::InstanceCreateInfo::default(), None) }?;
     let devices = unsafe { instance.enumerate_physical_devices() };
@@ -28,7 +73,10 @@ fn vulkan_gpus() -> anyhow::Result<Vec<String>> {
             .into_iter()
             .map(|device| unsafe { instance.get_physical_device_properties(device) })
             .filter(|properties| properties.device_type != vk::PhysicalDeviceType::CPU)
-            .map(|properties| gpu_label(&properties))
+            .map(|properties| Gpu {
+                label: gpu_label(&properties),
+                is_discrete: properties.device_type == vk::PhysicalDeviceType::DISCRETE_GPU,
+            })
             .collect()
     });
     unsafe { instance.destroy_instance(None) };
@@ -47,7 +95,38 @@ fn gpu_label(properties: &vk::PhysicalDeviceProperties) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::device_select_value;
+    use super::{are_all_older_built_in_amd, device_select_value, is_discrete_among};
+
+    #[test]
+    fn knows_whether_the_game_gets_a_card_of_its_own() {
+        let card = "AMD Radeon RX 7800 XT (RADV NAVI32) (1002:747e)";
+        let built_in = "AMD Radeon Graphics (RADV RENOIR) (1002:15e7)";
+        let discrete = [card.to_owned()];
+        assert!(is_discrete_among(&discrete, "Automatic"));
+        assert!(is_discrete_among(&discrete, card));
+        assert!(!is_discrete_among(&discrete, built_in));
+        assert!(!is_discrete_among(&[], "Automatic"));
+    }
+
+    #[test]
+    fn one_separate_card_is_enough_to_not_be_all_built_in() {
+        let gpus = |names: &[&str]| {
+            names
+                .iter()
+                .map(|name| (*name).to_owned())
+                .collect::<Vec<_>>()
+        };
+        let renoir = "AMD Radeon Graphics (RADV RENOIR) (1002:15e7)";
+        let separate = "AMD Radeon RX 7800 XT (RADV NAVI32) (1002:747e)";
+        assert!(are_all_older_built_in_amd(&gpus(&["Automatic", renoir])));
+        assert!(!are_all_older_built_in_amd(&gpus(&[
+            "Automatic",
+            renoir,
+            separate
+        ])));
+        assert!(!are_all_older_built_in_amd(&gpus(&["Automatic"])));
+        assert!(!are_all_older_built_in_amd(&[]));
+    }
 
     #[test]
     fn reads_the_vendor_and_device_from_the_label() {

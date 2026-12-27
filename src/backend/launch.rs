@@ -1,11 +1,12 @@
 use super::after_playing::Cleanup;
 use super::launch_request::StudioTarget;
+use super::performance::GraphicsPreset;
 use super::runners::Runner;
 use super::vr::{self, VrSession};
 use super::web_window::{RunningWebWindow, WebWindow};
 use super::{
-    blocked_hosts, core_dumps, cpu_limit, fast_flags, file_isolation, gpus, live_log, mods, paths,
-    performance, power_profile, prefix, release_channel, roblox,
+    blocked_hosts, core_dumps, cpu_limit, fast_flags, file_isolation, gpus, live_log, mangohud,
+    mods, paths, performance, power_profile, prefix, release_channel, roblox,
 };
 use crate::state::{
     AppState, Client, CommandKey, FastFlags, PresentationMode, Renderer, SwapInterval, TitleBar,
@@ -32,6 +33,9 @@ const LOG_FILE: &str = "roblox.log";
 const FORCE_STOP_DELAY: Duration = Duration::from_secs(10);
 const PROTOCOL_STRING_ARGUMENT: &str = "-protocolString";
 const VULKAN_DRIVERS_VARIABLE: &str = "VK_DRIVER_FILES";
+const FREED_MEMORY_DELAY_VARIABLE: &str = "MIMALLOC_PURGE_DELAY";
+const PRELOAD_VARIABLE: &str = "LD_PRELOAD";
+const VARIABLES_THAT_BREAK_WRAPPERS: [&str; 2] = [VULKAN_DRIVERS_VARIABLE, PRELOAD_VARIABLE];
 const GIO_MODULES_VARIABLE: &str = "GIO_EXTRA_MODULES";
 
 struct RunningRoblox {
@@ -62,30 +66,32 @@ pub fn start_roblox(
     let vr_session = vr.and_then(|vr| vr.as_ref().ok());
     let renderer = match vr_session {
         Some(_) => Renderer::OpenGl,
-        None => state.renderer(),
+        None => renderer_for(state, Client::Player),
     };
     let (chosen_flags, removed_flags) = flags_for_renderer(renderer, state.fast_flags());
     let mut fast_flags = match vr_session {
         Some(_) => vr::with_opengl_renderer(chosen_flags),
         None => chosen_flags,
     };
-    if state.ultra_performance() {
-        fast_flags = performance::apply_ultra_performance(fast_flags);
+    let graphics_preset = GraphicsPreset::chosen_in(state);
+    if let Some(preset) = &graphics_preset {
+        fast_flags = preset.applied_to(fast_flags);
     }
     fast_flags::write_client_settings(&fast_flags)?;
     if let Some(prefix_directory) = prefix::directory_for(&state.prefix()) {
         release_channel::keep_player_on_production(&prefix_directory);
     }
 
-    let mut command = rosemary_command(state, Client::Player, &runner.executable)?;
+    let (cap, mut settings_log) = super::roblox_settings::launch_settings(state);
+    let environment = rosemary_environment(state, Client::Player, vr_session, cap);
+    let mut command = rosemary_command(state, Client::Player, &runner.executable, environment)?;
     command.arg(roblox::app_path(Client::Player));
     if let Some(launch_uri) = launch_uri {
         command.args([PROTOCOL_STRING_ARGUMENT, launch_uri]);
     }
-    let (cap, mut settings_log) = super::roblox_settings::launch_settings(state);
-    if state.ultra_performance() {
+    if let Some(preset) = &graphics_preset {
         settings_log.push('\n');
-        settings_log.push_str(&performance::log_line());
+        settings_log.push_str(&preset.log_line());
     }
     if !removed_flags.is_empty() {
         settings_log.push_str(&format!(
@@ -93,7 +99,6 @@ pub fn start_roblox(
             removed_flags.join(", ")
         ));
     }
-    command.envs(rosemary_environment(state, Client::Player, vr_session, cap));
     let web_window = state
         .web_window()
         .then(|| WebWindow::for_prefix(prefix::directory_for(&state.prefix()).as_deref()))
@@ -117,13 +122,16 @@ pub fn start_studio(
     runner: &Runner,
     target: &StudioTarget,
 ) -> anyhow::Result<()> {
-    let (studio_flags, _) = flags_for_renderer(state.renderer(), state.studio_fast_flags());
+    let (studio_flags, _) = flags_for_renderer(
+        renderer_for(state, Client::Studio),
+        state.studio_fast_flags(),
+    );
     fast_flags::write_studio_client_settings(&studio_flags)?;
-    let mut command = rosemary_command(state, Client::Studio, &runner.executable)?;
+    let environment = rosemary_environment(state, Client::Studio, None, None);
+    let mut command = rosemary_command(state, Client::Studio, &runner.executable, environment)?;
     command
         .arg(roblox::app_path(Client::Studio))
-        .args(studio_arguments(state, target))
-        .envs(rosemary_environment(state, Client::Studio, None, None));
+        .args(studio_arguments(state, target));
 
     run(state, Client::Studio, runner, command, None, None)
 }
@@ -184,7 +192,7 @@ fn run(
     state.set_roblox_graphics_started(false);
     state.set_running_client(client);
     state.set_running(true);
-    if state.performance_boost() {
+    if tuning(state).spends_more_processor_power() {
         power_profile::hold_fastest();
     }
 
@@ -299,7 +307,7 @@ fn second_launch(
     prefix_directory: Option<&Path>,
     link: &str,
 ) -> Command {
-    let mut command = command_through(isolation, rosemary);
+    let mut command = command_through(isolation, rosemary, Vec::new());
     command
         .arg(app)
         .arg(link)
@@ -369,9 +377,22 @@ pub fn launch_wrapper_problem(wrapper: &str) -> Option<String> {
     }
 }
 
+pub fn renderer_for(state: &AppState, client: Client) -> Renderer {
+    match state.renderer() {
+        Renderer::Automatic
+            if client == Client::Player
+                && gpus::are_all_older_built_in_amd(&state.available_gpus()) =>
+        {
+            Renderer::OpenGl
+        }
+        Renderer::Automatic => Renderer::Metal,
+        chosen => chosen,
+    }
+}
+
 fn flags_for_renderer(renderer: Renderer, flags: FastFlags) -> (FastFlags, Vec<&'static str>) {
     match renderer {
-        Renderer::Metal => performance::without_renderer_flags(flags),
+        Renderer::Automatic | Renderer::Metal => performance::without_renderer_flags(flags),
         Renderer::OpenGl => (flags, Vec::new()),
     }
 }
@@ -385,17 +406,35 @@ fn tuning(state: &AppState) -> performance::Tuning {
     performance::Tuning {
         boost: state.performance_boost(),
         usable_cores,
+        discrete_gpu: gpus::is_discrete(&state.gpu()),
     }
 }
 
-fn rosemary_command(state: &AppState, client: Client, rosemary: &Path) -> anyhow::Result<Command> {
+fn rosemary_command(
+    state: &AppState,
+    client: Client,
+    rosemary: &Path,
+    environment: Vec<(String, String)>,
+) -> anyhow::Result<Command> {
     let mut words: Vec<OsString> = launch_wrapper_words(&launch_wrapper_for(state, client))?
         .into_iter()
         .map(OsString::from)
         .collect();
     words.extend(isolation_words(state, client, rosemary)?);
-    let mut command = command_through(&words, rosemary);
+    let chosen_by_user = match client {
+        Client::Player => state.environment_variables(),
+        Client::Studio => state.studio_environment_variables(),
+    };
+    let (only_for_rosemary, for_wrappers_too): (Vec<_>, Vec<_>) =
+        environment.into_iter().partition(|(name, _)| {
+            VARIABLES_THAT_BREAK_WRAPPERS.contains(&name.as_str())
+                && !chosen_by_user
+                    .enabled()
+                    .any(|variable| variable.name == *name)
+        });
+    let mut command = command_through(&words, rosemary, only_for_rosemary);
     command.env_remove(GIO_MODULES_VARIABLE);
+    command.envs(for_wrappers_too);
     Ok(command)
 }
 
@@ -419,12 +458,26 @@ fn isolation_words(
     file_isolation::command_words(rosemary, &prefix_directory, state.isolate_desktop())
 }
 
-fn command_through(words: &[OsString], rosemary: &Path) -> Command {
+fn command_through(
+    words: &[OsString],
+    rosemary: &Path,
+    only_for_rosemary: Vec<(String, String)>,
+) -> Command {
     let Some((program, arguments)) = words.split_first() else {
-        return Command::new(rosemary);
+        let mut command = Command::new(rosemary);
+        command.envs(only_for_rosemary);
+        return command;
     };
     let mut command = Command::new(program);
-    command.args(arguments).arg(rosemary);
+    command.args(arguments);
+    if !only_for_rosemary.is_empty() {
+        command.arg("env").args(
+            only_for_rosemary
+                .into_iter()
+                .map(|(name, value)| format!("{name}={value}")),
+        );
+    }
+    command.arg(rosemary);
     command
 }
 
@@ -468,10 +521,13 @@ fn rosemary_environment(
         environment.push(("ROSEMARY_PREFIX_SETUP", "download".to_owned()));
     }
 
-    if vr_session.is_some() || state.renderer() == Renderer::OpenGl {
+    if vr_session.is_some() || renderer_for(state, client) == Renderer::OpenGl {
         environment.push((VULKAN_DRIVERS_VARIABLE, "/dev/null".to_owned()));
         if let Some(swap_interval) = swap_interval_value(state.opengl_swap_interval()) {
             environment.push(("ROSEMARY_SWAP_INTERVAL", swap_interval.to_owned()));
+        }
+        if client == Client::Player {
+            environment.push(("ROSEMARY_GL_PERSISTENT_UNIFORMS", "1".to_owned()));
         }
     } else {
         if let Some(presentation_mode) = presentation_mode_value(state.presentation_mode()) {
@@ -490,8 +546,22 @@ fn rosemary_environment(
         environment.push(("ROSEMARY_VIDEO_MEMORY_MB", megabytes));
     }
 
+    let saves_memory =
+        state.low_end_pc() || gpus::are_all_older_built_in_amd(&state.available_gpus());
+    if saves_memory && client == Client::Player {
+        environment.push(("ROSEMARY_HUGE_PAGES", "0".to_owned()));
+        environment.push((FREED_MEMORY_DELAY_VARIABLE, "0".to_owned()));
+    }
+
     if state.mangohud() && client == Client::Player {
         environment.push(("MANGOHUD", "1".to_owned()));
+        if vr_session.is_none()
+            && renderer_for(state, client) == Renderer::OpenGl
+            && let Some(libraries) =
+                mangohud::preloaded_for_opengl(std::env::var(PRELOAD_VARIABLE).ok())
+        {
+            environment.push((PRELOAD_VARIABLE, libraries));
+        }
     }
 
     let refresh_rate = guest_refresh_rate(
@@ -640,13 +710,12 @@ fn command_key_value(command_key: CommandKey, ctrl_for_edit_shortcuts: bool) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::state::{EnvironmentVariable, EnvironmentVariables};
 
     #[test]
     #[ignore = "requires a Rosemary binary, a Mach-O display-link probe and an isolated prefix"]
     fn measures_player_settings_with_rosemary() {
-        use crate::state::{
-            EnvironmentVariable, EnvironmentVariables, RobloxSetting, SettingValue,
-        };
+        use crate::state::{RobloxSetting, SettingValue};
         let prefix = PathBuf::from(std::env::var_os("XYLARBLOX_TEST_PREFIX").unwrap());
         let runner = PathBuf::from(std::env::var_os("XYLARBLOX_TEST_RUNNER").unwrap());
         let guest = PathBuf::from(std::env::var_os("XYLARBLOX_TEST_PROBE").unwrap());
@@ -716,6 +785,53 @@ mod tests {
     }
 
     #[test]
+    fn older_built_in_amd_graphics_play_with_opengl_and_less_memory() {
+        let state: AppState = glib::Object::new();
+        let launches_with = |client, name: &str, value: &str| {
+            rosemary_environment(&state, client, None, None)
+                .contains(&(name.to_owned(), value.to_owned()))
+        };
+        state.set_available_gpus(vec![
+            "Automatic".to_owned(),
+            "AMD Radeon Graphics (RADV RENOIR) (1002:15e7)".to_owned(),
+        ]);
+        assert!(launches_with(
+            Client::Player,
+            VULKAN_DRIVERS_VARIABLE,
+            "/dev/null"
+        ));
+        assert!(launches_with(
+            Client::Player,
+            "ROSEMARY_GL_PERSISTENT_UNIFORMS",
+            "1"
+        ));
+        assert!(launches_with(Client::Player, "ROSEMARY_HUGE_PAGES", "0"));
+        assert!(launches_with(
+            Client::Player,
+            FREED_MEMORY_DELAY_VARIABLE,
+            "0"
+        ));
+        assert!(!launches_with(
+            Client::Studio,
+            VULKAN_DRIVERS_VARIABLE,
+            "/dev/null"
+        ));
+        assert!(!launches_with(Client::Studio, "ROSEMARY_HUGE_PAGES", "0"));
+
+        assert!(!launches_with(
+            Client::Studio,
+            "ROSEMARY_GL_PERSISTENT_UNIFORMS",
+            "1"
+        ));
+        state.set_renderer(Renderer::Metal);
+        assert!(!launches_with(
+            Client::Player,
+            VULKAN_DRIVERS_VARIABLE,
+            "/dev/null"
+        ));
+    }
+
+    #[test]
     fn studio_keeps_its_window_and_processor_free_of_player_extras() {
         let state: AppState = glib::Object::new();
         state.set_mangohud(true);
@@ -728,6 +844,19 @@ mod tests {
         assert!(!names.iter().any(|name| name == "ROSEMARY_ULOCK_SPINS"));
         let player = rosemary_environment(&state, Client::Player, None, None);
         assert!(player.iter().any(|(name, _)| name == "MANGOHUD"));
+    }
+
+    #[test]
+    fn only_the_player_on_a_low_end_pc_saves_memory() {
+        let state: AppState = glib::Object::new();
+        let saves_memory = |state: &AppState, client| {
+            rosemary_environment(state, client, None, None)
+                .contains(&("ROSEMARY_HUGE_PAGES".to_owned(), "0".to_owned()))
+        };
+        assert!(!saves_memory(&state, Client::Player));
+        state.set_low_end_pc(true);
+        assert!(saves_memory(&state, Client::Player));
+        assert!(!saves_memory(&state, Client::Studio));
     }
 
     #[test]
@@ -775,16 +904,54 @@ mod tests {
     #[test]
     fn rosemary_comes_last_after_everything_that_wraps_it() {
         let words = ["gamemoderun", "bwrap", "--tmpfs", "/home"].map(OsString::from);
-        let command = command_through(&words, Path::new("/rosemary"));
+        let command = command_through(&words, Path::new("/rosemary"), Vec::new());
         assert_eq!(command.get_program(), "gamemoderun");
         assert_eq!(
             command.get_args().collect::<Vec<_>>(),
             ["bwrap", "--tmpfs", "/home", "/rosemary"]
         );
         assert_eq!(
-            command_through(&[], Path::new("/rosemary")).get_program(),
+            command_through(&[], Path::new("/rosemary"), Vec::new()).get_program(),
             "/rosemary"
         );
+    }
+
+    #[test]
+    fn wrappers_keep_vulkan_while_rosemary_plays_without_it() {
+        let state: AppState = glib::Object::new();
+        state.set_renderer(Renderer::OpenGl);
+        let rosemary = Path::new("/rosemary");
+        let command_for = |state: &AppState| {
+            let environment = rosemary_environment(state, Client::Player, None, None);
+            rosemary_command(state, Client::Player, rosemary, environment).unwrap()
+        };
+        let reaches_every_program = |command: &Command| {
+            command
+                .get_envs()
+                .any(|(name, _)| name == VULKAN_DRIVERS_VARIABLE)
+        };
+
+        assert!(reaches_every_program(&command_for(&state)));
+
+        state.set_launch_wrapper("gamescope -f --");
+        let wrapped = command_for(&state);
+        assert!(!reaches_every_program(&wrapped));
+        assert_eq!(wrapped.get_program(), "gamescope");
+        assert_eq!(
+            wrapped.get_args().collect::<Vec<_>>(),
+            ["-f", "--", "env", "VK_DRIVER_FILES=/dev/null", "/rosemary"]
+        );
+
+        state.set_environment_variables(EnvironmentVariables(vec![EnvironmentVariable {
+            name: VULKAN_DRIVERS_VARIABLE.to_owned(),
+            value: "/chosen.json".to_owned(),
+            enabled: true,
+        }]));
+        let chosen = command_for(&state);
+        assert!(chosen.get_envs().any(|(name, value)| {
+            name == VULKAN_DRIVERS_VARIABLE && value == Some("/chosen.json".as_ref())
+        }));
+        assert!(!chosen.get_args().any(|argument| argument == "env"));
     }
 
     #[test]

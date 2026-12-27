@@ -36,19 +36,19 @@ pub fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
 
     state
         .bind_property("renderer", &gpu_row, "sensitive")
-        .transform_to(|_, renderer: Renderer| Some(renderer == Renderer::Metal))
+        .transform_to(|_, renderer: Renderer| Some(renderer != Renderer::OpenGl))
         .sync_create()
         .build();
 
     state
         .bind_property("renderer", &presentation_mode_row, "sensitive")
-        .transform_to(|_, renderer: Renderer| Some(renderer == Renderer::Metal))
+        .transform_to(|_, renderer: Renderer| Some(renderer != Renderer::OpenGl))
         .sync_create()
         .build();
 
     state
         .bind_property("renderer", &swap_interval_row, "sensitive")
-        .transform_to(|_, renderer: Renderer| Some(renderer == Renderer::OpenGl))
+        .transform_to(|_, renderer: Renderer| Some(renderer != Renderer::Metal))
         .sync_create()
         .build();
 
@@ -70,7 +70,7 @@ fn renderer_subtitle(vr: bool) -> &'static str {
     if vr {
         "VR needs OpenGL. Turn off Play in VR to change this."
     } else {
-        "Metal suits most computers. Try OpenGL on older graphics cards."
+        "Automatic uses OpenGL on the built-in AMD graphics that run faster with it, and Metal elsewhere."
     }
 }
 

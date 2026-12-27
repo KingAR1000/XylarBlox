@@ -67,7 +67,7 @@ pub use desktop_entries::Shortcut;
 pub use discord_access::{MissingDiscordAccess, missing as missing_discord_access};
 pub use file_isolation::is_available as file_isolation_is_available;
 pub use handlers::Handler;
-pub use launch::launch_wrapper_problem;
+pub use launch::{launch_wrapper_problem, renderer_for};
 pub use launch_request::{LaunchRequest, StudioTarget};
 pub use mods::{disabled_units as disabled_mods, enable_unit as enable_mod, folder as mods_folder};
 pub use vr_access::missing as missing_vr_access;

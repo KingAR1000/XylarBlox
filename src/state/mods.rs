@@ -3,28 +3,6 @@ use gtk::glib;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, glib::Enum, Serialize, Deserialize)]
-#[enum_type(name = "XylarBloxDeathSound")]
-#[serde(rename_all = "snake_case")]
-pub enum DeathSound {
-    #[default]
-    Stock,
-    ClassicOof,
-    Custom,
-}
-
-impl Choice for DeathSound {
-    const ALL: &'static [Self] = &[Self::Stock, Self::ClassicOof, Self::Custom];
-
-    fn label(self) -> &'static str {
-        match self {
-            Self::Stock => "Default",
-            Self::ClassicOof => "Classic OOF",
-            Self::Custom => "My own file",
-        }
-    }
-}
-
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, glib::Enum, Serialize, Deserialize)]
 #[enum_type(name = "XylarBloxCursorStyle")]
 #[serde(rename_all = "snake_case")]
 pub enum CursorStyle {

@@ -1,5 +1,5 @@
 use crate::utils::files_under;
-use anyhow::Context;
+use anyhow::{Context, bail};
 use std::ffi::c_void;
 use std::fs::{self, File, OpenOptions};
 use std::io;
@@ -8,7 +8,8 @@ use std::os::windows::io::AsRawHandle;
 use std::path::Path;
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::Foundation::{
-    ERROR_COMPRESSION_NOT_BENEFICIAL, ERROR_OBJECT_NOT_EXTERNALLY_BACKED, ERROR_SHARING_VIOLATION,
+    ERROR_COMPRESSION_NOT_BENEFICIAL, ERROR_INVALID_FUNCTION, ERROR_OBJECT_NOT_EXTERNALLY_BACKED,
+    ERROR_SHARING_VIOLATION,
 };
 use windows_sys::Win32::Storage::FileSystem::{
     FILE_PROVIDER_COMPRESSION_XPRESS16K, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
@@ -42,6 +43,13 @@ pub fn set(executable: &Path, compressed: bool) -> anyhow::Result<()> {
         } else {
             decompress(&file)
         };
+        if let Err(error) = &changed
+            && error.raw_os_error() == Some(ERROR_INVALID_FUNCTION as i32)
+        {
+            bail!(
+                "The drive with Roblox on it can't compress files. Turn off \"Compress Roblox's files\"."
+            );
+        }
         changed.with_context(|| format!("Windows couldn't change {}", file.display()))?;
     }
     if compressed {
@@ -137,8 +145,9 @@ mod tests {
 
     #[test]
     fn compresses_and_restores_without_changing_the_files() {
-        let version =
-            std::env::temp_dir().join(format!("xylarblox compression {}", std::process::id()));
+        let version = crate::backend::roblox::data_directory()
+            .unwrap()
+            .with_file_name(format!("xylarblox compression {}", std::process::id()));
         fs::create_dir_all(version.join("content")).unwrap();
         let executable = version.join("RobloxPlayerBeta.exe");
         let texture = version.join("content").join("texture.dat");

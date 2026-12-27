@@ -55,6 +55,7 @@ jobs:
             target
           key: ${{ steps.cache.outputs.cache-primary-key }}
       - name: Package
+        id: package
         run: |
           python build/windows/package.py "target/$CARGO_BUILD_TARGET/release/xylarblox.exe" "$MINGW_PREFIX" target/dist/XylarBlox-Windows-x64.zip
           python -m zipfile -e target/dist/XylarBlox-Windows-x64.zip target/package
@@ -63,6 +64,7 @@ jobs:
           rustc -O --target "$CARGO_BUILD_TARGET" build/windows/fake_roblox.rs -o target/fake_roblox.exe
           PATH=/c/Windows/System32:/c/Windows "$MINGW_PREFIX/bin/python" build/windows/test_session.py target/package/XylarBlox/bin/XylarBlox.exe target/fake_roblox.exe
       - name: Take screenshots
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
         run: |
           export XDG_CONFIG_HOME="$(cygpath -w "$PWD/target/smoke")" GSK_RENDERER=cairo XYLARBLOX_SMOKE_TEST=1
           mkdir -p target/smoke/xylarblox target/screenshots

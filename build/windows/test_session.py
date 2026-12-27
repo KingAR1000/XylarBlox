@@ -57,7 +57,7 @@ def contents_of(file):
 subprocess.run(["powercfg", "/setactive", BALANCED_PLAN], check=True)
 usual_plan = power_plan()
 
-with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+with tempfile.TemporaryDirectory(dir=os.environ["LOCALAPPDATA"], ignore_cleanup_errors=True) as folder:
     root = Path(folder)
     version = root / "Roblox" / "Versions" / "version-fake"
     sounds = version / "content" / "sounds"

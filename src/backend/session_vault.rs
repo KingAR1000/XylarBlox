@@ -3,7 +3,8 @@ mod sealed_file;
 mod vault;
 
 use super::background::run_quietly;
-use super::{account, paths, prefix, web_window};
+use super::download::remove_directory_if_present;
+use super::{account, accounts, paths, prefix, web_window};
 use crate::state::AppState;
 use gtk::glib;
 use gtk::prelude::*;
@@ -88,25 +89,20 @@ pub fn web_window_folder(prefix_directory: Option<&Path>) -> PathBuf {
 }
 
 fn lock_quietly(state: &AppState) {
-    let prefix_directory = prefix::directory_for(&state.prefix());
+    let session_directories = accounts::session_directories(state);
     let state = state.clone();
     run_quietly(
         move || {
             let key = key()?;
-            match prefix_directory {
-                Some(prefix_directory) => {
-                    super::download::remove_directory_if_present(&web_window::data_directory(
-                        Some(&prefix_directory),
-                    ))?;
-                    vault_of(&prefix_directory).lock(&key)
-                }
-                None => Ok(()),
-            }
+            session_directories.iter().try_for_each(|directory| {
+                remove_directory_if_present(&web_window::data_directory(Some(directory)))?;
+                vault_of(directory).lock(&key)
+            })
         },
         move |locked| {
             if let Err(error) = locked {
                 state.report_error(&format!(
-                    "Your Roblox sign-in couldn't be encrypted, so it stays as it was: {error:#}"
+                    "Your Roblox sign-in couldn't be encrypted. Turn the option on again to retry: {error:#}"
                 ));
                 state.set_encrypt_session(false);
             }
@@ -117,25 +113,24 @@ fn lock_quietly(state: &AppState) {
 }
 
 fn dissolve_quietly(state: &AppState) {
-    let Some(prefix_directory) = prefix::directory_for(&state.prefix()) else {
-        return;
-    };
+    let vaults: Vec<Vault> = accounts::session_directories(state)
+        .iter()
+        .map(|directory| vault_of(directory))
+        .filter(Vault::is_in_use)
+        .collect();
     let state = state.clone();
     run_quietly(
         move || {
-            let vault = vault_of(&prefix_directory);
-            if !vault.is_in_use() {
+            if vaults.is_empty() {
                 return Ok(());
             }
-            key().and_then(|key| vault.dissolve(&key)).or_else(|error| {
-                vault.forget()?;
-                Err(error)
-            })
+            let key = key()?;
+            vaults.iter().try_for_each(|vault| vault.dissolve(&key))
         },
         move |dissolved| {
             if let Err(error) = dissolved {
                 state.report_error(&format!(
-                    "Your encrypted Roblox sign-in couldn't be unlocked, so it was removed. Sign in again: {error:#}"
+                    "Your encrypted Roblox sign-in couldn't be unlocked. Unlock your keyring and try again, or use Sign out to start over: {error:#}"
                 ));
             }
             account::refresh(&state);
@@ -161,11 +156,16 @@ fn something_is_sealed(folder: &Path) -> bool {
     })
 }
 
+pub fn sealed_file(prefix_directory: &Path) -> PathBuf {
+    sealed_folder()
+        .join(web_window::data_name(Some(prefix_directory)))
+        .with_extension(SEALED_EXTENSION)
+}
+
 fn vault_of(prefix_directory: &Path) -> Vault {
-    let name = web_window::data_name(Some(prefix_directory));
     Vault {
         prefix_directory: prefix_directory.to_owned(),
-        sealed_file: sealed_folder().join(name).with_extension(SEALED_EXTENSION),
+        sealed_file: sealed_file(prefix_directory),
         memory_folder: memory_folder(Some(prefix_directory)),
     }
 }

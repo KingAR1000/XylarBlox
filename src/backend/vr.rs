@@ -1,20 +1,15 @@
-use super::{paths, steamvr};
+use super::{paths, rosemary_features, steamvr};
 use crate::state::{AppState, FastFlagValue, FastFlags, VrRefreshRate};
 use crate::utils::is_running_in_flatpak;
 use serde::Deserialize;
-use std::collections::BTreeMap;
-use std::fs::{self, File};
-use std::io::Read;
+use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
-use std::time::SystemTime;
 
 const VR_LIBRARY: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/libXylarBloxVR.dylib"));
 const VR_LIBRARY_NAME: &str = "libXylarBloxVR.dylib";
 
-const INSERT_FORCE_MARKER: &[u8] = b"ROSEMARY_DYLD_INSERT_FORCE";
-const SCAN_CHUNK_SIZE: usize = 8 << 20;
+const INSERT_FORCE_MARKER: &str = "ROSEMARY_DYLD_INSERT_FORCE";
 
 const RUNTIMES_WITHOUT_ACTIVE_MANIFEST: [&str; 4] = [
     "/usr/share/openxr/1/openxr_wivrn.json",
@@ -43,15 +38,6 @@ const OPENGL_RENDERER_FLAGS: [&str; 2] = [
     "FFlagDebugGraphicsPreferOpenGL",
     "FFlagDebugGraphicsDisableMetal",
 ];
-
-static SCANNED_ROSEMARY_BINARIES: Mutex<BTreeMap<PathBuf, ScannedBinary>> =
-    Mutex::new(BTreeMap::new());
-
-struct ScannedBinary {
-    modified: SystemTime,
-    size: u64,
-    supports_vr: bool,
-}
 
 pub struct VrSettings {
     mirror: bool,
@@ -225,7 +211,7 @@ fn check_requirements(rosemary: &Path) -> Result<OpenXrRuntime, String> {
                 .to_owned(),
         );
     }
-    if !rosemary_supports_vr(rosemary) {
+    if !rosemary_features::understands(rosemary, INSERT_FORCE_MARKER) {
         return Err(
             "The selected Rosemary can't load VR into Roblox yet. Update it, or choose another one under Runtime."
                 .to_owned(),
@@ -267,72 +253,6 @@ fn manifest_for_the_loader(runtime: &OpenXrRuntime) -> std::io::Result<PathBuf> 
     fs::create_dir_all(paths::vr_directory())?;
     fs::write(&path, manifest.to_string())?;
     Ok(path)
-}
-
-fn rosemary_supports_vr(rosemary: &Path) -> bool {
-    let real_runtime = rosemary
-        .canonicalize()
-        .ok()
-        .and_then(|program| Some(program.parent()?.parent()?.join("libexec").join("rosemary")));
-    [Some(rosemary.to_owned()), real_runtime]
-        .into_iter()
-        .flatten()
-        .any(|binary| binary_supports_vr(&binary))
-}
-
-fn binary_supports_vr(binary: &Path) -> bool {
-    let Ok(metadata) = binary.metadata() else {
-        return false;
-    };
-    let Ok(modified) = metadata.modified() else {
-        return false;
-    };
-    let mut scanned = SCANNED_ROSEMARY_BINARIES
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
-
-    if let Some(earlier_scan) = scanned.get(binary)
-        && earlier_scan.modified == modified
-        && earlier_scan.size == metadata.len()
-    {
-        return earlier_scan.supports_vr;
-    }
-
-    let supports_vr = contains_marker(binary, INSERT_FORCE_MARKER);
-    scanned.insert(
-        binary.to_owned(),
-        ScannedBinary {
-            modified,
-            size: metadata.len(),
-            supports_vr,
-        },
-    );
-    supports_vr
-}
-
-fn contains_marker(path: &Path, marker: &[u8]) -> bool {
-    let Ok(mut file) = File::open(path) else {
-        return false;
-    };
-    let mut chunk = vec![0; SCAN_CHUNK_SIZE];
-    let mut end_of_previous_chunk = Vec::new();
-
-    loop {
-        let read_size = match file.read(&mut chunk) {
-            Ok(0) | Err(_) => return false,
-            Ok(read_size) => read_size,
-        };
-        let mut searched = std::mem::take(&mut end_of_previous_chunk);
-        searched.extend_from_slice(&chunk[..read_size]);
-        if searched
-            .windows(marker.len())
-            .any(|window| window == marker)
-        {
-            return true;
-        }
-        let kept_from = searched.len().saturating_sub(marker.len() - 1);
-        end_of_previous_chunk = searched[kept_from..].to_vec();
-    }
 }
 
 fn openxr_loader_is_installed() -> bool {

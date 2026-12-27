@@ -12,6 +12,7 @@ const FILES_CANNOT_BE_HIDDEN: &str =
 pub fn privacy_section(state: &AppState) -> gtk::Box {
     let section = gtk::Box::new(gtk::Orientation::Vertical, 12);
     section.append(&protection_group(state));
+    section.append(&senses_group(state));
     section.append(&connections_group(state));
     section.append(&leftovers_group(state));
     section.append(&account_group(state));
@@ -104,6 +105,55 @@ fn blocked_hosts_row(state: &AppState) -> adw::EntryRow {
     row
 }
 
+fn senses_group(state: &AppState) -> adw::PreferencesGroup {
+    let microphone_row = switch_row(state, "block-microphone", "Block my microphone");
+    microphone_row.set_subtitle("Roblox is told this computer has no microphone");
+
+    let notice_row = switch_row(state, "notify-microphone", "Tell me when the mic is on");
+    notice_row.set_subtitle("Shows a notification for as long as Roblox is listening");
+    state
+        .bind_property("block-microphone", &notice_row, "sensitive")
+        .invert_boolean()
+        .sync_create()
+        .build();
+
+    let clipboard_row = switch_row(state, "private-clipboard", "Keep my clipboard private");
+    clipboard_row.set_subtitle(
+        "Roblox sees what you copied in other apps only when you press Ctrl+V. Not used for Studio",
+    );
+
+    let name_row = switch_row(state, "hide-computer-name", "Hide my computer's name");
+    name_row.set_subtitle("Roblox is told it's called Mac");
+
+    let group = adw::PreferencesGroup::builder()
+        .title("What Roblox can see")
+        .description("Changes apply the next time Roblox starts.")
+        .build();
+    group.add(&microphone_row);
+    group.add(&notice_row);
+    group.add(&clipboard_row);
+    group.add(&name_row);
+    group
+}
+
+fn refused_hosts_row(state: &AppState) -> adw::ActionRow {
+    let row = adw::ActionRow::builder().title("Blocked this time").build();
+    row.add_css_class("property");
+    state.follow_properties(
+        &["refused-hosts"],
+        glib::clone!(
+            #[weak]
+            row,
+            move |state| {
+                let hosts = state.refused_hosts();
+                row.set_visible(!hosts.is_empty());
+                row.set_subtitle(&hosts.join("\n"));
+            }
+        ),
+    );
+    row
+}
+
 fn connections_group(state: &AppState) -> adw::PreferencesGroup {
     let telemetry_row = switch_row(state, "block-telemetry", "Stop telemetry");
     telemetry_row.set_subtitle("Cuts off Roblox's tracking and crash-report servers");
@@ -113,13 +163,30 @@ fn connections_group(state: &AppState) -> adw::PreferencesGroup {
         "Roblox can't reach its voice service, so your microphone isn't sent to other players",
     );
 
+    let network_row = switch_row(
+        state,
+        "block-local-network",
+        "Keep Roblox off my home network",
+    );
+    network_row.set_subtitle(
+        "Games can't reach your router, printers or other devices. Playing over your own network stops working",
+    );
+
+    let vpn_row = switch_row(state, "require-vpn", "Only play with my VPN on");
+    vpn_row.set_subtitle(
+        "Roblox won't start without a WireGuard or OpenVPN connection, and closes if it drops",
+    );
+
     let group = adw::PreferencesGroup::builder()
         .title("Connections")
         .description("Changes apply the next time Roblox starts.")
         .build();
     group.add(&telemetry_row);
     group.add(&voice_row);
+    group.add(&network_row);
+    group.add(&vpn_row);
     group.add(&blocked_hosts_row(state));
+    group.add(&refused_hosts_row(state));
     group
 }
 
@@ -138,10 +205,13 @@ fn leftovers_group(state: &AppState) -> adw::PreferencesGroup {
         "Deletes Roblox's cache, logs and crash reports when it closes. The next launch downloads more",
     );
 
+    let logs_row = switch_row(state, "clear-old-logs", "Delete old logs by itself");
+    logs_row.set_subtitle("Roblox's logs disappear after 7 days");
+
     let sign_out_row = switch_row(state, "sign-out-after-playing", "Sign out after playing");
     sign_out_row.set_subtitle("For shared computers. Roblox asks you to sign in every time");
 
-    for row in [&traces_row, &sign_out_row] {
+    for row in [&traces_row, &logs_row, &sign_out_row] {
         state
             .bind_property("prefix", row, "sensitive")
             .transform_to(|_, prefix: String| Some(prefix == XYLARBLOX_PREFIX))
@@ -154,6 +224,7 @@ fn leftovers_group(state: &AppState) -> adw::PreferencesGroup {
         .build();
     group.add(&history_row);
     group.add(&traces_row);
+    group.add(&logs_row);
     group.add(&sign_out_row);
     group
 }

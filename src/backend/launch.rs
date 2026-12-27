@@ -7,7 +7,8 @@ use super::vr::{self, VrSession};
 use super::web_window::{RunningWebWindow, WebWindow};
 use super::{
     blocked_hosts, core_dumps, cpu_limit, fast_flags, file_isolation, gpus, live_log, mangohud,
-    mods, paths, performance, power_profile, prefix, release_channel, roblox,
+    mods, paths, performance, power_profile, prefix, privacy_limits, release_channel, roblox,
+    vpn_guard,
 };
 use crate::state::{
     AppState, Client, CommandKey, FastFlags, PresentationMode, Renderer, SwapInterval, TitleBar,
@@ -152,6 +153,8 @@ fn run(
     first_log_line: Option<String>,
     web_window: Option<WebWindow>,
 ) -> anyhow::Result<()> {
+    vpn_guard::ensure_connected(state)?;
+    privacy_limits::ensure_enforceable(state, client, &runner.executable)?;
     fs::create_dir_all(paths::logs_directory())?;
     let log_path = log_file();
     let mut log = File::create(&log_path)?;
@@ -209,6 +212,7 @@ fn run(
     state.set_roblox_graphics_started(false);
     state.set_running_client(client);
     state.set_running(true);
+    vpn_guard::close_roblox_without_a_vpn(state);
     if tuning(state).spends_more_processor_power() {
         power_profile::hold_fastest();
     }
@@ -612,6 +616,8 @@ fn rosemary_environment(
     if let Some(hosts) = blocked_hosts::chosen_in(state) {
         environment.push((blocked_hosts::BLOCK_HOST_VARIABLE, hosts));
     }
+
+    environment.extend(privacy_limits::environment(state, client));
 
     environment.push((
         "ROSEMARY_DECORATIONS",

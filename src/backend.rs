@@ -1,4 +1,5 @@
 mod account;
+mod accounts;
 mod after_playing;
 mod background;
 mod blocked_hosts;
@@ -36,13 +37,16 @@ mod paths;
 mod performance;
 mod power_profile;
 mod prefix;
+mod privacy_limits;
 mod regions;
 mod release_channel;
 mod req_agent;
 mod return_to_menu;
 mod roblox;
 mod roblox_settings;
+mod roblox_watch;
 pub mod roblox_web;
+mod rosemary_features;
 mod runners;
 mod server_history;
 mod server_location;
@@ -51,6 +55,7 @@ mod sign_in_watch;
 mod steamvr;
 mod unpack;
 mod updater;
+mod vpn_guard;
 mod vr;
 mod vr_access;
 mod web_window;
@@ -109,6 +114,11 @@ pub fn initialize(state: &AppState) {
     server_history::initialize(state);
     data_folders::initialize(state);
     session_vault::initialize(state);
+    roblox_watch::initialize(state);
+    cache::remove_old_logs_quietly(state);
+    state.connect_notify_local(Some("clear-old-logs"), |state, _| {
+        cache::remove_old_logs_quietly(state)
+    });
     game_activity::notify_of_events(
         state,
         [
@@ -419,6 +429,22 @@ pub fn hardware_report() -> String {
 
 pub fn sign_out(state: &AppState) {
     account::sign_out(state);
+}
+
+pub fn account_names(state: &AppState) -> Vec<String> {
+    accounts::names(state)
+}
+
+pub fn add_account(state: &AppState, name: &str) {
+    accounts::add(state, name);
+}
+
+pub fn switch_account(state: &AppState, name: &str) {
+    accounts::switch_to(state, name);
+}
+
+pub fn remove_current_account(state: &AppState) {
+    accounts::remove_current(state);
 }
 
 pub fn clear_roblox_cache(state: &AppState, when_finished: impl FnOnce(u64) + 'static) {

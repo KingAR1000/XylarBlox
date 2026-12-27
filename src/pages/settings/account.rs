@@ -1,9 +1,12 @@
 use crate::backend;
-use crate::state::AppState;
+use crate::state::{AppState, MAIN_ACCOUNT, XYLARBLOX_PREFIX};
 use adw::prelude::*;
 use gtk::glib;
+use std::cell::Cell;
+use std::rc::Rc;
 
 const CANCEL_RESPONSE: &str = "cancel";
+const REMOVE_RESPONSE: &str = "remove";
 const SIGN_OUT_RESPONSE: &str = "sign-out";
 const PROPERTIES_THAT_DECIDE_SIGN_OUT: [&str; 2] = ["signed-in", "running"];
 
@@ -34,7 +37,123 @@ pub fn account_group(state: &AppState) -> adw::PreferencesGroup {
 
     let group = adw::PreferencesGroup::builder().title("Account").build();
     group.add(&row);
+    group.add(&account_choice_row(state));
+    group.add(&new_account_row(state));
+    group.add(&remove_account_row(state));
     group
+}
+
+fn account_choice_row(state: &AppState) -> adw::ComboRow {
+    let row = adw::ComboRow::builder()
+        .title("Play as")
+        .subtitle("Each account keeps its own sign-in")
+        .build();
+    let is_refreshing = Rc::new(Cell::new(false));
+    row.connect_selected_notify(glib::clone!(
+        #[strong]
+        state,
+        #[strong]
+        is_refreshing,
+        move |row| {
+            if is_refreshing.get() {
+                return;
+            }
+            if let Some(name) = backend::account_names(&state).get(row.selected() as usize) {
+                backend::switch_account(&state, name);
+            }
+        }
+    ));
+    state.follow_properties(
+        &["account", "other-accounts", "running", "prefix"],
+        glib::clone!(
+            #[weak]
+            row,
+            move |state| {
+                let names = backend::account_names(state);
+                let labels: Vec<&str> = names.iter().map(String::as_str).collect();
+                let current = names.iter().position(|name| *name == state.account());
+                is_refreshing.set(true);
+                row.set_model(Some(&gtk::StringList::new(&labels)));
+                row.set_selected(current.map_or(gtk::INVALID_LIST_POSITION, |at| at as u32));
+                is_refreshing.set(false);
+                row.set_visible(names.len() > 1);
+                row.set_sensitive(can_change_accounts(state));
+            }
+        ),
+    );
+    row
+}
+
+fn new_account_row(state: &AppState) -> adw::EntryRow {
+    let row = adw::EntryRow::builder()
+        .title("Add another account, with a name only you see")
+        .show_apply_button(true)
+        .build();
+    row.connect_apply(glib::clone!(
+        #[strong]
+        state,
+        move |row| {
+            let name = row.text();
+            row.set_text("");
+            backend::add_account(&state, &name);
+        }
+    ));
+    state.follow_properties(
+        &["running", "prefix"],
+        glib::clone!(
+            #[weak]
+            row,
+            move |state| row.set_sensitive(can_change_accounts(state))
+        ),
+    );
+    row
+}
+
+fn remove_account_row(state: &AppState) -> adw::ButtonRow {
+    let row = adw::ButtonRow::new();
+    row.add_css_class("destructive-action");
+    row.connect_activated(glib::clone!(
+        #[strong]
+        state,
+        move |row| confirm_removal(row, &state)
+    ));
+    state.follow_properties(
+        &["account", "running", "prefix"],
+        glib::clone!(
+            #[weak]
+            row,
+            move |state| {
+                row.set_title(&format!("Remove {}", state.account()));
+                row.set_visible(state.account() != MAIN_ACCOUNT);
+                row.set_sensitive(can_change_accounts(state));
+            }
+        ),
+    );
+    row
+}
+
+fn can_change_accounts(state: &AppState) -> bool {
+    !state.running() && state.prefix() == XYLARBLOX_PREFIX
+}
+
+fn confirm_removal(row: &adw::ButtonRow, state: &AppState) {
+    let dialog = adw::AlertDialog::builder()
+        .heading(format!("Remove {}?", state.account()))
+        .body("Its saved session is erased from this computer. The Roblox account itself stays.")
+        .build();
+    dialog.add_response(CANCEL_RESPONSE, "Cancel");
+    dialog.add_response(REMOVE_RESPONSE, "Remove");
+    dialog.set_response_appearance(REMOVE_RESPONSE, adw::ResponseAppearance::Destructive);
+    dialog.set_close_response(CANCEL_RESPONSE);
+    dialog.connect_response(
+        Some(REMOVE_RESPONSE),
+        glib::clone!(
+            #[strong]
+            state,
+            move |_, _| backend::remove_current_account(&state)
+        ),
+    );
+    dialog.present(Some(row));
 }
 
 fn show_account(row: &adw::ActionRow, sign_out_button: &gtk::Button, state: &AppState) {

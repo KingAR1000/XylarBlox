@@ -1,14 +1,17 @@
-use super::{background::run_task, launch, prefix};
+use super::background::{run_quietly, run_task};
+use super::{launch, prefix};
 use crate::state::AppState;
 use anyhow::bail;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 const USERS_INSIDE_PREFIX: &str = "root/Users";
 const ROBLOX_INSIDE_USER: &str = "Library/Roblox";
 const TEMPORARY_STORAGE_INSIDE_PREFIX: &str = "root/private/tmp/Roblox/rbx-storage";
 const TEMPORARY_FILES_INSIDE_PREFIX: &str = "root/private/tmp/Roblox";
 const LOGS_INSIDE_USER: &str = "Library/Logs/Roblox";
+const LOGS_ARE_KEPT_FOR: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 const APP_CACHES_INSIDE_USER: &str = "Library/Caches";
 const ROBLOX_APP_PREFIX: &str = "com.roblox.";
 const CACHED_ENTRIES: [&str; 7] = [
@@ -42,6 +45,39 @@ pub fn clear(state: &AppState, when_finished: impl FnOnce(u64) + 'static) {
         },
         move |_, freed| when_finished(freed),
     );
+}
+
+pub fn remove_old_logs_quietly(state: &AppState) {
+    if !state.clear_old_logs() || state.running() {
+        return;
+    }
+    let Some(prefix_directory) = prefix::directory_for(&state.prefix()) else {
+        return;
+    };
+    run_quietly(
+        move || remove_logs_older_than(&prefix_directory, LOGS_ARE_KEPT_FOR),
+        |removed| {
+            if let Err(error) = removed {
+                eprintln!("Couldn't delete old logs: {error:#}");
+            }
+        },
+    );
+}
+
+fn remove_logs_older_than(prefix_directory: &Path, age: Duration) -> anyhow::Result<u64> {
+    let logs = entries_of(&prefix_directory.join(USERS_INSIDE_PREFIX))
+        .iter()
+        .flat_map(|user| entries_of(&user.join(LOGS_INSIDE_USER)))
+        .chain([launch::log_file()])
+        .filter(|log| is_older_than(log, age))
+        .collect();
+    remove_all(logs)
+}
+
+fn is_older_than(path: &Path, age: Duration) -> bool {
+    path.symlink_metadata()
+        .and_then(|metadata| metadata.modified())
+        .is_ok_and(|modified| modified.elapsed().is_ok_and(|elapsed| elapsed > age))
 }
 
 pub fn remove_traces(prefix_directory: &Path) -> anyhow::Result<u64> {
@@ -190,5 +226,26 @@ mod tests {
         assert!(roblox.join("LocalStorage/keep").exists());
         assert_eq!(remove_cached(&root).unwrap(), 0);
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn only_old_logs_are_removed() {
+        let prefix = std::env::temp_dir().join(format!("xylarblox-logs-{}", std::process::id()));
+        let logs = prefix
+            .join(USERS_INSIDE_PREFIX)
+            .join("someone")
+            .join(LOGS_INSIDE_USER);
+        fs::create_dir_all(&logs).unwrap();
+        for (name, days) in [("old.log", 8), ("new.log", 1)] {
+            let file = fs::File::create(logs.join(name)).unwrap();
+            let age = Duration::from_secs(days * 24 * 60 * 60);
+            file.set_modified(std::time::SystemTime::now() - age)
+                .unwrap();
+        }
+        let is_old = |name: &str| is_older_than(&logs.join(name), LOGS_ARE_KEPT_FOR);
+        assert!(is_old("old.log"));
+        assert!(!is_old("new.log"));
+        assert!(!is_old("missing.log"));
+        fs::remove_dir_all(&prefix).unwrap();
     }
 }

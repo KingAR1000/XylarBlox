@@ -45,6 +45,7 @@ pub const DEFAULT_VR_RENDER_SCALE: u32 = 70;
 pub const VR_RENDER_SCALE_RANGE: RangeInclusive<u32> = 40..=150;
 pub const XYLARBLOX_RUNNER: &str = "XylarBlox";
 pub const XYLARBLOX_PREFIX: &str = "XylarBlox";
+pub const MAIN_ACCOUNT: &str = "Main";
 pub const ROSEMARY_DEFAULT_PREFIX: &str = "Rosemary default";
 pub const SAME_RUNNER_AS_PLAYER: &str = "Same as Player";
 pub const AUTOMATIC_GPU: &str = "Automatic";
@@ -213,6 +214,16 @@ mod imp {
             block_voice_chat: bool,
             #[serde(skip_serializing_if = "String::is_empty")]
             blocked_hosts: String,
+            block_microphone: bool,
+            notify_microphone: bool,
+            private_clipboard: bool,
+            hide_computer_name: bool,
+            block_local_network: bool,
+            require_vpn: bool,
+            clear_old_logs: bool,
+            account: String = MAIN_ACCOUNT.to_owned(),
+            #[serde(skip_serializing_if = "Vec::is_empty")]
+            other_accounts: Vec<String>,
             encrypt_session: bool,
             forbid_core_dumps: bool,
             isolate_files: bool,
@@ -247,6 +258,8 @@ mod imp {
             roblox_settings: RobloxSettings,
             server_history: ServerHistory,
             signed_in: bool,
+            microphone_in_use: bool,
+            refused_hosts: Vec<String>,
             roblox_people: RobloxPeople,
             roblox_people_problem: String,
             roblox_menu_open: bool,

@@ -1,0 +1,230 @@
+use super::account::{self, COOKIES_INSIDE_USER, USERS_INSIDE_PREFIX};
+use super::{paths, prefix, session_vault, web_window};
+use crate::state::{AppState, MAIN_ACCOUNT};
+use anyhow::Context;
+use gtk::prelude::*;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+const LONGEST_NAME: usize = 32;
+
+pub fn names(state: &AppState) -> Vec<String> {
+    let mut names = vec![MAIN_ACCOUNT.to_owned()];
+    names.extend(state.other_accounts());
+    names
+}
+
+pub fn add(state: &AppState, name: &str) {
+    let name = name.trim();
+    if name.is_empty() || !can_change(state) {
+        return;
+    }
+    if name.chars().count() > LONGEST_NAME {
+        state.report_error(&format!(
+            "Account names can have up to {LONGEST_NAME} characters."
+        ));
+        return;
+    }
+    if names(state).iter().any(|known| known == name) {
+        state.report_error(&format!("There's already an account called {name}."));
+        return;
+    }
+    let mut others = state.other_accounts();
+    others.push(name.to_owned());
+    state.set_other_accounts(others);
+    switch_to(state, name);
+}
+
+pub fn switch_to(state: &AppState, name: &str) {
+    let current = state.account();
+    if current == name || !can_change(state) {
+        return;
+    }
+    let Some(prefix_directory) = prefix::directory_for(&state.prefix()) else {
+        return;
+    };
+    match swap(
+        &prefix_directory,
+        &parked_directory(&prefix_directory, &current),
+        &parked_directory(&prefix_directory, name),
+    ) {
+        Ok(()) => {
+            state.set_account(name);
+            refresh_sign_in(state);
+        }
+        Err(error) => {
+            state.report_error(&format!("Switching accounts failed: {error:#}"));
+            state.notify("account");
+        }
+    }
+}
+
+pub fn remove_current(state: &AppState) {
+    let current = state.account();
+    if current == MAIN_ACCOUNT || !can_change(state) {
+        return;
+    }
+    switch_to(state, MAIN_ACCOUNT);
+    if state.account() != MAIN_ACCOUNT {
+        return;
+    }
+    let mut others = state.other_accounts();
+    others.retain(|name| *name != current);
+    state.set_other_accounts(others);
+
+    let Some(prefix_directory) = prefix::directory_for(&state.prefix()) else {
+        return;
+    };
+    let parked = parked_directory(&prefix_directory, &current);
+    let mut failures = account::remove_session(&parked);
+    if let Err(error) = super::download::remove_directory_if_present(&parked) {
+        failures.push(format!("{error:#}"));
+    }
+    if !failures.is_empty() {
+        state.report_error(&format!(
+            "Some of {current}'s files are still there:\n{}",
+            failures.join("\n")
+        ));
+    }
+}
+
+pub fn session_directories(state: &AppState) -> Vec<PathBuf> {
+    let Some(prefix_directory) = prefix::directory_for(&state.prefix()) else {
+        return Vec::new();
+    };
+    let parked = names(state)
+        .into_iter()
+        .filter(|name| *name != state.account())
+        .map(|name| parked_directory(&prefix_directory, &name));
+    std::iter::once(prefix_directory.clone())
+        .chain(parked)
+        .collect()
+}
+
+fn can_change(state: &AppState) -> bool {
+    if state.running() || state.busy() {
+        state.report_error("Quit Roblox before you change accounts.");
+        return false;
+    }
+    if prefix::directory_for(&state.prefix()).is_none() {
+        state.report_error("Accounts only work with the prefix XylarBlox manages.");
+        return false;
+    }
+    true
+}
+
+fn refresh_sign_in(state: &AppState) {
+    account::refresh(state);
+    state.notify("signed-in");
+}
+
+fn parked_directory(prefix_directory: &Path, name: &str) -> PathBuf {
+    let identity = prefix_directory.join(name);
+    paths::xylarblox_data_directory()
+        .join("accounts")
+        .join(web_window::data_name(Some(&identity)))
+}
+
+fn swap(prefix_directory: &Path, leaving: &Path, arriving: &Path) -> anyhow::Result<()> {
+    move_session(prefix_directory, leaving)?;
+    if let Err(error) = move_session(arriving, prefix_directory) {
+        move_session(prefix_directory, arriving)
+            .and_then(|()| move_session(leaving, prefix_directory))
+            .context("The previous account couldn't be put back")?;
+        return Err(error);
+    }
+    Ok(())
+}
+
+fn move_session(from: &Path, to: &Path) -> anyhow::Result<()> {
+    for user in fs::read_dir(from.join(USERS_INSIDE_PREFIX))
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
+        let destination = to.join(USERS_INSIDE_PREFIX).join(user.file_name());
+        move_if_present(
+            &user.path().join(COOKIES_INSIDE_USER),
+            &destination.join(COOKIES_INSIDE_USER),
+        )?;
+    }
+    move_if_present(
+        &web_window::data_directory(Some(from)),
+        &web_window::data_directory(Some(to)),
+    )?;
+    move_if_present(
+        &session_vault::sealed_file(from),
+        &session_vault::sealed_file(to),
+    )
+}
+
+fn move_if_present(from: &Path, to: &Path) -> anyhow::Result<()> {
+    if from.symlink_metadata().is_err() {
+        return Ok(());
+    }
+    anyhow::ensure!(
+        to.symlink_metadata().is_err(),
+        "{} is in the way",
+        to.display()
+    );
+    if let Some(folder) = to.parent() {
+        fs::create_dir_all(folder)?;
+    }
+    fs::rename(from, to)
+        .with_context(|| format!("{} couldn't be moved to {}", from.display(), to.display()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const PLAYER: &str = "com.roblox.RobloxPlayer.cookies.tsv";
+
+    fn cookies(directory: &Path) -> PathBuf {
+        directory
+            .join(USERS_INSIDE_PREFIX)
+            .join("someone")
+            .join(COOKIES_INSIDE_USER)
+    }
+
+    fn sign_in(directory: &Path, session: &str) {
+        fs::create_dir_all(cookies(directory)).unwrap();
+        fs::write(cookies(directory).join(PLAYER), session).unwrap();
+    }
+
+    fn session(directory: &Path) -> Option<String> {
+        fs::read_to_string(cookies(directory).join(PLAYER)).ok()
+    }
+
+    #[test]
+    fn each_account_keeps_its_own_session() {
+        let root = std::env::temp_dir().join(format!("xylarblox-swap-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let [prefix, first, second] = ["prefix", "first", "second"].map(|name| root.join(name));
+
+        sign_in(&prefix, "one");
+        swap(&prefix, &first, &second).unwrap();
+        assert_eq!(session(&prefix), None);
+
+        sign_in(&prefix, "two");
+        swap(&prefix, &second, &first).unwrap();
+        assert_eq!(session(&prefix).as_deref(), Some("one"));
+        assert_eq!(session(&second).as_deref(), Some("two"));
+
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_failed_switch_changes_nothing() {
+        let root = std::env::temp_dir().join(format!("xylarblox-stuck-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let [prefix, first, second] = ["prefix", "first", "second"].map(|name| root.join(name));
+
+        sign_in(&prefix, "one");
+        sign_in(&first, "in the way");
+        assert!(swap(&prefix, &first, &second).is_err());
+        assert_eq!(session(&prefix).as_deref(), Some("one"));
+
+        fs::remove_dir_all(&root).unwrap();
+    }
+}

@@ -1,6 +1,11 @@
 name: Windows build
 on:
   workflow_dispatch:
+    inputs:
+      sign:
+        description: Sign with SignPath
+        type: boolean
+        default: false
   push:
     branches:
       - windows-support
@@ -91,7 +96,26 @@ jobs:
           path: target/screenshots
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
+        id: unsigned
         with:
           name: XylarBlox-Windows-x64
           path: target/dist/XylarBlox-Windows-x64.zip
+          if-no-files-found: error
+      - name: Sign
+        if: ${{ inputs.sign }}
+        uses: signpath/github-action-submit-signing-request@v3.3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: target/signed
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.sign }}
+        with:
+          name: XylarBlox-Windows-x64-signed
+          path: target/signed
           if-no-files-found: error

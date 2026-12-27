@@ -1,5 +1,9 @@
 use crate::backend;
+#[cfg(target_os = "linux")]
+use crate::backend::GameShortcut;
 use crate::state::{AppState, PlayedGame};
+#[cfg(target_os = "linux")]
+use crate::utils::is_running_in_flatpak;
 use adw::prelude::*;
 use gtk::{gio, glib};
 
@@ -46,6 +50,10 @@ fn menu_for(state: &AppState, game: &PlayedGame, actions: &gio::SimpleActionGrou
             display.clipboard().set_text(&link_to(place_id));
         }
     });
+    #[cfg(target_os = "linux")]
+    if !is_running_in_flatpak() {
+        add_shortcut_action(&menu, actions, state, game);
+    }
     add(
         &menu,
         actions,
@@ -55,6 +63,38 @@ fn menu_for(state: &AppState, game: &PlayedGame, actions: &gio::SimpleActionGrou
         move |state| backend::forget_game(state, place_id),
     );
     menu
+}
+
+#[cfg(target_os = "linux")]
+fn add_shortcut_action(
+    menu: &gio::Menu,
+    actions: &gio::SimpleActionGroup,
+    state: &AppState,
+    game: &PlayedGame,
+) {
+    let shortcut = GameShortcut {
+        place_id: game.place_id,
+        name: game.title(),
+    };
+    if backend::has_game_shortcut(game.place_id) {
+        add(
+            menu,
+            actions,
+            "shortcut",
+            "Remove from app menu",
+            state,
+            move |state| backend::remove_game_shortcut(state, &shortcut),
+        );
+    } else {
+        add(
+            menu,
+            actions,
+            "shortcut",
+            "Add to app menu",
+            state,
+            move |state| backend::add_game_shortcut(state, shortcut.clone()),
+        );
+    }
 }
 
 fn add(

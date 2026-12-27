@@ -24,6 +24,7 @@ mod file_isolation;
 mod flatpak_override;
 mod game_activity;
 mod game_details;
+mod game_icon;
 mod game_mode;
 mod gamescope;
 mod gpus;
@@ -73,7 +74,7 @@ pub use captures::newest as newest_captures;
 pub use controller_access::{
     command_to_change as controller_access_command, is_granted as controller_access_is_granted,
 };
-pub use desktop_entries::Shortcut;
+pub use desktop_entries::{GameShortcut, Shortcut};
 pub use discord_access::{MissingDiscordAccess, missing as missing_discord_access};
 pub use file_isolation::is_available as file_isolation_is_available;
 pub use game_mode::{
@@ -616,6 +617,37 @@ pub fn remove_shortcut(state: &AppState, shortcut: Shortcut) {
     }
 }
 
+pub fn has_game_shortcut(place_id: u64) -> bool {
+    GameShortcut::exists_for(place_id)
+}
+
+pub fn game_shortcuts() -> Vec<GameShortcut> {
+    GameShortcut::all()
+}
+
+pub fn add_game_shortcut(state: &AppState, shortcut: GameShortcut) {
+    if let Err(error) = shortcut.entry().add() {
+        state.report_error(&format!("{error:#}"));
+        return;
+    }
+    let place_id = shortcut.place_id;
+    run_quietly(
+        move || game_icon::save(place_id),
+        move |saved| {
+            let shown = saved.and_then(|()| shortcut.entry().refresh());
+            if let Err(error) = shown {
+                eprintln!("The shortcut keeps Roblox's icon: {error:#}");
+            }
+        },
+    );
+}
+
+pub fn remove_game_shortcut(state: &AppState, shortcut: &GameShortcut) {
+    if let Err(error) = shortcut.entry().remove() {
+        state.report_error(&format!("{error:#}"));
+    }
+}
+
 pub fn handler_is_enabled(handler: Handler) -> bool {
     handlers::is_enabled(handler)
 }
@@ -702,7 +734,12 @@ fn refresh_desktop_entries() {
     let entries = Shortcut::ALL
         .map(Shortcut::entry)
         .into_iter()
-        .chain(Handler::ALL.map(Handler::entry));
+        .chain(Handler::ALL.map(Handler::entry))
+        .chain(
+            GameShortcut::all()
+                .into_iter()
+                .map(|shortcut| shortcut.entry()),
+        );
     for entry in entries {
         if let Err(error) = entry.refresh() {
             eprintln!("Couldn't update {}: {error:#}", entry.file_name);

@@ -4,6 +4,7 @@ mod client;
 mod environment_variables;
 mod fast_flags;
 mod gamescope;
+mod gamescope_presets;
 mod launch_mode;
 mod mods;
 mod regions;
@@ -18,6 +19,7 @@ pub use client::Client;
 pub use environment_variables::{EnvironmentVariable, EnvironmentVariables};
 pub use fast_flags::{FastFlagValue, FastFlags};
 pub use gamescope::{AUTOMATIC_SIZE, GamescopeWindow, NO_FPS_LIMIT, SHARPEST, Upscaler};
+pub use gamescope_presets::{GamescopePreset, GamescopePresets, GamescopeValues};
 pub use launch_mode::LaunchMode;
 pub use mods::CursorStyle;
 pub use regions::{Region, Regions, country_and_city_of};
@@ -196,6 +198,7 @@ mod imp {
             gamescope_adaptive_sync: bool,
             #[serde(skip_serializing_if = "String::is_empty")]
             gamescope_extra_options: String,
+            gamescope_presets: GamescopePresets,
             refresh_rate: u32 = USE_MONITOR_REFRESH_RATE,
             show_menu_bar: bool = true,
             #[serde(rename = "ctrl_edit_shortcuts")]
@@ -257,6 +260,7 @@ mod imp {
             ultra_performance: bool,
             low_end_pc: bool,
             performance_boost: bool = true,
+            game_mode: bool,
             custom_ui: bool,
             custom_ui_sign_in: bool,
             custom_ui_sidebar_collapsed: bool,

@@ -6,9 +6,9 @@ use super::session_vault::{self, OpenSession};
 use super::vr::{self, VrSession};
 use super::web_window::{RunningWebWindow, WebWindow};
 use super::{
-    blocked_hosts, core_dumps, cpu_limit, fast_flags, file_isolation, gamescope, gpus, live_log,
-    mangohud, mods, paths, performance, power_profile, prefix, privacy_limits, release_channel,
-    roblox, vpn_guard,
+    blocked_hosts, core_dumps, cpu_limit, fast_flags, file_isolation, game_mode, gamescope, gpus,
+    live_log, mangohud, mods, paths, performance, power_profile, prefix, privacy_limits,
+    release_channel, roblox, vpn_guard,
 };
 use crate::state::{
     AppState, Client, CommandKey, FastFlags, PresentationMode, Renderer, SwapInterval, TitleBar,
@@ -204,8 +204,9 @@ fn run(
                 .with_context(|| format!("{} failed to start", command.get_program().display()));
         }
     };
+    let process = child.id() as i32;
     RUNNING_ROBLOX.replace(Some(RunningRoblox {
-        process_group: child.id() as i32,
+        process_group: process,
         isolation,
         rosemary: runner.executable.clone(),
         prefix_directory: prefix::directory_for(&state.prefix()),
@@ -216,6 +217,9 @@ fn run(
     vpn_guard::close_roblox_without_a_vpn(state);
     if tuning(state).spends_more_processor_power() {
         power_profile::hold_fastest();
+    }
+    if state.game_mode() && !launch_wrapper_for(state, client).contains(game_mode::WRAPPER) {
+        game_mode::start_for(process);
     }
 
     let roblox_exited = Arc::new(AtomicBool::new(false));
@@ -236,6 +240,7 @@ fn run(
         let exited_cleanly = exit_receiver.recv().await.unwrap_or(true);
         RUNNING_ROBLOX.replace(None);
         power_profile::release();
+        game_mode::stop();
         clean_up(&state).await;
         lock_session(&state, open_session).await;
         let crashed = !exited_cleanly && !state.stopping();

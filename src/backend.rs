@@ -24,6 +24,7 @@ mod file_isolation;
 mod flatpak_override;
 mod game_activity;
 mod game_details;
+mod game_mode;
 mod gamescope;
 mod gpus;
 mod handlers;
@@ -54,6 +55,7 @@ mod server_location;
 mod session_vault;
 mod sign_in_watch;
 mod steamvr;
+mod touchpad;
 mod unpack;
 mod updater;
 mod vpn_guard;
@@ -73,6 +75,9 @@ pub use controller_access::{
 pub use desktop_entries::Shortcut;
 pub use discord_access::{MissingDiscordAccess, missing as missing_discord_access};
 pub use file_isolation::is_available as file_isolation_is_available;
+pub use game_mode::{
+    check_installed as check_game_mode_installed, install_command as game_mode_install_command,
+};
 pub use gamescope::{
     extra_options_problem as gamescope_options_problem, is_installed as gamescope_is_installed,
     screen_size,

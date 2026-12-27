@@ -1,5 +1,6 @@
 use super::bound_rows::{choice_row, switch_row};
 use super::discord_status::discord_group;
+use super::game_mode::game_mode_row;
 use super::gamescope::gamescope_group;
 use super::performance::performance_group;
 use super::rosemary_options::{graphics_group, input_group};
@@ -31,11 +32,14 @@ pub fn general_section(state: &AppState) -> gtk::Box {
     group.add(&run_in_background_row);
     group.add(&advanced_row);
 
+    let performance = performance_group(state);
+    performance.add(&game_mode_row(state));
+
     let section = gtk::Box::new(gtk::Orientation::Vertical, 12);
     section.append(&group);
     section.append(&discord_group(state));
     section.append(&rosemary_runtime_group(state));
-    section.append(&performance_group(state));
+    section.append(&performance);
     section.append(&graphics_group(state));
     section.append(&gamescope_group(state));
     section.append(&input_group(state));

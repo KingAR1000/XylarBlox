@@ -1,4 +1,4 @@
-use super::launch;
+use super::{launch, touchpad};
 use crate::state::{AUTOMATIC_SIZE, AppState, Client, NO_FPS_LIMIT, SHARPEST};
 use crate::utils::{find_in_path, is_executable_file};
 use anyhow::Context;
@@ -12,6 +12,8 @@ use std::path::{Path, PathBuf};
 const PROGRAM: &str = "gamescope";
 const FLATPAK_PROGRAM: &str = "/usr/lib/extensions/vulkan/gamescope/bin/gamescope";
 const EXIT_STATUS_FILE: &str = "xylarblox-gamescope-status";
+const BACKEND_OPTION: &str = "--backend";
+const BACKEND_THAT_HEARS_TOUCHPADS: &str = "sdl";
 const SUCCESS: &str = "0";
 const RUN_THEN_LET_GAMESCOPE_CLOSE: &str = r#"status_file=$1
 shift
@@ -47,6 +49,9 @@ pub fn command_words(state: &AppState, rosemary: &Path) -> anyhow::Result<Vec<Os
     forget_exit_status(&status_file)?;
 
     let mut words = vec![program.into_os_string()];
+    if touchpad::is_present() && !state.gamescope_extra_options().contains(BACKEND_OPTION) {
+        words.extend([BACKEND_OPTION, BACKEND_THAT_HEARS_TOUCHPADS].map(Into::into));
+    }
     words.extend(
         options(state, current_screen())?
             .into_iter()

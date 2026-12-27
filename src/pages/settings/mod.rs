@@ -23,7 +23,11 @@ mod fast_flag_allowlist;
 #[cfg(target_os = "linux")]
 mod fast_flags;
 #[cfg(target_os = "linux")]
+mod game_mode;
+#[cfg(target_os = "linux")]
 mod gamescope;
+#[cfg(target_os = "linux")]
+mod gamescope_presets;
 #[cfg(target_os = "linux")]
 mod general;
 #[cfg(target_os = "linux")]

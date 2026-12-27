@@ -1,4 +1,5 @@
 use super::bound_rows::{choice_row, number_entry, number_row, switch_row};
+use super::gamescope_presets::gamescope_presets_row;
 use super::resolution_row::{Resolution, resolution_row};
 use crate::backend;
 use crate::state::{AUTOMATIC_SIZE, AppState, GamescopeWindow, SHARPEST, Upscaler};
@@ -41,6 +42,7 @@ pub fn gamescope_group(state: &AppState) -> adw::PreferencesGroup {
         switch.set_sensitive(state.gamescope());
     }
 
+    let presets_row = gamescope_presets_row(state);
     let window_row = choice_row::<GamescopeWindow>(state, "gamescope-window", "Window type");
     window_row.set_subtitle("Super+F switches while playing, unless your desktop uses it");
 
@@ -95,7 +97,8 @@ pub fn gamescope_group(state: &AppState) -> adw::PreferencesGroup {
         .build();
     group.add(&switch);
 
-    let always: [gtk::Widget; 6] = [
+    let always: [gtk::Widget; 7] = [
+        presets_row.upcast(),
         window_row.upcast(),
         upscaling_row.upcast(),
         limiter_row.upcast(),
@@ -111,6 +114,7 @@ pub fn gamescope_group(state: &AppState) -> adw::PreferencesGroup {
     let limiter: [gtk::Widget; 2] = [limit_row.upcast(), unfocused_limit_row.upcast()];
 
     let [
+        presets,
         window,
         upscaling_switch,
         limiter_switch,
@@ -119,6 +123,7 @@ pub fn gamescope_group(state: &AppState) -> adw::PreferencesGroup {
         extra,
     ] = &always;
     let [method, game_size, output_size] = &upscaling;
+    group.add(presets);
     group.add(window);
     group.add(upscaling_switch);
     group.add(method);

@@ -4,6 +4,7 @@ mod cursor_presets;
 mod custom_font;
 mod folder_overlay;
 mod settings;
+#[cfg(not(windows))]
 mod sound_presets;
 
 pub use settings::ModSettings;
@@ -16,7 +17,11 @@ use std::fs;
 use std::io;
 use std::path::PathBuf;
 
-const CONTENT_INSIDE_APP: &str = "Contents/Resources/content";
+const CONTENT_INSIDE_APP: &str = if cfg!(windows) {
+    "content"
+} else {
+    "Contents/Resources/content"
+};
 
 pub fn prepare(settings: &ModSettings) -> anyhow::Result<()> {
     let Some(release) = roblox::installed_release(Client::Player) else {
@@ -32,6 +37,7 @@ pub fn prepare(settings: &ModSettings) -> anyhow::Result<()> {
     let mut files = ContentFiles::open_clean(content, backups)
         .context("Restoring the files from earlier mods failed")?;
 
+    #[cfg(not(windows))]
     report(
         "classic movement sounds",
         sound_presets::apply_old_character_sounds(&mut files, settings),

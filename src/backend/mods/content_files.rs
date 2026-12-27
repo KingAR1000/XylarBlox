@@ -47,7 +47,7 @@ impl ContentFiles {
 
     pub fn place_file(&mut self, relative: &Path, source: &Path) -> io::Result<()> {
         let target = self.prepare(relative)?;
-        fs::copy(source, target).map(drop)
+        fs::write(target, fs::read(source)?)
     }
 
     pub fn remove(&mut self, relative: &Path) -> io::Result<()> {
@@ -209,13 +209,13 @@ mod tests {
 
     #[test]
     fn read_only_mods_can_be_replaced_and_taken_out_again() {
-        use std::os::unix::fs::PermissionsExt;
-
         let sandbox = Sandbox::new("read-only");
         fs::write(sandbox.content().join("sounds/ouch.ogg"), "original").unwrap();
         let source = sandbox.0.join("mod.ogg");
         fs::write(&source, "mod").unwrap();
-        fs::set_permissions(&source, fs::Permissions::from_mode(0o444)).unwrap();
+        let mut permissions = fs::metadata(&source).unwrap().permissions();
+        permissions.set_readonly(true);
+        fs::set_permissions(&source, permissions).unwrap();
 
         for _ in 0..2 {
             let mut files = sandbox.open();

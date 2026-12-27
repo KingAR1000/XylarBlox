@@ -35,10 +35,12 @@ pub fn apply(files: &mut ContentFiles, settings: &ModSettings) -> io::Result<()>
 
 fn preset_of(style: CursorStyle) -> Vec<Cursor> {
     match style {
+        #[cfg(not(windows))]
         CursorStyle::Classic2006 => vec![
             cursor!("2006", "ArrowCursor.png"),
             cursor!("2006", "ArrowFarCursor.png"),
         ],
+        #[cfg(not(windows))]
         CursorStyle::Classic2013 => vec![
             cursor!("2013", "ArrowCursor.png"),
             cursor!("2013", "ArrowFarCursor.png"),

@@ -6,7 +6,7 @@ pub mod version;
 use super::background::{run_quietly, run_task};
 use crate::state::AppState;
 use install_kind::InstallKind;
-use release::AppImageUpdate;
+use release::AvailableUpdate;
 use std::cell::{Cell, RefCell};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -17,7 +17,7 @@ const VARIABLES_THE_APPIMAGE_RUNTIME_SETS: [&str; 4] = ["APPIMAGE", "APPDIR", "A
 
 thread_local! {
     static INSTALL_KIND: InstallKind = InstallKind::detect();
-    static AVAILABLE_UPDATE: RefCell<Option<AppImageUpdate>> = const { RefCell::new(None) };
+    static AVAILABLE_UPDATE: RefCell<Option<AvailableUpdate>> = const { RefCell::new(None) };
     static CHECKING: Cell<bool> = const { Cell::new(false) };
 }
 

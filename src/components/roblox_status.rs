@@ -17,7 +17,7 @@ pub const PROPERTIES_THAT_DECIDE_STATUS: [&str; 11] = [
 const XYLARBLOX_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub fn status_text(state: &AppState, client: Client) -> String {
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "macos")]
     if !state.busy() {
         return if state.is_running(client) {
             format!("{} is running", client.name())

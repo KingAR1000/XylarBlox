@@ -1,4 +1,5 @@
 use super::bound_rows::{show_when, switch_row};
+#[cfg(target_os = "linux")]
 use super::discord_access::ask_for_discord_access_when_turned_on;
 use crate::state::AppState;
 use adw::prelude::*;
@@ -6,6 +7,7 @@ use adw::prelude::*;
 pub fn discord_group(state: &AppState) -> adw::PreferencesGroup {
     let share = switch_row(state, "discord-rich-presence", "Show XylarBlox on Discord");
     share.set_subtitle("Off unless you turn it on. Needs the Discord app, not the website");
+    #[cfg(target_os = "linux")]
     ask_for_discord_access_when_turned_on(&share);
 
     let group = adw::PreferencesGroup::builder().title("Discord").build();

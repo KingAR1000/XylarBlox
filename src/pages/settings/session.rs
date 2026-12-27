@@ -27,6 +27,7 @@ pub fn session_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&playtime_row);
     group.add(&location_row);
     group.add(&cpu_core_limit_row(state));
+    #[cfg(target_os = "linux")]
     group.add(&video_memory_row(state));
     group
 }
@@ -38,9 +39,12 @@ fn cpu_core_limit_row(state: &AppState) -> adw::SpinRow {
     row
 }
 
+#[cfg(target_os = "linux")]
 const MAX_VIDEO_MEMORY_MB: u32 = 65536;
+#[cfg(target_os = "linux")]
 const VIDEO_MEMORY_STEP_MB: u32 = 256;
 
+#[cfg(target_os = "linux")]
 fn video_memory_row(state: &AppState) -> adw::SpinRow {
     let row = number_row(
         state,

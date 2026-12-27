@@ -1,13 +1,23 @@
 use super::bound_rows::{choice_row, switch_row};
 use super::discord_status::discord_group;
+#[cfg(target_os = "windows")]
+use super::displays::display_group;
+#[cfg(target_os = "linux")]
 use super::game_mode::game_mode_row;
+#[cfg(target_os = "linux")]
 use super::gamescope::gamescope_group;
 use super::performance::performance_group;
+#[cfg(target_os = "linux")]
 use super::rosemary_options::{graphics_group, input_group};
+#[cfg(target_os = "linux")]
 use super::rosemary_runtime::rosemary_runtime_group;
 use super::session::session_group;
 use super::support::support_group;
 use super::updates::launcher_version_row;
+#[cfg(target_os = "windows")]
+use super::windows_checkup::windows_checkup_group;
+#[cfg(target_os = "windows")]
+use super::windows_performance::windows_performance_rows;
 use crate::state::{AppFont, AppState, LaunchMode, Theme};
 use adw::prelude::*;
 
@@ -33,19 +43,32 @@ pub fn general_section(state: &AppState) -> gtk::Box {
     group.add(&advanced_row);
 
     let performance = performance_group(state);
+    #[cfg(target_os = "linux")]
     performance.add(&game_mode_row(state));
+    #[cfg(target_os = "windows")]
+    for row in windows_performance_rows(state) {
+        performance.add(&row);
+    }
 
     let section = gtk::Box::new(gtk::Orientation::Vertical, 12);
     section.append(&group);
     section.append(&discord_group(state));
+    #[cfg(target_os = "linux")]
     section.append(&rosemary_runtime_group(state));
     section.append(&performance);
+    #[cfg(target_os = "windows")]
+    section.append(&windows_checkup_group(state));
+    #[cfg(target_os = "linux")]
     section.append(&graphics_group(state));
+    #[cfg(target_os = "linux")]
     section.append(&gamescope_group(state));
+    #[cfg(target_os = "linux")]
     section.append(&input_group(state));
 
     section.append(&session_group(state));
     section.append(&support_group(state));
+    #[cfg(target_os = "windows")]
+    section.append(&display_group());
 
     section
 }

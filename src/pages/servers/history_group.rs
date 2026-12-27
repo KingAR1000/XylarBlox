@@ -161,12 +161,40 @@ fn game_row(
             for server in &earlier_servers {
                 row.add_row(&server_row(&state, place_id, server, &join_availability));
             }
+            #[cfg(target_os = "windows")]
+            row.add_row(&desktop_shortcut_row(
+                &state,
+                place_id,
+                row.title().as_str(),
+            ));
             row.add_row(&forget_game_row(&state, place_id));
         }
     ));
     let was_expanded = expanded_games.borrow().contains(&place_id);
     row.set_expanded(was_expanded);
 
+    row
+}
+
+#[cfg(target_os = "windows")]
+fn desktop_shortcut_row(state: &AppState, place_id: u64, title: &str) -> adw::ActionRow {
+    let add_button = suffix_button("Add");
+    let title = title.to_owned();
+    add_button.connect_clicked(glib::clone!(
+        #[weak]
+        state,
+        move |button| {
+            if backend::add_game_shortcut(&state, place_id, &title) {
+                button.set_label("Added");
+                button.set_sensitive(false);
+            }
+        }
+    ));
+    let row = adw::ActionRow::builder()
+        .title("Shortcut on the desktop")
+        .subtitle("Opens this game with a double click")
+        .build();
+    row.add_suffix(&add_button);
     row
 }
 

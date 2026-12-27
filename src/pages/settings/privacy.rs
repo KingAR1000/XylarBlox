@@ -1,24 +1,52 @@
+#[cfg(target_os = "linux")]
 use super::account::account_group;
 use super::bound_rows::switch_row;
+#[cfg(target_os = "linux")]
 use crate::backend;
-use crate::state::{AppState, XYLARBLOX_PREFIX};
+use crate::state::AppState;
+#[cfg(target_os = "linux")]
+use crate::state::XYLARBLOX_PREFIX;
 use adw::prelude::*;
+#[cfg(target_os = "linux")]
 use gtk::glib;
 
+#[cfg(target_os = "linux")]
 const FILES_ARE_HIDDEN: &str = "Roblox normally sees your whole disk. This leaves it only its own folders, so uploads from your PC won't find your files. Not used for Studio or VR";
+#[cfg(target_os = "linux")]
 const FILES_CANNOT_BE_HIDDEN: &str =
     "Needs Bubblewrap (the bubblewrap package), which isn't working on this system";
 
 pub fn privacy_section(state: &AppState) -> gtk::Box {
     let section = gtk::Box::new(gtk::Orientation::Vertical, 12);
     section.append(&protection_group(state));
+    #[cfg(target_os = "linux")]
     section.append(&senses_group(state));
+    #[cfg(target_os = "linux")]
     section.append(&connections_group(state));
     section.append(&leftovers_group(state));
+    #[cfg(target_os = "linux")]
     section.append(&account_group(state));
     section
 }
 
+#[cfg(target_os = "windows")]
+fn protection_group(state: &AppState) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder().title("Protection").build();
+    group.add(&confirm_links_row(state));
+    group
+}
+
+fn confirm_links_row(state: &AppState) -> adw::SwitchRow {
+    let row = switch_row(state, "confirm-links", "Ask before opening links");
+    row.set_subtitle(if cfg!(windows) {
+        "Websites can't start Roblox or Studio without your OK. Works for the links XylarBlox handles, under Integration"
+    } else {
+        "Websites can't start Roblox or Studio without your OK"
+    });
+    row
+}
+
+#[cfg(target_os = "linux")]
 fn protection_group(state: &AppState) -> adw::PreferencesGroup {
     let isolation_row = switch_row(state, "isolate-files", "Hide my files from Roblox");
     if backend::file_isolation_is_available() {
@@ -50,9 +78,6 @@ fn protection_group(state: &AppState) -> adw::PreferencesGroup {
     dumps_row
         .set_subtitle("A Roblox crash can't save its memory, which holds your session, to disk");
 
-    let links_row = switch_row(state, "confirm-links", "Ask before opening links");
-    links_row.set_subtitle("Websites can't start Roblox or Studio without your OK");
-
     let group = adw::PreferencesGroup::builder()
         .title("Protection")
         .description("Everything here is optional.")
@@ -63,10 +88,11 @@ fn protection_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&folders_row);
     group.add(&encryption_row);
     group.add(&dumps_row);
-    group.add(&links_row);
+    group.add(&confirm_links_row(state));
     group
 }
 
+#[cfg(target_os = "linux")]
 fn recommended_row(state: &AppState) -> adw::ButtonRow {
     let row = adw::ButtonRow::builder()
         .title("Turn on the recommended ones")
@@ -87,6 +113,7 @@ fn recommended_row(state: &AppState) -> adw::ButtonRow {
     row
 }
 
+#[cfg(target_os = "linux")]
 fn blocked_hosts_row(state: &AppState) -> adw::EntryRow {
     let row = adw::EntryRow::builder()
         .title("Also block these addresses, separated by commas")
@@ -105,6 +132,7 @@ fn blocked_hosts_row(state: &AppState) -> adw::EntryRow {
     row
 }
 
+#[cfg(target_os = "linux")]
 fn senses_group(state: &AppState) -> adw::PreferencesGroup {
     let microphone_row = switch_row(state, "block-microphone", "Block my microphone");
     microphone_row.set_subtitle("Roblox is told this computer has no microphone");
@@ -136,6 +164,7 @@ fn senses_group(state: &AppState) -> adw::PreferencesGroup {
     group
 }
 
+#[cfg(target_os = "linux")]
 fn refused_hosts_row(state: &AppState) -> adw::ActionRow {
     let row = adw::ActionRow::builder().title("Blocked this time").build();
     row.add_css_class("property");
@@ -154,6 +183,7 @@ fn refused_hosts_row(state: &AppState) -> adw::ActionRow {
     row
 }
 
+#[cfg(target_os = "linux")]
 fn connections_group(state: &AppState) -> adw::PreferencesGroup {
     let telemetry_row = switch_row(state, "block-telemetry", "Stop telemetry");
     telemetry_row.set_subtitle("Cuts off Roblox's tracking and crash-report servers");
@@ -208,9 +238,13 @@ fn leftovers_group(state: &AppState) -> adw::PreferencesGroup {
     let logs_row = switch_row(state, "clear-old-logs", "Delete old logs by itself");
     logs_row.set_subtitle("Roblox's logs disappear after 7 days");
 
-    let sign_out_row = switch_row(state, "sign-out-after-playing", "Sign out after playing");
-    sign_out_row.set_subtitle("For shared computers. Roblox asks you to sign in every time");
-
+    #[cfg(target_os = "linux")]
+    let sign_out_row = {
+        let row = switch_row(state, "sign-out-after-playing", "Sign out after playing");
+        row.set_subtitle("For shared computers. Roblox asks you to sign in every time");
+        row
+    };
+    #[cfg(target_os = "linux")]
     for row in [&traces_row, &logs_row, &sign_out_row] {
         state
             .bind_property("prefix", row, "sensitive")
@@ -225,6 +259,7 @@ fn leftovers_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&history_row);
     group.add(&traces_row);
     group.add(&logs_row);
+    #[cfg(target_os = "linux")]
     group.add(&sign_out_row);
     group
 }

@@ -1,4 +1,5 @@
 use super::advanced::advanced_section;
+#[cfg(target_os = "linux")]
 use super::experimental::experimental_section;
 use super::general::general_section;
 use super::integration::integration_section;
@@ -6,6 +7,7 @@ use super::mods::mods_section;
 use super::privacy::privacy_section;
 use super::roblox_settings::roblox_settings_section;
 use super::studio::studio_section;
+#[cfg(target_os = "linux")]
 use super::vr::vr_section;
 use crate::state::AppState;
 use crate::utils::{is_running_in_flatpak, scrollable_filled_once_shown};
@@ -39,6 +41,7 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
         "Mods",
         "application-x-addon-symbolic",
     );
+    #[cfg(target_os = "linux")]
     stack.add_titled_with_icon(
         &section_page(state, vr_section),
         Some("vr"),
@@ -59,6 +62,7 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
             "view-app-grid-symbolic",
         );
     }
+    #[cfg(target_os = "linux")]
     stack.add_titled_with_icon(
         &section_page(state, experimental_section),
         Some("experimental"),

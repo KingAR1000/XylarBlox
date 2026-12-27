@@ -54,6 +54,14 @@ The package is written to `build/deb/XylarBlox-v<version>-amd64.deb`. `prepare.s
 
 The package is written to `build/rpm/XylarBlox-v<version>-x86_64.rpm`. It needs `rpm-build`, `clang`, `lld`, `gtk4-devel`, `libadwaita-devel`, `libsoup3-devel` and `webkitgtk6.0-devel`.
 
+**Build for Windows (in the CLANG64 terminal of [MSYS2](https://www.msys2.org)):**
+
+```
+pacman -S mingw-w64-clang-x86_64-{clang,lld,llvm-tools,gtk4,libadwaita,pkgconf,python,rust}
+cargo build --release --target x86_64-pc-windows-gnullvm
+python build/windows/package.py target/x86_64-pc-windows-gnullvm/release/xylarblox.exe "$MINGW_PREFIX" target/dist/XylarBlox-Windows-x64.zip
+```
+
 **Build an Arch Linux package:**
 
 ```

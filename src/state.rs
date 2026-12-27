@@ -5,8 +5,10 @@ mod environment_variables;
 mod fast_flags;
 mod gamescope;
 mod gamescope_presets;
+mod graphics_api;
 mod launch_mode;
 mod mods;
+mod process_priority;
 mod regions;
 mod roblox_people;
 mod roblox_settings;
@@ -20,8 +22,10 @@ pub use environment_variables::{EnvironmentVariable, EnvironmentVariables};
 pub use fast_flags::{FastFlagValue, FastFlags};
 pub use gamescope::{AUTOMATIC_SIZE, GamescopeWindow, NO_FPS_LIMIT, SHARPEST, Upscaler};
 pub use gamescope_presets::{GamescopePreset, GamescopePresets, GamescopeValues};
+pub use graphics_api::GraphicsApi;
 pub use launch_mode::LaunchMode;
 pub use mods::CursorStyle;
+pub use process_priority::ProcessPriority;
 pub use regions::{Region, Regions, country_and_city_of};
 pub use roblox_people::{Friendship, Person, Presence, RobloxPeople};
 pub use roblox_settings::{RobloxSetting, RobloxSettings, SettingKind, SettingValue};
@@ -169,6 +173,8 @@ mod imp {
             title_bar: TitleBar,
             command_key: CommandKey,
             cursor_style: CursorStyle,
+            process_priority: ProcessPriority,
+            graphics_api: GraphicsApi,
             gamescope_upscaler: Upscaler,
             gamescope_window: GamescopeWindow,
         }
@@ -261,6 +267,9 @@ mod imp {
             low_end_pc: bool,
             performance_boost: bool = true,
             game_mode: bool,
+            save_power_in_background: bool,
+            compress_roblox: bool,
+            fastest_power_plan: bool,
             custom_ui: bool,
             custom_ui_sign_in: bool,
             custom_ui_sidebar_collapsed: bool,

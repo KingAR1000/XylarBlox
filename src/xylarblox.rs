@@ -8,6 +8,7 @@ use crate::components::open_link_dialog::ask_before_opening_link;
 use crate::components::play_action::PlayAction;
 use crate::components::tray::{TrayIcon, TrayRequest};
 use crate::components::update_banner::update_banner;
+#[cfg(target_os = "linux")]
 use crate::custom_ui::CustomUi;
 use crate::pages::home::home_page;
 use crate::pages::servers::servers_page;
@@ -60,6 +61,7 @@ pub struct XylarBlox {
     window: ApplicationWindow,
     launch_window: ApplicationWindow,
     pages: ViewStack,
+    #[cfg(target_os = "linux")]
     custom_ui: Rc<CustomUi>,
     tray_icon: RefCell<Option<TrayIcon>>,
     launched_directly: Cell<bool>,
@@ -76,6 +78,7 @@ impl XylarBlox {
             window,
             launch_window: launch_window(app, state),
             pages,
+            #[cfg(target_os = "linux")]
             custom_ui: CustomUi::new(app, state),
             tray_icon: RefCell::new(None),
             launched_directly: Cell::new(false),
@@ -164,6 +167,7 @@ impl XylarBlox {
     }
 
     pub fn activate(&self) {
+        #[cfg(target_os = "linux")]
         if self.state.roblox_menu_open() && !self.state.running() {
             self.custom_ui.present();
             return;
@@ -201,7 +205,7 @@ impl XylarBlox {
     }
 
     fn start_launch(&self, request: LaunchRequest) {
-        if backend::finish_sign_in(&self.state, &request) {
+        if backend::hand_to_running_roblox(&self.state, &request) {
             return;
         }
         if self.state.running() || self.state.busy() {
@@ -242,15 +246,19 @@ impl XylarBlox {
     }
 
     fn close_window(self: &Rc<Self>) -> glib::Propagation {
-        if self.state.running() && !self.should_keep_running_without_window() {
+        if self.closing_ends_roblox() && !self.should_keep_running_without_window() {
             self.confirm_quit();
             return glib::Propagation::Stop;
         }
         glib::Propagation::Proceed
     }
 
+    fn closing_ends_roblox(&self) -> bool {
+        backend::ROBLOX_ENDS_WITH_XYLARBLOX && self.state.running()
+    }
+
     fn confirm_quit(self: &Rc<Self>) {
-        if !self.state.running() {
+        if !self.closing_ends_roblox() {
             self.app.quit();
             return;
         }
@@ -310,11 +318,13 @@ impl XylarBlox {
             launches_without_window && (self.state.busy() || self.state.running());
         let is_hidden_while_playing =
             self.state.hide_launcher_while_playing() && self.state.running();
+        let is_watching_roblox = !backend::ROBLOX_ENDS_WITH_XYLARBLOX && self.state.running();
         let is_closing_roblox_first = self.quits_once_roblox_exits.get();
 
         (self.state.run_in_background() && can_be_reopened_from_tray)
             || is_launching_right_away
             || is_hidden_while_playing
+            || is_watching_roblox
             || is_closing_roblox_first
             || self.state.roblox_menu_open()
     }

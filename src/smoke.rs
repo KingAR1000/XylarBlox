@@ -3,6 +3,8 @@ use gtk::glib;
 use gtk::prelude::*;
 use std::time::Duration;
 
+const SCREENSHOT_ATTEMPTS: u32 = 50;
+
 pub fn schedule_if_requested(app: &impl IsA<gtk::Application>, state: &crate::state::AppState) {
     if std::env::var_os("XYLARBLOX_SMOKE_TEST").is_none() {
         return;
@@ -32,38 +34,77 @@ pub fn schedule_if_requested(app: &impl IsA<gtk::Application>, state: &crate::st
         ),
     );
 
-    glib::timeout_add_local_once(
-        Duration::from_millis(900),
-        glib::clone!(
-            #[weak]
-            application,
-            move || {
-                if let Some(path) = screenshot
-                    && let Some(window) = application
-                        .windows()
-                        .into_iter()
-                        .find(|window| window.is_visible())
-                    && let Err(error) = save_screenshot(&window, path)
-                {
-                    eprintln!("Screenshot failed: {error:#}");
-                }
-            }
-        ),
-    );
+    let Some(screenshot) = screenshot else {
+        glib::timeout_add_local_once(Duration::from_secs(2), move || application.quit());
+        return;
+    };
 
-    glib::timeout_add_local_once(Duration::from_secs(2), move || application.quit());
+    if let Some(distance) = std::env::var("XYLARBLOX_SMOKE_SCROLL")
+        .ok()
+        .and_then(|distance| distance.parse::<f64>().ok())
+    {
+        glib::timeout_add_local_once(
+            Duration::from_millis(700),
+            glib::clone!(
+                #[weak]
+                application,
+                move || {
+                    for window in application.windows() {
+                        scroll_down(window.upcast_ref(), distance);
+                    }
+                }
+            ),
+        );
+    }
+
+    glib::spawn_future_local(async move {
+        glib::timeout_future(Duration::from_millis(900)).await;
+        for attempts_left in (0..SCREENSHOT_ATTEMPTS).rev() {
+            let result = application
+                .windows()
+                .into_iter()
+                .find(|window| window.is_visible())
+                .context("No window is open")
+                .and_then(|window| save_screenshot(&window, &screenshot));
+            match result {
+                Ok(()) => break,
+                Err(error) if attempts_left == 0 => eprintln!("Screenshot failed: {error:#}"),
+                Err(_) => glib::timeout_future(Duration::from_millis(100)).await,
+            }
+        }
+        application.quit();
+    });
 }
 
-#[cfg(target_os = "linux")]
-fn show_page(app: &gtk::Application, name: &str) {
+fn scroll_down(widget: &gtk::Widget, distance: f64) {
+    if let Some(scrolled) = widget.downcast_ref::<gtk::ScrolledWindow>()
+        && scrolled.is_mapped()
+    {
+        scrolled.vadjustment().set_value(distance);
+    }
+    let mut child = widget.first_child();
+    while let Some(current) = child {
+        scroll_down(&current, distance);
+        child = current.next_sibling();
+    }
+}
+
+fn show_page(app: &gtk::Application, path: &str) {
     for window in app.windows() {
-        if let Some(stack) = find_view_stack(window.upcast_ref()) {
+        let mut container: gtk::Widget = window.upcast();
+        for name in path.split('/') {
+            let Some(stack) = find_view_stack(&container) else {
+                break;
+            };
             stack.set_visible_child_name(name);
+            let Some(page) = stack.visible_child() else {
+                break;
+            };
+            container = page;
         }
     }
 }
 
-#[cfg(target_os = "linux")]
 fn find_view_stack(widget: &gtk::Widget) -> Option<adw::ViewStack> {
     if let Some(stack) = widget.downcast_ref::<adw::ViewStack>() {
         return Some(stack.clone());
@@ -78,10 +119,7 @@ fn find_view_stack(widget: &gtk::Widget) -> Option<adw::ViewStack> {
     None
 }
 
-#[cfg(not(target_os = "linux"))]
-fn show_page(_: &gtk::Application, _: &str) {}
-
-fn save_screenshot(window: &gtk::Window, path: std::ffi::OsString) -> anyhow::Result<()> {
+fn save_screenshot(window: &gtk::Window, path: &std::ffi::OsStr) -> anyhow::Result<()> {
     let widget: gtk::Widget = window
         .child()
         .map_or_else(|| window.clone().upcast(), |child| child.upcast());

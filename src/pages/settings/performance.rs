@@ -6,8 +6,7 @@ use gtk::glib;
 #[cfg(target_os = "linux")]
 const BOOST_SUBTITLE: &str = "Keeps more compiled shaders. With a separate graphics card and six or more cores, also holds the fastest power profile and keeps Roblox's threads ready between frames";
 #[cfg(not(target_os = "linux"))]
-const BOOST_SUBTITLE: &str =
-    "Asks Windows to run Roblox on the fastest graphics card, unless you already chose one";
+const BOOST_SUBTITLE: &str = "Runs Roblox on the fastest graphics card, unless you already chose one, and stops Windows from slowing it down to save power";
 
 pub fn performance_group(state: &AppState) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
@@ -25,7 +24,8 @@ pub fn performance_group(state: &AppState) -> adw::PreferencesGroup {
     );
     group.add(&ultra_performance_row);
 
-    if crate::platform::FEATURES.rosemary {
+    #[cfg(not(target_os = "macos"))]
+    {
         let low_end_pc_row = switch_row(state, "low-end-pc", "Low-end PC");
         low_end_pc_row.set_subtitle(
             "For laptops with little memory or built-in graphics: the lowest quality, a plain sky, no shadows and less memory used",

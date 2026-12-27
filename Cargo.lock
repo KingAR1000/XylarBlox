@@ -2209,7 +2209,7 @@ dependencies = [
 
 [[package]]
 name = "xylarblox"
-version = "0.54.3"
+version = "0.55.0-alpha.1"
 dependencies = [
  "anyhow",
  "ash",
@@ -2230,13 +2230,14 @@ dependencies = [
  "tar",
  "toml",
  "ureq",
+ "windows-sys 0.61.2",
  "zip",
  "zstd",
 ]
 
 [[package]]
 name = "xylarblox-web-window"
-version = "0.54.3"
+version = "0.55.0-alpha.1"
 dependencies = [
  "anyhow",
  "async-channel",

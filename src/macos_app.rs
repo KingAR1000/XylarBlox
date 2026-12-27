@@ -1,38 +1,6 @@
 use adw::prelude::*;
 use gtk::glib;
 
-pub fn ensure_player_closed() -> anyhow::Result<()> {
-    anyhow::ensure!(
-        !player_is_running()?,
-        "Close Roblox Player before saving its settings."
-    );
-    Ok(())
-}
-
-#[cfg(target_os = "windows")]
-fn player_is_running() -> anyhow::Result<bool> {
-    let output = crate::process::tasklist("IMAGENAME eq RobloxPlayerBeta.exe")?;
-    anyhow::ensure!(
-        output.status.success(),
-        "Could not check running applications"
-    );
-    let running = crate::process::client_in_tasklist(&String::from_utf8_lossy(&output.stdout));
-    Ok(running == Some(crate::state::Client::Player))
-}
-
-#[cfg(target_os = "macos")]
-fn player_is_running() -> anyhow::Result<bool> {
-    let status = std::process::Command::new("pgrep")
-        .args(["-x", "RobloxPlayer"])
-        .status()?;
-    match status.code() {
-        Some(0) => Ok(true),
-        Some(1) => Ok(false),
-        _ => anyhow::bail!("Could not check running applications"),
-    }
-}
-
-#[cfg(target_os = "macos")]
 fn prepare_bundle() {
     let Ok(executable) = std::env::current_exe() else {
         return;
@@ -72,7 +40,6 @@ fn prepare_bundle() {
 }
 
 pub fn run() -> glib::ExitCode {
-    #[cfg(target_os = "macos")]
     prepare_bundle();
     let app = adw::Application::builder()
         .application_id(crate::APP_ID)
@@ -157,8 +124,6 @@ pub fn run() -> glib::ExitCode {
             state,
             move |_| state.save_pending_changes()
         ));
-        #[cfg(target_os = "windows")]
-        crate::backend::initialize_performance(&state);
         crate::backend::monitor(&window, &state);
         window.present();
         crate::smoke::schedule_if_requested(app, &state);

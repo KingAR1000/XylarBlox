@@ -38,6 +38,7 @@ jobs:
               os.environ["RUNNER_TEMP"], "package", "XylarBlox.app", "Contents", "MacOS", "xylarblox"
           )
           environment = dict(os.environ)
+          environment["GSK_RENDERER"] = "cairo"
           environment["XYLARBLOX_SMOKE_TEST"] = "1"
           environment["XYLARBLOX_SCREENSHOT"] = os.path.join(os.environ["RUNNER_TEMP"], "smoke.png")
           try:

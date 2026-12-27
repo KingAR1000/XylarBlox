@@ -1,6 +1,6 @@
 # XylarBlox on Windows
 
-XylarBlox supports 64-bit Windows 10 and 11. The Windows version is newer than the Linux one, so expect some rough edges.
+XylarBlox supports 64-bit Windows 10 and 11. The Windows version is still being tested, and its download will arrive with a coming release.
 
 It opens the Roblox you installed from [roblox.com](https://www.roblox.com/download) and adds FastFlags, mods, performance options and recent servers. It doesn't replace or change Roblox's own programs, and it doesn't work with the Roblox from the Microsoft Store.
 

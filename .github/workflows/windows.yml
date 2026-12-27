@@ -97,8 +97,10 @@ jobs:
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         id: unsigned
+        if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[zip]') }}
         with:
           name: XylarBlox-Windows-x64
+          retention-days: 1
           path: target/dist/XylarBlox-Windows-x64.zip
           if-no-files-found: error
       - name: Sign
@@ -117,5 +119,6 @@ jobs:
         if: ${{ inputs.sign }}
         with:
           name: XylarBlox-Windows-x64-signed
+          retention-days: 1
           path: target/signed
           if-no-files-found: error

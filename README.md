@@ -37,7 +37,7 @@ Download the file for your system from the [latest release](https://github.com/X
 
 Then start XylarBlox and press **Get Roblox**.
 
-The Windows version is new and isn't signed yet, so Windows may say it doesn't know the publisher. [XylarBlox on Windows](docs/windows.md) explains what it changes and how to remove it.
+The Windows version is still being tested and has no download yet. It will arrive with a coming release. [XylarBlox on Windows](docs/windows.md) explains what it changes and how to remove it.
 
 On Gentoo, you can [compile XylarBlox and Rosemary for your own processor](docs/gentoo.md) with one command.
 
@@ -83,7 +83,7 @@ Most of these work on both systems. The ones marked *Linux* need Rosemary or Lin
 - MangoHud overlay and launch wrappers such as gamemode (*Linux*)
 
 **Make it yours**
-- Custom sounds, cursors, fonts and textures
+- Custom sounds, cursors, fonts and textures. The classic Roblox footsteps and pointers are on *Linux*
 - Mods are switched off automatically if they make Roblox crash
 - Discord status, playtime counter and system tray
 

@@ -286,13 +286,21 @@ impl XylarBlox {
                 let action = PlayAction::for_client(&self.state, self.state.current_client());
                 if action.is_available(&self.state) {
                     action.perform(&self.state);
+                    self.show_launch_progress_beside_hidden_window();
                 }
             }
             TrayRequest::JoinGame(place_id) => {
                 self.state.set_selected_client(Client::Player);
                 backend::join_game(&self.state, place_id);
+                self.show_launch_progress_beside_hidden_window();
             }
             TrayRequest::Quit => self.confirm_quit(),
+        }
+    }
+
+    fn show_launch_progress_beside_hidden_window(&self) {
+        if self.state.busy() && !self.window.is_visible() {
+            present_unless_launch_finishes_soon(&self.launch_window, &self.state);
         }
     }
 

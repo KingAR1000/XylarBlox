@@ -11,9 +11,10 @@
 
 [![Release](https://img.shields.io/github/v/release/XylarBloxHQ/XylarBlox?style=for-the-badge&color=111111)](https://github.com/XylarBloxHQ/XylarBlox/releases/latest)
 [![License](https://img.shields.io/badge/license-GPL--3.0-111111?style=for-the-badge)](LICENSE)
+[![Performance](https://img.shields.io/badge/performance-benchmarks-111111?style=for-the-badge)](docs/performance.md)
 [![Discord](https://img.shields.io/badge/discord-join-111111?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/CQ6Et3Kws7)
 
-[Install](#install) · [Themes](#themes) · [Features](#features) · [Build](docs/building.md) · [Help](#help)
+[Install](#install) · [Themes](#themes) · [Features](#features) · [Performance](docs/performance.md) · [Build](docs/building.md) · [Help](#help)
 
 <img src="assets/screenshots/launcher.png" alt="The XylarBlox home page and settings" width="860">
 

@@ -43,6 +43,18 @@
     <display_length compare="ge">768</display_length>
   </supports>
   <releases>
+    <release version="0.54.3" date="2026-12-27">
+      <description>
+        <ul>
+          <li>Arch Linux and its relatives have their own package, a .pkg.tar.zst that installs with pacman</li>
+          <li>Low-end PC mode: the lowest quality and no shadows, for weak laptops</li>
+          <li>On older built-in AMD graphics, XylarBlox picks the faster renderer by itself</li>
+          <li>PCs with 12 GB of memory or more play faster on that renderer and in Low-end PC mode, and use a bit more memory</li>
+          <li>Get Roblox tries again, also through Roblox's second address, when the connection drops</li>
+          <li>The old death sound is gone</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.54.2" date="2026-12-26">
       <description>
         <ul>

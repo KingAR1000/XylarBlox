@@ -69,9 +69,12 @@ jobs:
           export XDG_CONFIG_HOME="$(cygpath -w "$PWD/target/smoke")" GSK_RENDERER=cairo XYLARBLOX_SMOKE_TEST=1
           mkdir -p target/smoke/xylarblox target/screenshots
           echo 'advanced_settings_visible = true' > target/smoke/xylarblox/config.toml
-          for page in home servers settings/general settings/privacy settings/roblox settings/mods settings/studio settings/integration settings/advanced; do
-            file="target/screenshots/${page//\//-}.png"
-            PATH=/c/Windows/System32:/c/Windows:/usr/bin XYLARBLOX_SMOKE_PAGE="$page" XYLARBLOX_SCREENSHOT="$(cygpath -w "$PWD/$file")" /usr/bin/timeout 90 target/package/XylarBlox/bin/XylarBlox.exe
+          for page in home servers settings/general settings/general:480 settings/general:960 settings/general:5000 settings/privacy settings/roblox settings/mods settings/studio settings/integration settings/advanced; do
+            name="${page//\//-}"
+            file="target/screenshots/${name/:/-}.png"
+            scroll=0
+            if [[ "$page" == *:* ]]; then scroll="${page#*:}"; fi
+            PATH=/c/Windows/System32:/c/Windows:/usr/bin XYLARBLOX_SMOKE_PAGE="${page%%:*}" XYLARBLOX_SMOKE_SCROLL="$scroll" XYLARBLOX_SCREENSHOT="$(cygpath -w "$PWD/$file")" /usr/bin/timeout 90 target/package/XylarBlox/bin/XylarBlox.exe
             test -s "$file"
           done
       - uses: actions/upload-artifact@v4

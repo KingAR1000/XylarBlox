@@ -11,6 +11,8 @@ use std::path::{Path, PathBuf};
 
 const PROGRAM: &str = "gamescope";
 const FLATPAK_PROGRAM: &str = "/usr/lib/extensions/vulkan/gamescope/bin/gamescope";
+pub const HIDDEN_CURSOR_LETS_IT_LOCK_THE_MOUSE: (&str, &str) =
+    ("SDL_MOUSE_RELATIVE_CURSOR_VISIBLE", "0");
 const EXIT_STATUS_FILE: &str = "xylarblox-gamescope-status";
 const BACKEND_OPTION: &str = "--backend";
 const BACKEND_THAT_HEARS_TOUCHPADS: &str = "sdl";

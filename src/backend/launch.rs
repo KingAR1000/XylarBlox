@@ -644,6 +644,11 @@ fn rosemary_environment(
 
     environment.extend(privacy_limits::environment(state, client));
 
+    if inside_gamescope {
+        let (name, value) = gamescope::HIDDEN_CURSOR_LETS_IT_LOCK_THE_MOUSE;
+        environment.push((name, value.to_owned()));
+    }
+
     environment.push((
         "ROSEMARY_DECORATIONS",
         decorations_value(if inside_gamescope {
@@ -1037,6 +1042,20 @@ mod tests {
             name == VULKAN_DRIVERS_VARIABLE && value == Some("/chosen.json".as_ref())
         }));
         assert!(!chosen.get_args().any(|argument| argument == "env"));
+    }
+
+    #[test]
+    fn the_cursor_hides_during_camera_turns_only_inside_gamescope() {
+        let state: AppState = glib::Object::new();
+        let hides = |state: &AppState, client| {
+            rosemary_environment(state, client, None, None)
+                .iter()
+                .any(|(name, _)| name == gamescope::HIDDEN_CURSOR_LETS_IT_LOCK_THE_MOUSE.0)
+        };
+        assert!(!hides(&state, Client::Player));
+        state.set_gamescope(true);
+        assert!(hides(&state, Client::Player));
+        assert!(!hides(&state, Client::Studio));
     }
 
     #[test]

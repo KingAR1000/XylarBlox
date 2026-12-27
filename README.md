@@ -37,7 +37,7 @@ Download the file for your system from the [latest release](https://github.com/X
 
 Then start XylarBlox and press **Get Roblox**.
 
-The Windows version is still being tested and has no download yet. It will arrive with a coming release. [XylarBlox on Windows](docs/windows.md) explains what it changes and how to remove it.
+**The Windows version is experimental.** It has its own [pre-release](https://github.com/XylarBloxHQ/XylarBlox/releases/tag/v0.55.0-alpha.1), which isn't signed yet, and it isn't in the latest release. [XylarBlox on Windows](docs/windows.md) explains what it changes and how to remove it.
 
 On Gentoo, you can [compile XylarBlox and Rosemary for your own processor](docs/gentoo.md) with one command.
 
@@ -104,6 +104,10 @@ The [privacy policy](PRIVACY.md) lists every service XylarBlox contacts.
 - Found a bug? Create an archive in **Settings → General** with the diagnostics button and attach it to an [issue](https://github.com/XylarBloxHQ/XylarBlox/issues).
 - Looking for logs or mods? See [where XylarBlox keeps its files](docs/files.md).
 - Trying the Custom Roblox UI beta? See [what it does and what it can't do](docs/custom-ui.md).
+
+## Code signing policy
+
+Windows builds aren't signed yet. We are applying to the [SignPath Foundation](https://signpath.org). The [code signing policy](docs/windows.md#code-signing-policy) says who builds, reviews and approves them.
 
 ## Contributing
 

@@ -1,6 +1,6 @@
 # XylarBlox on Windows
 
-XylarBlox supports 64-bit Windows 10 and 11. The Windows version is still being tested, and its download will arrive with a coming release.
+XylarBlox supports 64-bit Windows 10 and 11. **The Windows version is experimental**: things can break or change. Download it from its [pre-release](https://github.com/XylarBloxHQ/XylarBlox/releases/tag/v0.55.0-alpha.1).
 
 It opens the Roblox you installed from [roblox.com](https://www.roblox.com/download) and adds FastFlags, mods, performance options and recent servers. It doesn't replace or change Roblox's own programs, and it doesn't work with the Roblox from the Microsoft Store.
 
@@ -29,7 +29,7 @@ XylarBlox only changes your own user account, and only these things:
 
 ## Code signing policy
 
-Windows builds aren't signed yet, so Windows may warn you that it doesn't know the publisher. We are preparing an application to the [SignPath Foundation](https://signpath.org), which signs open source programs for free.
+Windows builds aren't signed yet, so Windows may warn you that it doesn't know the publisher. We are applying to the [SignPath Foundation](https://signpath.org), which signs open source programs for free.
 
 - Every Windows build comes from this repository and is made by [GitHub Actions](../.github/workflows/windows.yml).
 - Committer, reviewer and approver: [mrmariixx](https://github.com/mrmariixx)

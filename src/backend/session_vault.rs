@@ -77,12 +77,16 @@ pub fn open(state: &AppState) -> anyhow::Result<Option<OpenSession>> {
     let Some(prefix_directory) = prefix::directory_for(&state.prefix()) else {
         return Ok(None);
     };
+    let vault = vault_of(&prefix_directory);
     if !state.encrypt_session() {
+        if vault.is_in_use() {
+            vault.dissolve(&key()?)?;
+        }
         return Ok(None);
     }
     let key = key()?;
     let mut session_files = session_files();
-    vault_of(&prefix_directory).open_in_memory(&key)?;
+    vault.open_in_memory(&key)?;
     session_files.roblox_uses = Some(prefix_directory.clone());
     Ok(Some(OpenSession {
         prefix_directory,

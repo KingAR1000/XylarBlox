@@ -125,19 +125,44 @@ fn parked_directory(prefix_directory: &Path, name: &str) -> PathBuf {
         .join(web_window::data_name(Some(&identity)))
 }
 
-fn swap(prefix_directory: &Path, leaving: &Path, arriving: &Path) -> anyhow::Result<()> {
-    let _session_files = session_vault::session_files();
-    move_session(prefix_directory, leaving)?;
-    if let Err(error) = move_session(arriving, prefix_directory) {
-        move_session(prefix_directory, arriving)
-            .and_then(|()| move_session(leaving, prefix_directory))
-            .context("The previous account couldn't be put back")?;
-        return Err(error);
-    }
-    Ok(())
+struct Move {
+    from: PathBuf,
+    to: PathBuf,
 }
 
-fn move_session(from: &Path, to: &Path) -> anyhow::Result<()> {
+impl Move {
+    fn undo(self) -> anyhow::Result<()> {
+        fs::rename(&self.to, &self.from).with_context(|| {
+            format!(
+                "{} couldn't be moved back to {}",
+                self.to.display(),
+                self.from.display()
+            )
+        })
+    }
+}
+
+fn swap(prefix_directory: &Path, leaving: &Path, arriving: &Path) -> anyhow::Result<()> {
+    let _session_files = session_vault::session_files();
+    let mut moves = Vec::new();
+    let swapped = move_session(prefix_directory, leaving, &mut moves)
+        .and_then(|()| move_session(arriving, prefix_directory, &mut moves));
+    if swapped.is_err() {
+        undo_all(moves).context("The previous account couldn't be put back")?;
+    }
+    swapped
+}
+
+fn undo_all(moves: Vec<Move>) -> anyhow::Result<()> {
+    let failures: Vec<anyhow::Error> = moves
+        .into_iter()
+        .rev()
+        .filter_map(|done| done.undo().err())
+        .collect();
+    failures.into_iter().next().map_or(Ok(()), Err)
+}
+
+fn move_session(from: &Path, to: &Path, moves: &mut Vec<Move>) -> anyhow::Result<()> {
     for user in fs::read_dir(from.join(USERS_INSIDE_PREFIX))
         .into_iter()
         .flatten()
@@ -145,21 +170,24 @@ fn move_session(from: &Path, to: &Path) -> anyhow::Result<()> {
     {
         let destination = to.join(USERS_INSIDE_PREFIX).join(user.file_name());
         move_if_present(
-            &user.path().join(COOKIES_INSIDE_USER),
-            &destination.join(COOKIES_INSIDE_USER),
+            user.path().join(COOKIES_INSIDE_USER),
+            destination.join(COOKIES_INSIDE_USER),
+            moves,
         )?;
     }
     move_if_present(
-        &web_window::data_directory(Some(from)),
-        &web_window::data_directory(Some(to)),
+        web_window::data_directory(Some(from)),
+        web_window::data_directory(Some(to)),
+        moves,
     )?;
     move_if_present(
-        &session_vault::sealed_file(from),
-        &session_vault::sealed_file(to),
+        session_vault::sealed_file(from),
+        session_vault::sealed_file(to),
+        moves,
     )
 }
 
-fn move_if_present(from: &Path, to: &Path) -> anyhow::Result<()> {
+fn move_if_present(from: PathBuf, to: PathBuf, moves: &mut Vec<Move>) -> anyhow::Result<()> {
     if from.symlink_metadata().is_err() {
         return Ok(());
     }
@@ -171,8 +199,10 @@ fn move_if_present(from: &Path, to: &Path) -> anyhow::Result<()> {
     if let Some(folder) = to.parent() {
         fs::create_dir_all(folder)?;
     }
-    fs::rename(from, to)
-        .with_context(|| format!("{} couldn't be moved to {}", from.display(), to.display()))
+    fs::rename(&from, &to)
+        .with_context(|| format!("{} couldn't be moved to {}", from.display(), to.display()))?;
+    moves.push(Move { from, to });
+    Ok(())
 }
 
 #[cfg(test)]
@@ -225,6 +255,37 @@ mod tests {
         sign_in(&first, "in the way");
         assert!(swap(&prefix, &first, &second).is_err());
         assert_eq!(session(&prefix).as_deref(), Some("one"));
+
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_switch_that_fails_halfway_puts_everything_back() {
+        let root = std::env::temp_dir().join(format!("xylarblox-halfway-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let [prefix, first, second] = ["prefix", "first", "second"].map(|name| root.join(name));
+        let cookies_of = |directory: &Path, user: &str| {
+            directory
+                .join(USERS_INSIDE_PREFIX)
+                .join(user)
+                .join(COOKIES_INSIDE_USER)
+        };
+        let users = ["a", "b", "c"];
+        for user in users {
+            fs::create_dir_all(cookies_of(&prefix, user)).unwrap();
+        }
+        let last_moved = fs::read_dir(prefix.join(USERS_INSIDE_PREFIX))
+            .unwrap()
+            .last()
+            .unwrap()
+            .unwrap()
+            .file_name();
+        fs::create_dir_all(cookies_of(&first, last_moved.to_str().unwrap())).unwrap();
+
+        assert!(swap(&prefix, &first, &second).is_err());
+        for user in users {
+            assert!(cookies_of(&prefix, user).is_dir(), "{user}");
+        }
 
         fs::remove_dir_all(&root).unwrap();
     }

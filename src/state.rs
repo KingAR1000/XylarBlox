@@ -3,6 +3,7 @@ mod choice;
 mod client;
 mod environment_variables;
 mod fast_flags;
+mod gamescope;
 mod launch_mode;
 mod mods;
 mod regions;
@@ -16,6 +17,7 @@ pub use choice::Choice;
 pub use client::Client;
 pub use environment_variables::{EnvironmentVariable, EnvironmentVariables};
 pub use fast_flags::{FastFlagValue, FastFlags};
+pub use gamescope::{GameResolution, Upscaler};
 pub use launch_mode::LaunchMode;
 pub use mods::CursorStyle;
 pub use regions::{Region, Regions, country_and_city_of};
@@ -165,6 +167,8 @@ mod imp {
             title_bar: TitleBar,
             command_key: CommandKey,
             cursor_style: CursorStyle,
+            gamescope_resolution: GameResolution,
+            gamescope_upscaler: Upscaler,
         }
         saved {
             run_in_background: bool,
@@ -178,6 +182,8 @@ mod imp {
             prefix: String = XYLARBLOX_PREFIX.to_owned(),
             gpu: String = AUTOMATIC_GPU.to_owned(),
             mangohud: bool,
+            gamescope: bool,
+            gamescope_fullscreen: bool = true,
             refresh_rate: u32 = USE_MONITOR_REFRESH_RATE,
             show_menu_bar: bool = true,
             #[serde(rename = "ctrl_edit_shortcuts")]

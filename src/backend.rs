@@ -24,6 +24,7 @@ mod file_isolation;
 mod flatpak_override;
 mod game_activity;
 mod game_details;
+mod gamescope;
 mod gpus;
 mod handlers;
 mod launch;
@@ -72,6 +73,7 @@ pub use controller_access::{
 pub use desktop_entries::Shortcut;
 pub use discord_access::{MissingDiscordAccess, missing as missing_discord_access};
 pub use file_isolation::is_available as file_isolation_is_available;
+pub use gamescope::is_installed as gamescope_is_installed;
 pub use handlers::Handler;
 pub use launch::{launch_wrapper_problem, renderer_for};
 pub use launch_request::{LaunchRequest, StudioTarget};

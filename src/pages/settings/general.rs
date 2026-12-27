@@ -1,5 +1,6 @@
 use super::bound_rows::{choice_row, switch_row};
 use super::discord_status::discord_group;
+use super::gamescope::gamescope_group;
 use super::performance::performance_group;
 use super::rosemary_options::{graphics_group, input_group};
 use super::rosemary_runtime::rosemary_runtime_group;
@@ -36,6 +37,7 @@ pub fn general_section(state: &AppState) -> gtk::Box {
     section.append(&rosemary_runtime_group(state));
     section.append(&performance_group(state));
     section.append(&graphics_group(state));
+    section.append(&gamescope_group(state));
     section.append(&input_group(state));
 
     section.append(&session_group(state));

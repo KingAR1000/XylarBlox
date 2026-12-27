@@ -6,9 +6,9 @@ use super::session_vault::{self, OpenSession};
 use super::vr::{self, VrSession};
 use super::web_window::{RunningWebWindow, WebWindow};
 use super::{
-    blocked_hosts, core_dumps, cpu_limit, fast_flags, file_isolation, gpus, live_log, mangohud,
-    mods, paths, performance, power_profile, prefix, privacy_limits, release_channel, roblox,
-    vpn_guard,
+    blocked_hosts, core_dumps, cpu_limit, fast_flags, file_isolation, gamescope, gpus, live_log,
+    mangohud, mods, paths, performance, power_profile, prefix, privacy_limits, release_channel,
+    roblox, vpn_guard,
 };
 use crate::state::{
     AppState, Client, CommandKey, FastFlags, PresentationMode, Renderer, SwapInterval, TitleBar,
@@ -40,6 +40,7 @@ const HUGE_PAGES_VARIABLE: &str = "ROSEMARY_HUGE_PAGES";
 const LEAST_MEMORY_FOR_HUGE_PAGES_MIB: u64 = 12 * 1024;
 const PRELOAD_VARIABLE: &str = "LD_PRELOAD";
 const VARIABLES_THAT_BREAK_WRAPPERS: [&str; 2] = [VULKAN_DRIVERS_VARIABLE, PRELOAD_VARIABLE];
+const MANGOHUD_VARIABLE: &str = "MANGOHUD";
 const GIO_MODULES_VARIABLE: &str = "GIO_EXTRA_MODULES";
 
 struct RunningRoblox {
@@ -220,9 +221,11 @@ fn run(
     let roblox_exited = Arc::new(AtomicBool::new(false));
     live_log::follow(state, log_reader, roblox_exited.clone());
 
+    let inside_gamescope = gamescope::is_used(state, client);
     let (exit_sender, exit_receiver) = async_channel::bounded(1);
     std::thread::spawn(move || {
-        let exited_cleanly = child.wait().is_ok_and(|status| status.success());
+        let exited_cleanly = child.wait().is_ok_and(|status| status.success())
+            && !(inside_gamescope && gamescope::roblox_failed());
         drop(web_window);
         roblox_exited.store(true, Ordering::Release);
         let _ = exit_sender.send_blocking(exited_cleanly);
@@ -457,6 +460,10 @@ fn rosemary_command(
         .into_iter()
         .map(OsString::from)
         .collect();
+    let inside_gamescope = gamescope::is_used(state, client);
+    if inside_gamescope {
+        words.extend(gamescope::command_words(state, rosemary)?);
+    }
     words.extend(isolation_words(state, client, rosemary)?);
     let chosen_by_user = match client {
         Client::Player => state.environment_variables(),
@@ -464,7 +471,9 @@ fn rosemary_command(
     };
     let (only_for_rosemary, for_wrappers_too): (Vec<_>, Vec<_>) =
         environment.into_iter().partition(|(name, _)| {
-            VARIABLES_THAT_BREAK_WRAPPERS.contains(&name.as_str())
+            let is_for_the_game = VARIABLES_THAT_BREAK_WRAPPERS.contains(&name.as_str())
+                || (inside_gamescope && name == MANGOHUD_VARIABLE);
+            is_for_the_game
                 && !chosen_by_user
                     .enabled()
                     .any(|variable| variable.name == *name)
@@ -475,7 +484,7 @@ fn rosemary_command(
     Ok(command)
 }
 
-fn launch_wrapper_for(state: &AppState, client: Client) -> String {
+pub fn launch_wrapper_for(state: &AppState, client: Client) -> String {
     match client {
         Client::Player => state.launch_wrapper(),
         Client::Studio => state.studio_launch_wrapper(),
@@ -593,7 +602,7 @@ fn rosemary_environment(
     }
 
     if state.mangohud() && client == Client::Player {
-        environment.push(("MANGOHUD", "1".to_owned()));
+        environment.push((MANGOHUD_VARIABLE, "1".to_owned()));
         if vr_session.is_none()
             && renderer_for(state, client) == Renderer::OpenGl
             && let Some(libraries) =
@@ -603,12 +612,15 @@ fn rosemary_environment(
         }
     }
 
+    let inside_gamescope = gamescope::is_used(state, client);
     let refresh_rate = guest_refresh_rate(
         state.refresh_rate(),
         player_cap,
         vr_session.is_some(),
         std::env::var_os("ROSEMARY_SCREEN_REFRESH_RATE").is_some(),
     );
+    let refresh_rate =
+        refresh_rate.or_else(|| inside_gamescope.then(gamescope::refresh_rate).flatten());
     if let Some(rate) = refresh_rate {
         environment.push(("ROSEMARY_SCREEN_REFRESH_RATE", rate.to_string()));
     }
@@ -621,7 +633,12 @@ fn rosemary_environment(
 
     environment.push((
         "ROSEMARY_DECORATIONS",
-        decorations_value(state.title_bar()).to_owned(),
+        decorations_value(if inside_gamescope {
+            TitleBar::System
+        } else {
+            state.title_bar()
+        })
+        .to_owned(),
     ));
     if let Some(menu) = menu_value(state.show_menu_bar()) {
         environment.push(("ROSEMARY_MENU", menu.to_owned()));

@@ -72,7 +72,8 @@ Pick yours in **Settings → General → App theme**. Right below it, **Font →
 - FPS cap, renderer, frame pacing and graphics card selection
 - FastFlags editor that knows Roblox's allowlist
 - Picks the faster renderer by itself: OpenGL on older built-in AMD graphics, Metal through Vulkan elsewhere
-- MangoHud overlay and launch wrappers such as gamescope and gamemode
+- Gamescope with FSR upscaling: Roblox draws fewer pixels and still fills the screen
+- MangoHud overlay and launch wrappers such as gamemode
 
 **Make it yours**
 - Custom sounds, cursors, fonts and textures

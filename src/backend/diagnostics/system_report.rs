@@ -116,14 +116,7 @@ fn cpu_description() -> String {
 }
 
 fn memory_description() -> String {
-    let meminfo = fs::read_to_string("/proc/meminfo").unwrap_or_default();
-    let total_kib: u64 = meminfo
-        .lines()
-        .find_map(|line| line.strip_prefix("MemTotal:"))
-        .and_then(|line| line.split_whitespace().next())
-        .and_then(|kib| kib.parse().ok())
-        .unwrap_or_default();
-    format!("{} MiB", total_kib / 1024)
+    format!("{} MiB", crate::utils::total_memory_mib())
 }
 
 fn gpus() -> Vec<String> {

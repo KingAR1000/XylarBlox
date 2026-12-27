@@ -145,6 +145,18 @@ pub fn path_for_display(path: &std::path::Path) -> String {
     }
 }
 
+pub fn total_memory_mib() -> u64 {
+    const KIBIBYTES_IN_A_MEBIBYTE: u64 = 1024;
+    std::fs::read_to_string("/proc/meminfo")
+        .unwrap_or_default()
+        .lines()
+        .find_map(|line| line.strip_prefix("MemTotal:"))
+        .and_then(|line| line.split_whitespace().next())
+        .and_then(|kib| kib.parse::<u64>().ok())
+        .unwrap_or_default()
+        / KIBIBYTES_IN_A_MEBIBYTE
+}
+
 pub fn is_running_in_flatpak() -> bool {
     cfg!(debug_assertions) && std::env::var_os("XYLARBLOX_PRETEND_FLATPAK").is_some()
         || std::path::Path::new("/.flatpak-info").exists()

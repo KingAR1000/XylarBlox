@@ -12,7 +12,7 @@ use crate::state::{
     AppState, Client, CommandKey, FastFlags, PresentationMode, Renderer, SwapInterval, TitleBar,
     USE_MONITOR_REFRESH_RATE,
 };
-use crate::utils::{find_in_path, is_executable_file};
+use crate::utils::{find_in_path, is_executable_file, total_memory_mib};
 use anyhow::Context;
 use gtk::{gio, glib};
 use nix::sys::prctl::set_pdeathsig;
@@ -34,6 +34,8 @@ const FORCE_STOP_DELAY: Duration = Duration::from_secs(10);
 const PROTOCOL_STRING_ARGUMENT: &str = "-protocolString";
 const VULKAN_DRIVERS_VARIABLE: &str = "VK_DRIVER_FILES";
 const FREED_MEMORY_DELAY_VARIABLE: &str = "MIMALLOC_PURGE_DELAY";
+const HUGE_PAGES_VARIABLE: &str = "ROSEMARY_HUGE_PAGES";
+const LEAST_MEMORY_FOR_HUGE_PAGES_MIB: u64 = 12 * 1024;
 const PRELOAD_VARIABLE: &str = "LD_PRELOAD";
 const VARIABLES_THAT_BREAK_WRAPPERS: [&str; 2] = [VULKAN_DRIVERS_VARIABLE, PRELOAD_VARIABLE];
 const GIO_MODULES_VARIABLE: &str = "GIO_EXTRA_MODULES";
@@ -549,8 +551,10 @@ fn rosemary_environment(
     let saves_memory =
         state.low_end_pc() || gpus::are_all_older_built_in_amd(&state.available_gpus());
     if saves_memory && client == Client::Player {
-        environment.push(("ROSEMARY_HUGE_PAGES", "0".to_owned()));
         environment.push((FREED_MEMORY_DELAY_VARIABLE, "0".to_owned()));
+        if !has_memory_for_huge_pages(total_memory_mib()) {
+            environment.push((HUGE_PAGES_VARIABLE, "0".to_owned()));
+        }
     }
 
     if state.mangohud() && client == Client::Player {
@@ -620,6 +624,10 @@ fn rosemary_environment(
     }
 
     environment
+}
+
+fn has_memory_for_huge_pages(total_mib: u64) -> bool {
+    total_mib >= LEAST_MEMORY_FOR_HUGE_PAGES_MIB
 }
 
 fn guest_refresh_rate(
@@ -805,7 +813,6 @@ mod tests {
             "ROSEMARY_GL_PERSISTENT_UNIFORMS",
             "1"
         ));
-        assert!(launches_with(Client::Player, "ROSEMARY_HUGE_PAGES", "0"));
         assert!(launches_with(
             Client::Player,
             FREED_MEMORY_DELAY_VARIABLE,
@@ -816,8 +823,11 @@ mod tests {
             VULKAN_DRIVERS_VARIABLE,
             "/dev/null"
         ));
-        assert!(!launches_with(Client::Studio, "ROSEMARY_HUGE_PAGES", "0"));
-
+        assert!(!launches_with(
+            Client::Studio,
+            FREED_MEMORY_DELAY_VARIABLE,
+            "0"
+        ));
         assert!(!launches_with(
             Client::Studio,
             "ROSEMARY_GL_PERSISTENT_UNIFORMS",
@@ -847,11 +857,19 @@ mod tests {
     }
 
     #[test]
+    fn huge_pages_need_memory_to_spare() {
+        assert!(!has_memory_for_huge_pages(0));
+        assert!(!has_memory_for_huge_pages(7_800));
+        assert!(!has_memory_for_huge_pages(11_900));
+        assert!(has_memory_for_huge_pages(15_324));
+    }
+
+    #[test]
     fn only_the_player_on_a_low_end_pc_saves_memory() {
         let state: AppState = glib::Object::new();
         let saves_memory = |state: &AppState, client| {
             rosemary_environment(state, client, None, None)
-                .contains(&("ROSEMARY_HUGE_PAGES".to_owned(), "0".to_owned()))
+                .contains(&(FREED_MEMORY_DELAY_VARIABLE.to_owned(), "0".to_owned()))
         };
         assert!(!saves_memory(&state, Client::Player));
         state.set_low_end_pc(true);

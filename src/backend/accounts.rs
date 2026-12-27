@@ -126,6 +126,7 @@ fn parked_directory(prefix_directory: &Path, name: &str) -> PathBuf {
 }
 
 fn swap(prefix_directory: &Path, leaving: &Path, arriving: &Path) -> anyhow::Result<()> {
+    let _session_files = session_vault::session_files();
     move_session(prefix_directory, leaving)?;
     if let Err(error) = move_session(arriving, prefix_directory) {
         move_session(prefix_directory, arriving)

@@ -10,7 +10,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 use vault::Vault;
 
 pub const MEMORY_FOLDER: &str = "xylarblox-session";
@@ -21,6 +21,23 @@ const WEB_WINDOW_FOLDER: &str = "web";
 type Key = [u8; sealed_file::KEY_BYTES];
 
 static KEY: Mutex<Option<Key>> = Mutex::new(None);
+static SESSION_FILES: Mutex<SessionFiles> = Mutex::new(SessionFiles { roblox_uses: None });
+
+pub struct SessionFiles {
+    roblox_uses: Option<PathBuf>,
+}
+
+impl SessionFiles {
+    fn are_free(&self, prefix_directory: &Path) -> bool {
+        self.roblox_uses.as_deref() != Some(prefix_directory)
+    }
+}
+
+pub fn session_files() -> MutexGuard<'static, SessionFiles> {
+    SESSION_FILES
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+}
 
 pub struct OpenSession {
     prefix_directory: PathBuf,
@@ -29,6 +46,8 @@ pub struct OpenSession {
 
 impl OpenSession {
     pub fn close(self, stays_encrypted: bool) -> anyhow::Result<()> {
+        let mut session_files = session_files();
+        session_files.roblox_uses = None;
         let vault = vault_of(&self.prefix_directory);
         if stays_encrypted {
             vault.lock(&self.key)
@@ -62,7 +81,9 @@ pub fn open(state: &AppState) -> anyhow::Result<Option<OpenSession>> {
         return Ok(None);
     }
     let key = key()?;
+    let mut session_files = session_files();
     vault_of(&prefix_directory).open_in_memory(&key)?;
+    session_files.roblox_uses = Some(prefix_directory.clone());
     Ok(Some(OpenSession {
         prefix_directory,
         key,
@@ -94,10 +115,14 @@ fn lock_quietly(state: &AppState) {
     run_quietly(
         move || {
             let key = key()?;
-            session_directories.iter().try_for_each(|directory| {
-                remove_directory_if_present(&web_window::data_directory(Some(directory)))?;
-                vault_of(directory).lock(&key)
-            })
+            let session_files = session_files();
+            session_directories
+                .iter()
+                .filter(|directory| session_files.are_free(directory))
+                .try_for_each(|directory| {
+                    remove_directory_if_present(&web_window::data_directory(Some(directory)))?;
+                    vault_of(directory).lock(&key)
+                })
         },
         move |locked| {
             if let Err(error) = locked {
@@ -113,14 +138,17 @@ fn lock_quietly(state: &AppState) {
 }
 
 fn dissolve_quietly(state: &AppState) {
-    let vaults: Vec<Vault> = accounts::session_directories(state)
-        .iter()
-        .map(|directory| vault_of(directory))
-        .filter(Vault::is_in_use)
-        .collect();
+    let session_directories = accounts::session_directories(state);
     let state = state.clone();
     run_quietly(
         move || {
+            let session_files = session_files();
+            let vaults: Vec<Vault> = session_directories
+                .iter()
+                .filter(|directory| session_files.are_free(directory))
+                .map(|directory| vault_of(directory))
+                .filter(Vault::is_in_use)
+                .collect();
             if vaults.is_empty() {
                 return Ok(());
             }
@@ -178,4 +206,18 @@ fn memory_folder(prefix_directory: Option<&Path>) -> PathBuf {
     glib::user_runtime_dir()
         .join(MEMORY_FOLDER)
         .join(web_window::data_name(prefix_directory))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_session_roblox_uses_is_not_free() {
+        let files = SessionFiles {
+            roblox_uses: Some(PathBuf::from("/prefix")),
+        };
+        assert!(!files.are_free(Path::new("/prefix")));
+        assert!(files.are_free(Path::new("/other-account")));
+    }
 }

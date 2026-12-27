@@ -59,6 +59,9 @@ jobs:
         run: |
           python build/windows/package.py "target/$CARGO_BUILD_TARGET/release/xylarblox.exe" "$MINGW_PREFIX" target/dist/XylarBlox-Windows-x64.zip
           python -m zipfile -e target/dist/XylarBlox-Windows-x64.zip target/package
+      - name: Turn on Windows Defender
+        shell: pwsh
+        run: build/windows/defender_on.ps1
       - name: Play with a stand-in for Roblox
         run: |
           rustc -O --target "$CARGO_BUILD_TARGET" build/windows/fake_roblox.rs -o target/fake_roblox.exe
@@ -77,6 +80,10 @@ jobs:
             PATH=/c/Windows/System32:/c/Windows:/usr/bin XYLARBLOX_SMOKE_PAGE="${page%%:*}" XYLARBLOX_SMOKE_SCROLL="$scroll" XYLARBLOX_SCREENSHOT="$(cygpath -w "$PWD/$file")" /usr/bin/timeout 90 target/package/XylarBlox/bin/XylarBlox.exe
             test -s "$file"
           done
+      - name: Ask Windows Defender
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
+        shell: pwsh
+        run: build/windows/defender_scan.ps1 target/package/XylarBlox
       - uses: actions/upload-artifact@v4
         if: always()
         with:

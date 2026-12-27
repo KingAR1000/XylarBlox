@@ -245,9 +245,16 @@ fn run(
         clean_up(&state).await;
         lock_session(&state, open_session).await;
         let crashed = !exited_cleanly && !state.stopping();
+        let mut mods_are_to_blame = false;
         if client == Client::Player {
             state.set_playtime_seconds(state.playtime_seconds() + started_at.elapsed().as_secs());
-            report_mods_set_aside(&state, crashed);
+            mods_are_to_blame = report_mods_set_aside(&state, crashed);
+        }
+        if crashed && !mods_are_to_blame && !state.roblox_graphics_started() {
+            state.report_launch_problem(&format!(
+                "{} closed by itself before its window appeared. The end of the logs usually shows why.",
+                client.name()
+            ));
         }
         state.set_stopping(false);
         state.set_running(false);
@@ -318,14 +325,16 @@ fn start_web_window(
     }
 }
 
-fn report_mods_set_aside(state: &AppState, crashed: bool) {
+fn report_mods_set_aside(state: &AppState, crashed: bool) -> bool {
     let set_aside = mods::finish_session(crashed);
-    if !set_aside.is_empty() {
-        state.report_error(&format!(
-            "Roblox crashed right after you added mods, so these are switched off for now: {}. Settings lets you switch them back on.",
-            set_aside.join(", ")
-        ));
+    if set_aside.is_empty() {
+        return false;
     }
+    state.report_error(&format!(
+        "Roblox crashed right after you added mods, so these are switched off for now: {}. Settings lets you switch them back on.",
+        set_aside.join(", ")
+    ));
+    true
 }
 
 pub fn hand_to_running_roblox(client: Client, link: &str) -> anyhow::Result<()> {

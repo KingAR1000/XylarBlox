@@ -298,6 +298,7 @@ mod imp {
             task_description: String,
             task_progress: f64,
             error_message: String,
+            launch_problem: String,
             running: bool,
             roblox_graphics_started: bool,
             stopping: bool,
@@ -426,6 +427,12 @@ impl AppState {
     pub fn report_error(&self, message: &str) {
         eprintln!("{message}");
         self.set_error_message(message);
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn report_launch_problem(&self, problem: &str) {
+        eprintln!("{problem}");
+        self.set_launch_problem(problem);
     }
 
     pub fn log(&self) -> String {

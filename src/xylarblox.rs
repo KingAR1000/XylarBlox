@@ -402,11 +402,6 @@ fn window(app: &Application, state: &AppState, pages: &ViewStack) -> Application
         .content(&backdrop)
         .build();
 
-    state.connect_error_message_notify(glib::clone!(
-        #[weak]
-        window,
-        move |_| window.present()
-    ));
     show_errors_from(state, &window);
 
     window

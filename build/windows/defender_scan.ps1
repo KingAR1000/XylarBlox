@@ -1,4 +1,5 @@
 param([Parameter(Mandatory)][string]$Folder)
+if (-not (Get-MpComputerStatus).RealTimeProtectionEnabled) { throw "Windows Defender stopped watching, so this build can't be judged" }
 $scanner = Join-Path $env:ProgramFiles "Windows Defender\MpCmdRun.exe"
 & $scanner -Scan -ScanType 3 -File (Resolve-Path $Folder).Path -DisableRemediation
 $scanFoundSomething = $LASTEXITCODE -ne 0

@@ -31,7 +31,7 @@ XylarBlox only changes your own user account, and only these things:
 
 Windows builds aren't signed yet, so Windows may warn you that it doesn't know the publisher. We are applying to the [SignPath Foundation](https://signpath.org), which signs open source programs for free.
 
-- Every Windows build comes from this repository and is made by [GitHub Actions](../.github/workflows/windows.yml).
+- Every Windows build comes from this repository and is made by [GitHub Actions](https://github.com/XylarBloxHQ/XylarBlox/blob/v0.55.0-alpha.1/.github/workflows/windows.yml).
 - Committer, reviewer and approver: [mrmariixx](https://github.com/mrmariixx)
 - Changes from anyone else are reviewed before they are merged.
 - Privacy: see the [privacy policy](../PRIVACY.md).

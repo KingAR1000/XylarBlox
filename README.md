@@ -14,7 +14,7 @@
 [![Performance](https://img.shields.io/badge/performance-benchmarks-111111?style=for-the-badge)](docs/performance.md)
 [![Discord](https://img.shields.io/badge/discord-join-111111?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/CQ6Et3Kws7)
 
-[Install](#install) · [Themes](#themes) · [Features](#features) · [Performance](docs/performance.md) · [Build](docs/building.md) · [Help](#help)
+[Install](#install) · [Themes](#themes) · [Features](#features) · [Build](docs/building.md) · [Help](#help)
 
 <img src="assets/screenshots/launcher.png" alt="The XylarBlox home page and settings" width="860">
 

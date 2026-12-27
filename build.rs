@@ -13,12 +13,28 @@ const MACH_O_LINKER: &str = "ld64.lld";
 const RUST_LINKER: &str = "rust-lld";
 
 const WINDOWS_ICON: &str = "data/icons/hicolor/256x256/apps/org.xylarblox.XylarBlox.png";
+const WINDOWS_MANIFEST: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
+    <security>
+      <requestedPrivileges>
+        <requestedExecutionLevel level="asInvoker" uiAccess="false"/>
+      </requestedPrivileges>
+    </security>
+  </trustInfo>
+  <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+    <application>
+      <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"/>
+    </application>
+  </compatibility>
+</assembly>
+"#;
 const WINDOWS_RESOURCE_COMPILERS: [&str; 2] = ["windres", "llvm-windres"];
 
 fn main() {
     match env::var("CARGO_CFG_TARGET_OS").as_deref() {
         Ok("linux") => {}
-        Ok("windows") => return add_windows_icon(),
+        Ok("windows") => return add_windows_resources(),
         _ => return,
     }
     // Only re-run if specific source files or toolchain env vars change
@@ -42,7 +58,7 @@ fn main() {
     }
 }
 
-fn add_windows_icon() {
+fn add_windows_resources() {
     println!("cargo:rerun-if-changed={WINDOWS_ICON}");
     let out_directory = PathBuf::from(env::var("OUT_DIR").expect("cargo sets OUT_DIR"));
     let picture = fs::read(WINDOWS_ICON).expect("the icon is part of the repository");
@@ -51,11 +67,11 @@ fn add_windows_icon() {
         windows_icon_holding(&picture),
     )
     .expect("OUT_DIR is writable");
-    fs::write(
-        out_directory.join("xylarblox.rc"),
-        "1 ICON \"xylarblox.ico\"\n",
-    )
-    .expect("OUT_DIR is writable");
+    fs::write(out_directory.join("xylarblox.rc"), windows_resources())
+        .expect("OUT_DIR is writable");
+
+    fs::write(out_directory.join("xylarblox.manifest"), WINDOWS_MANIFEST)
+        .expect("OUT_DIR is writable");
 
     let compiled = WINDOWS_RESOURCE_COMPILERS.iter().any(|compiler| {
         run(Command::new(compiler).current_dir(&out_directory).args([
@@ -73,8 +89,47 @@ fn add_windows_icon() {
             out_directory.join("xylarblox.res.o").display()
         );
     } else {
-        println!("cargo:warning=windres is missing, so the program has no icon in Explorer");
+        println!(
+            "cargo:warning=windres is missing, so the program has no icon, name or version in Windows"
+        );
     }
+}
+
+fn windows_resources() -> String {
+    let version = env::var("CARGO_PKG_VERSION").expect("cargo sets the version");
+    let numbers = ["MAJOR", "MINOR", "PATCH"]
+        .map(|part| env::var(format!("CARGO_PKG_VERSION_{part}")).expect("cargo sets the version"))
+        .join(",");
+    format!(
+        r#"1 ICON "xylarblox.ico"
+1 24 "xylarblox.manifest"
+1 VERSIONINFO
+FILEVERSION {numbers},0
+PRODUCTVERSION {numbers},0
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "XylarBlox"
+      VALUE "FileDescription", "XylarBlox, a launcher for Roblox"
+      VALUE "FileVersion", "{version}"
+      VALUE "InternalName", "XylarBlox"
+      VALUE "LegalCopyright", "XylarBlox contributors"
+      VALUE "OriginalFilename", "XylarBlox.exe"
+      VALUE "ProductName", "XylarBlox"
+      VALUE "ProductVersion", "{version}"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END
+"#
+    )
 }
 
 fn windows_icon_holding(png: &[u8]) -> Vec<u8> {

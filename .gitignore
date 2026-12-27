@@ -12,3 +12,4 @@ AppDir
 /build/deb/staging
 /build/deb/*.deb
 /build/rpm/*.rpm
+/build/arch/*.pkg.tar.zst

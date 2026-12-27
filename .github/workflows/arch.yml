@@ -1,0 +1,56 @@
+name: Arch package
+
+on:
+  push:
+    branches: ["**"]
+    paths: ["build/arch/**", ".github/workflows/arch.yml"]
+  workflow_dispatch:
+  workflow_call:
+
+concurrency:
+  group: arch-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  arch:
+    name: Build package
+    runs-on: ubuntu-24.04
+    container:
+      image: archlinux:base-devel
+    steps:
+      - name: Install build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            clang git gtk4 libadwaita libsoup3 lld rust webkitgtk-6.0
+
+      - uses: actions/checkout@v7
+
+      - name: Build package
+        run: |
+          useradd --create-home builder
+          chown -R builder .
+          runuser -u builder -- ./build/arch/build.sh
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: XylarBlox-x86_64.pkg.tar.zst
+          path: build/arch/XylarBlox-*.pkg.tar.zst
+          if-no-files-found: error
+
+  install:
+    name: Install on Arch
+    needs: arch
+    runs-on: ubuntu-24.04
+    container:
+      image: archlinux:base
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: XylarBlox-x86_64.pkg.tar.zst
+
+      - name: Install and start
+        run: |
+          pacman -Syu --noconfirm
+          pacman -U --noconfirm ./XylarBlox-*.pkg.tar.zst
+          pacman -Qi xylarblox
+          xylarblox --hardware-report

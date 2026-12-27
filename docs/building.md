@@ -1,6 +1,6 @@
 # Building XylarBlox
 
-Only the Ubuntu package is released for now. Everything else can be built from source.
+The AppImage, the Fedora and Arch packages and the tar.gz are released. Everything else can be built from source.
 
 **Prerequisites:**
 
@@ -53,6 +53,14 @@ The package is written to `build/deb/XylarBlox-v<version>-amd64.deb`. `prepare.s
 ```
 
 The package is written to `build/rpm/XylarBlox-v<version>-x86_64.rpm`. It needs `rpm-build`, `clang`, `lld`, `gtk4-devel`, `libadwaita-devel`, `libsoup3-devel` and `webkitgtk6.0-devel`.
+
+**Build an Arch Linux package:**
+
+```
+./build/arch/build.sh
+```
+
+The package is written to `build/arch/XylarBlox-v<version>-x86_64.pkg.tar.zst`. It is made from the last commit and needs `base-devel`, `cargo`, `clang`, `git`, `lld` and the packages listed under `depends` in [the PKGBUILD](../build/arch/PKGBUILD).
 
 **Gentoo:**
 

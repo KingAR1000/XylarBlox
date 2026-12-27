@@ -28,6 +28,7 @@ Download the file for your system from the [latest release](https://github.com/X
 | System | File | How to install it |
 | --- | --- | --- |
 | Fedora 44 or newer | `.rpm` | `sudo dnf install ./XylarBlox-v*-x86_64.rpm` |
+| Arch, CachyOS, EndeavourOS and Manjaro | `.pkg.tar.zst` | `sudo pacman -U ./XylarBlox-v*-x86_64.pkg.tar.zst` |
 | Linux Mint 21 or newer, Ubuntu 22.04 or newer and most other distributions | `.AppImage` | `chmod +x XylarBlox-v*.AppImage`, then open it |
 | By hand | `.tar.gz` | Unpack it and run `bin/xylarblox`. Needs GTK 4.18 and libadwaita 1.9 |
 

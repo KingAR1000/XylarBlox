@@ -1,0 +1,54 @@
+# Maintainer: Mrmariix <248965667+mrmariixx@users.noreply.github.com>
+
+pkgname=xylarblox
+pkgver=0.54.3
+pkgrel=1
+pkgdesc='Run Roblox Player and Studio on Linux'
+arch=('x86_64')
+url='https://github.com/XylarBloxHQ/XylarBlox'
+license=('GPL-3.0-only AND MIT AND OFL-1.1')
+depends=(
+  'adwaita-icon-theme'
+  'cairo'
+  'desktop-file-utils'
+  'gcc-libs'
+  'glib2'
+  'glibc'
+  'graphene'
+  'gtk4'
+  'hicolor-icon-theme'
+  'libadwaita'
+  'libsoup3'
+  'pango'
+  'shared-mime-info'
+  'webkitgtk-6.0'
+  'xdg-utils'
+)
+makedepends=('cargo' 'clang' 'lld')
+optdepends=(
+  'bubblewrap: hide personal files from Roblox'
+  'mangohud: performance overlay'
+  'vulkan-driver: Metal through Vulkan renderer'
+  'xdg-desktop-portal: file pickers and links'
+)
+options=('!lto' '!debug')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "XylarBlox-$pkgver"
+  cargo build --release --locked --workspace
+}
+
+package() {
+  local app_id=org.xylarblox.XylarBlox
+  local target="${CARGO_TARGET_DIR:-$srcdir/XylarBlox-$pkgver/target}"
+  cd "XylarBlox-$pkgver"
+  install -Dm755 -t "$pkgdir/usr/bin" "$target"/release/{xylarblox,xylarblox-web-window}
+  install -Dm644 -t "$pkgdir/usr/share/applications" "build/flatpak/$app_id.desktop"
+  install -Dm644 -t "$pkgdir/usr/share/metainfo" "build/flatpak/$app_id.metainfo.xml"
+  install -Dm644 -t "$pkgdir/usr/share/mime/packages" "data/$app_id.xml"
+  install -d "$pkgdir/usr/share/icons"
+  cp -r data/icons/hicolor "$pkgdir/usr/share/icons/"
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE LICENSE-QUADRA assets/fonts/*-OFL.txt
+}

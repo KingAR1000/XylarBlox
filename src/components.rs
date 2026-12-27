@@ -26,6 +26,7 @@ pub mod open_link_dialog;
 pub mod play_action;
 pub mod roblox_status;
 pub mod scenery;
+pub mod settings_search;
 #[cfg(target_os = "linux")]
 pub mod switch_roblox_dialog;
 #[cfg(target_os = "linux")]

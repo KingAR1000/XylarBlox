@@ -17,18 +17,29 @@ fn scrolling(clamp: &adw::Clamp) -> gtk::ScrolledWindow {
 }
 
 #[cfg(target_os = "linux")]
+pub struct LazyPage {
+    pub page: gtk::ScrolledWindow,
+    pub fill: std::rc::Rc<dyn Fn()>,
+}
+
+#[cfg(target_os = "linux")]
 pub fn scrollable_filled_once_shown<W: IsA<gtk::Widget>>(
     content: impl FnOnce() -> W + 'static,
-) -> gtk::ScrolledWindow {
+) -> LazyPage {
     let clamp = adw::Clamp::builder().maximum_size(600).build();
     let page = scrolling(&clamp);
     let content = std::cell::Cell::new(Some(content));
-    page.connect_map(move |_| {
+    let fill: std::rc::Rc<dyn Fn()> = std::rc::Rc::new(move || {
         if let Some(content) = content.take() {
             clamp.set_child(Some(&content()));
         }
     });
-    page
+    page.connect_map(gtk::glib::clone!(
+        #[strong]
+        fill,
+        move |_| fill()
+    ));
+    LazyPage { page, fill }
 }
 
 pub const APP_ICON_PNG: &[u8] =

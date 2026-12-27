@@ -666,7 +666,7 @@ inline-view-switcher toggle:checked { background-color: #2c2c2c; color: #ffffff;
 .settings-sidebar row:hover { background-color: rgba(255, 255, 255, 0.07); }
 .settings-sidebar row:selected { background-color: #f0f0f0; }
 .settings-sidebar row:selected label, .settings-sidebar row:selected image { color: #111111; }
-.settings-page > stack > scrolledwindow > viewport > clamp { margin-top: 10px; margin-bottom: 14px; }
+.settings-page stack > scrolledwindow > viewport > clamp { margin-top: 10px; margin-bottom: 14px; }
 list.boxed-list, .card { border-radius: 14px; }
 list.boxed-list > row:first-child { border-top-left-radius: 13px; border-top-right-radius: 13px; }
 list.boxed-list > row:last-child { border-bottom-left-radius: 13px; border-bottom-right-radius: 13px; }
@@ -681,3 +681,4 @@ toast { border-radius: 999px; }
 button.flat { border-radius: 9px; }
 row button:not(.flat):not(.link):not(.tab) { padding: 5px 13px; }
 row.spin spinbutton > button:not(.flat):not(.link):not(.tab) { min-width: 26px; min-height: 26px; padding: 0; border-radius: 8px; }
+.settings-search { margin: 12px 4px 0 12px; min-height: 34px; }

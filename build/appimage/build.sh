@@ -18,7 +18,7 @@ libraries_newer_than_older_systems=(
 download_tool() {
     local name="$1" url="$2"
     if [ ! -x "$tools/$name" ]; then
-        curl -fsSL -o "$tools/$name" "$url"
+        curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o "$tools/$name" "$url"
         chmod +x "$tools/$name"
     fi
 }

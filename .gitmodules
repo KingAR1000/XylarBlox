@@ -1,0 +1,3 @@
+[submodule "modules/XylarBlox.Localization"]
+	path = modules/XylarBlox.Localization
+	url = https://github.com/XylarBloxHQ/XylarBlox.Localization

@@ -12,10 +12,14 @@ ExclusiveArch:  x86_64
 
 Requires:       adwaita-icon-theme
 Requires:       desktop-file-utils
+Requires:       gstreamer1-plugin-libav
+Requires:       gstreamer1-plugins-bad-free
+Requires:       gstreamer1-plugins-good
 Requires:       hicolor-icon-theme
 Requires:       shared-mime-info
 Requires:       xdg-utils
 Recommends:     bubblewrap
+Recommends:     gstreamer1-plugin-openh264
 Recommends:     mesa-vulkan-drivers
 Recommends:     xdg-desktop-portal
 

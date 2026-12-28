@@ -1,3 +1,5 @@
+#[cfg(target_os = "linux")]
+use super::join_box::join_box;
 use super::logs_button::logs_button;
 use super::play_button::play_button;
 use super::playtime_label::playtime_label;
@@ -40,6 +42,10 @@ pub fn client_page(state: &AppState, client: Client) -> gtk::Widget {
     content.append(&play_button);
     #[cfg(not(target_os = "macos"))]
     content.append(&cancel_button(state));
+    #[cfg(target_os = "linux")]
+    if client == Client::Player {
+        content.append(&join_box(state));
+    }
 
     content.upcast()
 }

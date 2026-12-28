@@ -60,6 +60,24 @@ pub fn player_file(state: &AppState) -> Option<PathBuf> {
     settings_file(&prefix, &glib::user_name())
 }
 
+pub fn start_from_the_same(state: &AppState, prefix_directory: &Path) -> anyhow::Result<()> {
+    let username = glib::user_name();
+    let Some(current) = player_file(state) else {
+        return Ok(());
+    };
+    if settings_file(prefix_directory, &username).is_some() {
+        return Ok(());
+    }
+    let folder = prefix_directory
+        .join("root/Users")
+        .join(&username)
+        .join("Library/Roblox");
+    let name = current.file_name().context("The settings have no name")?;
+    std::fs::create_dir_all(&folder)?;
+    std::fs::copy(&current, folder.join(name))?;
+    Ok(())
+}
+
 fn settings_file(prefix: &Path, username: &std::ffi::OsStr) -> Option<PathBuf> {
     let users = prefix.join("root/Users");
     file::newest_in(&users.join(username).join("Library/Roblox"))

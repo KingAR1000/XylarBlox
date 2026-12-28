@@ -1,13 +1,14 @@
 use super::bound_rows::switch_row;
-use crate::localization::{tr, translatable};
+#[cfg(target_os = "linux")]
+use crate::backend::{self, BoostEffect};
+use crate::localization::tr;
+#[cfg(not(target_os = "linux"))]
+use crate::localization::translatable;
 use crate::state::AppState;
 use adw::prelude::*;
+#[cfg(target_os = "linux")]
 use gtk::glib;
 
-#[cfg(target_os = "linux")]
-const BOOST_SUBTITLE: &str = translatable(
-    "Keeps more compiled shaders. With a separate graphics card and six or more cores, also holds the fastest power profile and keeps Roblox's threads ready between frames",
-);
 #[cfg(not(target_os = "linux"))]
 const BOOST_SUBTITLE: &str = translatable(
     "Runs Roblox on the fastest graphics card, unless you already chose one, and stops Windows from slowing it down to save power",
@@ -20,38 +21,33 @@ pub fn performance_group(state: &AppState) -> adw::PreferencesGroup {
         .build();
 
     let boost_row = switch_row(state, "performance-boost", tr("Performance boost"));
+    #[cfg(not(target_os = "linux"))]
     boost_row.set_subtitle(tr(BOOST_SUBTITLE));
-    group.add(&boost_row);
-
-    let ultra_performance_row = switch_row(state, "ultra-performance", tr("Ultra Performance"));
-    ultra_performance_row.set_subtitle(
-        tr("Simpler graphics that keep lights and shadows: low textures, simpler shapes, no grass and no antialiasing. Overrides conflicting FastFlags"),
+    #[cfg(target_os = "linux")]
+    state.follow_properties(
+        &["gpu", "available-gpus", "cpu-core-limit"],
+        glib::clone!(
+            #[weak]
+            boost_row,
+            move |state| boost_row.set_subtitle(what_the_boost_does(state))
+        ),
     );
-    group.add(&ultra_performance_row);
-
-    #[cfg(not(target_os = "macos"))]
-    {
-        let low_end_pc_row = switch_row(state, "low-end-pc", tr("Low-end PC"));
-        low_end_pc_row.set_subtitle(
-            tr("For laptops with little memory or built-in graphics: the lowest quality, no shadows and less memory used"),
-        );
-        only_one_active(&ultra_performance_row, &low_end_pc_row);
-        group.add(&low_end_pc_row);
-    }
+    group.add(&boost_row);
 
     group
 }
 
-fn only_one_active(first: &adw::SwitchRow, second: &adw::SwitchRow) {
-    for (changed, other) in [(first, second), (second, first)] {
-        changed.connect_active_notify(glib::clone!(
-            #[weak]
-            other,
-            move |changed| {
-                if changed.is_active() {
-                    other.set_active(false);
-                }
-            }
-        ));
+#[cfg(target_os = "linux")]
+fn what_the_boost_does(state: &AppState) -> &'static str {
+    match backend::boost_effect(state) {
+        BoostEffect::SeparateCardAndProcessor => tr(
+            "Runs Roblox on your separate graphics card, holds the fastest power profile and keeps Roblox's threads ready between frames",
+        ),
+        BoostEffect::SeparateCard => {
+            tr("Runs Roblox on your separate graphics card and remembers more compiled shaders")
+        }
+        BoostEffect::ShaderCacheOnly => tr(
+            "Remembers more compiled shaders, so games you know stutter less. On built-in graphics don't expect more FPS",
+        ),
     }
 }

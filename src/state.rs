@@ -53,6 +53,7 @@ use serde::{Deserialize, Serialize};
 
 pub const USE_MONITOR_REFRESH_RATE: u32 = 0;
 pub const DEFAULT_VR_RENDER_SCALE: u32 = 70;
+pub const DEFAULT_VKBASALT_SHARPNESS: u32 = 40;
 pub const VR_RENDER_SCALE_RANGE: RangeInclusive<u32> = 40..=150;
 pub const XYLARBLOX_RUNNER: &str = "XylarBlox";
 pub const XYLARBLOX_PREFIX: &str = "XylarBlox";
@@ -243,6 +244,9 @@ mod imp {
             playtime_seconds: u64,
             notify_server_location: bool,
             cpu_core_limit: u32,
+            memory_limit_mb: u32,
+            close_after_leaving: bool,
+            controller_deadzone: u32,
             video_memory_mb: u32,
             block_telemetry: bool,
             block_voice_chat: bool,
@@ -270,9 +274,12 @@ mod imp {
             web_window: bool,
             web_compositing: bool,
             advanced_settings_visible: bool,
-            ultra_performance: bool,
-            low_end_pc: bool,
+            #[serde(skip_serializing_if = "String::is_empty")]
+            video_theme_file: String,
             performance_boost: bool = true,
+            vkbasalt: bool,
+            vkbasalt_sharpness: u32 = DEFAULT_VKBASALT_SHARPNESS,
+            vkbasalt_antialiasing: bool = true,
             game_mode: bool,
             save_power_in_background: bool,
             compress_roblox: bool,
@@ -285,6 +292,7 @@ mod imp {
             custom_ui_page: String,
         }
         unsaved {
+            video_theme_problem: String,
             available_languages: Vec<String>,
             available_runners: Vec<String>,
             available_prefixes: Vec<String>,
@@ -310,6 +318,7 @@ mod imp {
             studio_version: String,
             selected_client: Client = Client::default(),
             running_client: Client = Client::default(),
+            accounts_playing_beside: Vec<String>,
             busy: bool,
             task_can_be_cancelled: bool,
             task_description: String,

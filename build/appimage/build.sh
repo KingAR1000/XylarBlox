@@ -57,6 +57,9 @@ mkdir -p "$bundled_icons"
 cp -r /usr/share/icons/Adwaita/{index.theme,scalable,symbolic} "$bundled_icons/"
 gtk4-update-icon-cache --force --quiet "$bundled_icons"
 
+./video.sh "$appdir"
+cat video-hook.sh >> "$gtk_hook"
+
 mkdir -p "$older_systems"
 for library in "${libraries_newer_than_older_systems[@]}"; do
     library_path="$(ldconfig -p | awk -v name="$library" '$1 == name && /x86-64/ { print $NF; exit }')"

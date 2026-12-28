@@ -1,4 +1,6 @@
 mod client_page;
+#[cfg(target_os = "linux")]
+mod join_box;
 mod logs_button;
 #[cfg_attr(target_os = "macos", path = "macos_play_button.rs")]
 mod play_button;

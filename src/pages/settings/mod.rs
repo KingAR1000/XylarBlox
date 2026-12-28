@@ -4,6 +4,8 @@ mod about;
 mod account;
 #[cfg(not(target_os = "macos"))]
 mod advanced;
+#[cfg(target_os = "linux")]
+mod ai_tools;
 mod bound_rows;
 #[cfg(target_os = "linux")]
 mod butter_access;
@@ -65,6 +67,10 @@ mod studio;
 mod support;
 #[cfg(not(target_os = "macos"))]
 mod updates;
+#[cfg(target_os = "linux")]
+mod video_theme;
+#[cfg(target_os = "linux")]
+mod vkbasalt;
 #[cfg(target_os = "linux")]
 mod vr;
 #[cfg(target_os = "linux")]

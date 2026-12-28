@@ -15,6 +15,10 @@ use super::rosemary_runtime::rosemary_runtime_group;
 use super::session::session_group;
 use super::support::support_group;
 use super::updates::launcher_version_row;
+#[cfg(target_os = "linux")]
+use super::video_theme::video_theme_group;
+#[cfg(target_os = "linux")]
+use super::vkbasalt::vkbasalt_group;
 #[cfg(target_os = "windows")]
 use super::windows_checkup::windows_checkup_group;
 #[cfg(target_os = "windows")]
@@ -57,6 +61,8 @@ pub fn general_section(state: &AppState) -> gtk::Box {
 
     let section = gtk::Box::new(gtk::Orientation::Vertical, 12);
     section.append(&group);
+    #[cfg(target_os = "linux")]
+    section.append(&video_theme_group(state));
     section.append(&discord_group(state));
     #[cfg(target_os = "linux")]
     section.append(&rosemary_runtime_group(state));
@@ -65,6 +71,8 @@ pub fn general_section(state: &AppState) -> gtk::Box {
     section.append(&windows_checkup_group(state));
     #[cfg(target_os = "linux")]
     section.append(&graphics_group(state));
+    #[cfg(target_os = "linux")]
+    section.append(&vkbasalt_group(state));
     #[cfg(target_os = "linux")]
     section.append(&gamescope_group(state));
     #[cfg(target_os = "linux")]

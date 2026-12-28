@@ -77,10 +77,10 @@ fn remove_logs_older_than(prefix_directory: &Path, age: Duration) -> anyhow::Res
     remove_all(logs)
 }
 
-pub fn remove_traces(prefix_directory: &Path) -> anyhow::Result<u64> {
+pub fn remove_traces(prefix_directory: &Path, log_file: &Path) -> anyhow::Result<u64> {
     let mut paths = cached_paths(prefix_directory);
     paths.extend(trace_paths(prefix_directory));
-    paths.push(launch::log_file());
+    paths.push(log_file.to_owned());
     remove_all(paths)
 }
 

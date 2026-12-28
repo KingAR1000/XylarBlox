@@ -89,6 +89,14 @@ pub fn remove_current(state: &AppState) {
     }
 }
 
+pub fn directory_beside(state: &AppState, name: &str) -> Option<PathBuf> {
+    let is_another_account =
+        name != state.account() && names(state).iter().any(|known| known == name);
+    prefix::directory_for(&state.prefix())
+        .filter(|_| is_another_account)
+        .map(|prefix_directory| parked_directory(&prefix_directory, name))
+}
+
 pub fn session_directories(state: &AppState) -> Vec<PathBuf> {
     let Some(prefix_directory) = prefix::directory_for(&state.prefix()) else {
         return Vec::new();

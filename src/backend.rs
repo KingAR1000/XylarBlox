@@ -8,7 +8,10 @@ mod butter_access;
 mod cache;
 mod captures;
 mod controller_access;
+mod controllers;
 mod core_dumps;
+mod core_pinning;
+mod cores;
 mod cpu_limit;
 mod data_folders;
 mod desktop_entries;
@@ -30,11 +33,13 @@ mod game_mode;
 mod gamescope;
 mod gpus;
 mod handlers;
+mod implicit_layer;
 mod launch;
 mod launch_request;
 mod live_log;
 mod log_buffer;
 mod mangohud;
+mod memory_limit;
 mod mime_defaults;
 mod mods;
 mod neural_rendering;
@@ -56,11 +61,14 @@ mod runners;
 mod server_history;
 mod server_location;
 mod session_vault;
+mod side_windows;
 mod sign_in_watch;
 mod steamvr;
+mod studio_mcp;
 mod touchpad;
 mod unpack;
 mod updater;
+mod vkbasalt;
 mod vpn_guard;
 mod vr;
 mod vr_access;
@@ -74,9 +82,6 @@ mod windows_checkup;
 #[cfg(test)]
 #[path = "backend/windows/client_settings.rs"]
 mod windows_client_settings;
-#[cfg(test)]
-#[path = "backend/windows/cores.rs"]
-mod windows_cores;
 #[cfg(test)]
 #[path = "backend/windows/gpu_preference.rs"]
 mod windows_gpu_preference;
@@ -96,6 +101,10 @@ pub use butter_access::missing as missing_butter_access;
 pub use captures::newest as newest_captures;
 pub use controller_access::{
     command_to_change as controller_access_command, is_granted as controller_access_is_granted,
+};
+pub use controllers::{
+    WIDEST_DEADZONE, connected as connected_controllers,
+    deadzone_is_supported as controller_deadzone_is_supported,
 };
 pub use desktop_entries::{GameShortcut, Shortcut};
 pub use diagnostics::{
@@ -119,6 +128,15 @@ pub use mods::{disabled_units as disabled_mods, enable_unit as enable_mod, folde
 pub use neural_rendering::{
     PROJECT_PAGE as NEURAL_RENDERING_PAGE, Readiness as NeuralRenderingReadiness,
     readiness as neural_rendering_readiness,
+};
+pub use performance::BoostEffect;
+pub use studio_mcp::{
+    AiTool, ConnectionStatus as AiToolStatus, Readiness as StudioMcpReadiness,
+    become_the_server as serve_studio_mcp, readiness as studio_mcp_readiness,
+    settings_for_other_tools as studio_mcp_settings,
+};
+pub use vkbasalt::{
+    is_installed as vkbasalt_is_installed, own_configuration_file as vkbasalt_configuration_file,
 };
 pub use vr_access::missing as missing_vr_access;
 
@@ -499,6 +517,26 @@ pub fn remove_current_account(state: &AppState) {
     accounts::remove_current(state);
 }
 
+pub fn accounts_beside(state: &AppState) -> Vec<String> {
+    let current = state.account();
+    account_names(state)
+        .into_iter()
+        .filter(|name| *name != current)
+        .collect()
+}
+
+pub fn can_play_beside(state: &AppState) -> bool {
+    side_windows::can_open(state)
+}
+
+pub fn play_beside(state: &AppState, account: &str) {
+    side_windows::open(state, account);
+}
+
+pub fn stop_playing_beside(account: &str) {
+    side_windows::close(account);
+}
+
 pub fn clear_roblox_cache(state: &AppState, when_finished: impl FnOnce(u64) + 'static) {
     cache::clear(state, when_finished);
 }
@@ -674,6 +712,41 @@ pub fn set_handler_enabled(state: &AppState, handler: Handler, enabled: bool) {
     }
 }
 
+pub fn look_up_ai_tool(tool: AiTool, when_known: impl FnOnce(AiToolStatus) + 'static) {
+    run_quietly(
+        move || Ok(tool.status()),
+        move |status| when_known(status.unwrap_or(AiToolStatus::NotInstalled)),
+    );
+}
+
+pub fn change_ai_tool(
+    state: &AppState,
+    tool: AiTool,
+    connects: bool,
+    when_finished: impl FnOnce() + 'static,
+) {
+    let state = state.clone();
+    run_quietly(
+        move || {
+            if connects {
+                tool.connect()
+            } else {
+                tool.disconnect()
+            }
+        },
+        move |changed| {
+            if let Err(error) = changed {
+                state.report_error(&format!("{error:#}"));
+            }
+            when_finished();
+        },
+    );
+}
+
+pub fn boost_effect(state: &AppState) -> BoostEffect {
+    launch::tuning(state).boost_effect()
+}
+
 pub fn web_window_is_installed() -> bool {
     web_window::is_installed()
 }
@@ -686,6 +759,7 @@ pub fn stop(state: &AppState) {
     if state.running() && !state.stopping() {
         state.set_stopping(true);
         launch::stop_roblox();
+        side_windows::close_all();
     }
 }
 

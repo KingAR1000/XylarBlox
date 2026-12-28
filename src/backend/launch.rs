@@ -1,15 +1,14 @@
 use super::after_playing::Cleanup;
 use super::handlers::{self, StudioSignIn};
 use super::launch_request::StudioTarget;
-use super::performance::GraphicsPreset;
 use super::runners::Runner;
 use super::session_vault::{self, OpenSession};
 use super::vr::{self, VrSession};
 use super::web_window::{RunningWebWindow, WebWindow};
 use super::{
-    blocked_hosts, core_dumps, cpu_limit, fast_flags, file_isolation, game_mode, gamescope, gpus,
-    live_log, mangohud, mods, paths, performance, power_profile, prefix, privacy_limits,
-    release_channel, roblox, vpn_guard,
+    blocked_hosts, controllers, core_dumps, cpu_limit, fast_flags, file_isolation, game_mode,
+    gamescope, gpus, live_log, mangohud, memory_limit, mods, paths, performance, power_profile,
+    prefix, privacy_limits, release_channel, roblox, side_windows, vkbasalt, vpn_guard,
 };
 use crate::state::{
     AppState, Client, CommandKey, FastFlags, PresentationMode, Renderer, SwapInterval, TitleBar,
@@ -22,7 +21,7 @@ use nix::sys::prctl::set_pdeathsig;
 use nix::sys::signal::{Signal, killpg, raise};
 use nix::unistd::{Pid, getppid};
 use std::cell::RefCell;
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::fs::{self, File};
 use std::io::Write;
 use std::os::unix::process::CommandExt;
@@ -33,16 +32,24 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 const LOG_FILE: &str = "roblox.log";
-const FORCE_STOP_DELAY: Duration = Duration::from_secs(10);
+const PREFIX_VARIABLE: &str = "ROSEMARY_PREFIX";
+pub const FORCE_STOP_DELAY: Duration = Duration::from_secs(10);
 const PROTOCOL_STRING_ARGUMENT: &str = "-protocolString";
 const VULKAN_DRIVERS_VARIABLE: &str = "VK_DRIVER_FILES";
 const FREED_MEMORY_DELAY_VARIABLE: &str = "MIMALLOC_PURGE_DELAY";
+const ALLOCATOR_VARIABLES_PREFIX: &str = "MIMALLOC_";
 const HUGE_PAGES_VARIABLE: &str = "ROSEMARY_HUGE_PAGES";
 const LEAST_MEMORY_FOR_HUGE_PAGES_MIB: u64 = 12 * 1024;
 const PRELOAD_VARIABLE: &str = "LD_PRELOAD";
 const VARIABLES_THAT_BREAK_WRAPPERS: [&str; 2] = [VULKAN_DRIVERS_VARIABLE, PRELOAD_VARIABLE];
 const MANGOHUD_VARIABLE: &str = "MANGOHUD";
 const GIO_MODULES_VARIABLE: &str = "GIO_EXTRA_MODULES";
+const VIDEO_VARIABLES_OF_THE_APPIMAGE: [&str; 4] = [
+    "GST_PLUGIN_SYSTEM_PATH_1_0",
+    "GST_REGISTRY_1_0",
+    "GST_REGISTRY_FORK",
+    "LIBVA_DRIVERS_PATH",
+];
 
 struct RunningRoblox {
     process_group: i32,
@@ -75,29 +82,28 @@ pub fn start_roblox(
         None => renderer_for(state, Client::Player),
     };
     let (chosen_flags, removed_flags) = flags_for_renderer(renderer, state.fast_flags());
-    let mut fast_flags = match vr_session {
+    let fast_flags = match vr_session {
         Some(_) => vr::with_opengl_renderer(chosen_flags),
         None => chosen_flags,
     };
-    let graphics_preset = GraphicsPreset::chosen_in(state);
-    if let Some(preset) = &graphics_preset {
-        fast_flags = preset.applied_to(fast_flags);
-    }
     fast_flags::write_client_settings(&fast_flags)?;
     if let Some(prefix_directory) = prefix::directory_for(&state.prefix()) {
         release_channel::keep_player_on_production(&prefix_directory);
     }
 
     let (cap, mut settings_log) = super::roblox_settings::launch_settings(state);
-    let environment = rosemary_environment(state, Client::Player, vr_session, cap);
-    let mut command = rosemary_command(state, Client::Player, &runner.executable, environment)?;
+    let prefix_directory = prefix::location_of(&state.prefix());
+    let environment = rosemary_environment(state, Client::Player, vr_session, cap)?;
+    let mut command = rosemary_command(
+        state,
+        Client::Player,
+        &runner.executable,
+        environment,
+        prefix_directory.as_deref(),
+    )?;
     command.arg(roblox::app_path(Client::Player));
     if let Some(launch_uri) = launch_uri {
         command.args([PROTOCOL_STRING_ARGUMENT, launch_uri]);
-    }
-    if let Some(preset) = &graphics_preset {
-        settings_log.push('\n');
-        settings_log.push_str(&preset.log_line());
     }
     if !removed_flags.is_empty() {
         settings_log.push_str(&format!(
@@ -138,8 +144,9 @@ pub fn start_studio(
         state.studio_fast_flags(),
     );
     fast_flags::write_studio_client_settings(&studio_flags)?;
-    let environment = rosemary_environment(state, Client::Studio, None, None);
-    let mut command = rosemary_command(state, Client::Studio, &runner.executable, environment)?;
+    let environment = rosemary_environment(state, Client::Studio, None, None)?;
+    let mut command =
+        rosemary_command(state, Client::Studio, &runner.executable, environment, None)?;
     command
         .arg(roblox::app_path(Client::Studio))
         .args(studio_arguments(state, target));
@@ -152,6 +159,29 @@ pub fn start_studio(
         studio_sign_in_problem(),
         None,
     )
+}
+
+pub fn command_beside(
+    state: &AppState,
+    runner: &Runner,
+    prefix_directory: &Path,
+) -> anyhow::Result<Command> {
+    let (cap, _) = super::roblox_settings::launch_settings(state);
+    let mut environment = rosemary_environment(state, Client::Player, None, cap)?;
+    environment.retain(|(name, _)| name != PREFIX_VARIABLE);
+    environment.push((
+        PREFIX_VARIABLE.to_owned(),
+        prefix_directory.display().to_string(),
+    ));
+    let mut command = rosemary_command(
+        state,
+        Client::Player,
+        &runner.executable,
+        environment,
+        Some(prefix_directory),
+    )?;
+    command.arg(roblox::app_path(Client::Player));
+    Ok(command)
 }
 
 fn studio_sign_in_problem() -> Option<String> {
@@ -197,7 +227,12 @@ fn run(
     }
     let log_reader = File::open(&log_path)?;
     let output = log.try_clone()?;
-    let isolation = isolation_words(state, client, &runner.executable)?;
+    let isolation = isolation_words(
+        state,
+        client,
+        &runner.executable,
+        prefix::location_of(&state.prefix()).as_deref(),
+    )?;
     let open_session = session_vault::open(state)
         .context("Your encrypted Roblox sign-in couldn't be unlocked. Unlock your keyring and try again, or turn off \"Encrypt my saved sign-in\" in Settings and sign in again")?;
     let web_window =
@@ -236,6 +271,7 @@ fn run(
     state.set_running_client(client);
     state.set_running(true);
     vpn_guard::close_roblox_without_a_vpn(state);
+    memory_limit::close_roblox_above_the_limit(state, process);
     if tuning(state).spends_more_processor_power() {
         power_profile::hold_fastest();
     }
@@ -264,7 +300,9 @@ fn run(
         game_mode::stop();
         clean_up(&state).await;
         lock_session(&state, open_session).await;
-        let crashed = !exited_cleanly && !state.stopping();
+        let was_asked_to_stop = state.stopping();
+        side_windows::wait_until_closed(&state).await;
+        let crashed = !exited_cleanly && !was_asked_to_stop;
         let mut mods_are_to_blame = false;
         if client == Client::Player {
             state.set_playtime_seconds(state.playtime_seconds() + started_at.elapsed().as_secs());
@@ -300,7 +338,7 @@ async fn clean_up(state: &AppState) {
     }
 }
 
-async fn lock_session(state: &AppState, open_session: Option<OpenSession>) {
+pub async fn lock_session(state: &AppState, open_session: Option<OpenSession>) {
     let Some(open_session) = open_session else {
         return;
     };
@@ -315,7 +353,7 @@ async fn lock_session(state: &AppState, open_session: Option<OpenSession>) {
     }
 }
 
-fn start_web_window(
+pub fn start_web_window(
     web_window: WebWindow,
     roblox: &mut Command,
     log: &mut File,
@@ -386,12 +424,12 @@ fn second_launch(
     command
         .arg(app)
         .arg(link)
-        .env_remove(GIO_MODULES_VARIABLE)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
+    drop_variables_only_xylarblox_needs(&mut command);
     if let Some(prefix_directory) = prefix_directory {
-        command.env("ROSEMARY_PREFIX", prefix_directory);
+        command.env(PREFIX_VARIABLE, prefix_directory);
     }
     command
 }
@@ -417,7 +455,7 @@ pub fn stop_roblox() {
             .stdout(Stdio::null())
             .stderr(Stdio::null());
         if let Some(prefix_directory) = &running_roblox.prefix_directory {
-            stop_prefix_server.env("ROSEMARY_PREFIX", prefix_directory);
+            stop_prefix_server.env(PREFIX_VARIABLE, prefix_directory);
         }
         if let Ok(mut stopping) = stop_prefix_server.spawn() {
             std::thread::spawn(move || stopping.wait());
@@ -433,7 +471,7 @@ fn is_still_running(process_group: i32) -> bool {
     })
 }
 
-fn signal_process_group(process_group: i32, signal: Signal) {
+pub fn signal_process_group(process_group: i32, signal: Signal) {
     let _ = killpg(Pid::from_raw(process_group), signal);
 }
 
@@ -472,7 +510,7 @@ fn flags_for_renderer(renderer: Renderer, flags: FastFlags) -> (FastFlags, Vec<&
     }
 }
 
-fn tuning(state: &AppState) -> performance::Tuning {
+pub fn tuning(state: &AppState) -> performance::Tuning {
     let available_cores = std::thread::available_parallelism().map_or(1, |cores| cores.get());
     let usable_cores = match state.cpu_core_limit() as usize {
         0 => available_cores,
@@ -490,6 +528,7 @@ fn rosemary_command(
     client: Client,
     rosemary: &Path,
     environment: Vec<(String, String)>,
+    prefix_directory: Option<&Path>,
 ) -> anyhow::Result<Command> {
     let mut words: Vec<OsString> = launch_wrapper_words(&launch_wrapper_for(state, client))?
         .into_iter()
@@ -499,7 +538,7 @@ fn rosemary_command(
     if inside_gamescope {
         words.extend(gamescope::command_words(state, rosemary)?);
     }
-    words.extend(isolation_words(state, client, rosemary)?);
+    words.extend(isolation_words(state, client, rosemary, prefix_directory)?);
     let chosen_by_user = match client {
         Client::Player => state.environment_variables(),
         Client::Studio => state.studio_environment_variables(),
@@ -514,7 +553,8 @@ fn rosemary_command(
                     .any(|variable| variable.name == *name)
         });
     let mut command = command_through(&words, rosemary, only_for_rosemary);
-    command.env_remove(GIO_MODULES_VARIABLE);
+    drop_variables_only_xylarblox_needs(&mut command);
+    drop_inherited_allocator_settings(&mut command);
     command.envs(for_wrappers_too);
     Ok(command)
 }
@@ -530,13 +570,13 @@ fn isolation_words(
     state: &AppState,
     client: Client,
     rosemary: &Path,
+    prefix_directory: Option<&Path>,
 ) -> anyhow::Result<Vec<OsString>> {
     if !state.isolate_files() || client == Client::Studio || state.vr() {
         return Ok(Vec::new());
     }
-    let prefix_directory =
-        prefix::location_of(&state.prefix()).context("The prefix couldn't be found.")?;
-    file_isolation::command_words(rosemary, &prefix_directory, state.isolate_desktop())
+    let prefix_directory = prefix_directory.context("The prefix couldn't be found.")?;
+    file_isolation::command_words(rosemary, prefix_directory, state.isolate_desktop())
 }
 
 fn command_through(
@@ -546,6 +586,7 @@ fn command_through(
 ) -> Command {
     let Some((program, arguments)) = words.split_first() else {
         let mut command = Command::new(rosemary);
+        drop_inherited_allocator_settings(&mut command);
         command.envs(only_for_rosemary);
         return command;
     };
@@ -562,11 +603,34 @@ fn command_through(
     command
 }
 
+fn drop_variables_only_xylarblox_needs(command: &mut Command) {
+    command.env_remove(GIO_MODULES_VARIABLE);
+    if std::env::var_os("APPDIR").is_some() {
+        for variable in VIDEO_VARIABLES_OF_THE_APPIMAGE {
+            command.env_remove(variable);
+        }
+    }
+}
+
+fn drop_inherited_allocator_settings(command: &mut Command) {
+    for (name, _) in std::env::vars_os().filter(|(name, _)| is_allocator_setting(name)) {
+        if !command.get_envs().any(|(chosen, _)| chosen == name) {
+            command.env_remove(name);
+        }
+    }
+}
+
+fn is_allocator_setting(name: &OsStr) -> bool {
+    name.as_encoded_bytes()
+        .get(..ALLOCATOR_VARIABLES_PREFIX.len())
+        .is_some_and(|start| start.eq_ignore_ascii_case(ALLOCATOR_VARIABLES_PREFIX.as_bytes()))
+}
+
 fn launch_wrapper_words(wrapper: &str) -> anyhow::Result<Vec<String>> {
     shlex::split(wrapper).context("A quote in the launch wrapper is missing its closing pair.")
 }
 
-fn end_when_xylarblox_ends(command: &mut Command) {
+pub fn end_when_xylarblox_ends(command: &mut Command) {
     let xylarblox = Pid::from_raw(std::process::id() as i32);
 
     unsafe {
@@ -591,14 +655,14 @@ fn rosemary_environment(
     client: Client,
     vr_session: Option<&VrSession>,
     player_cap: Option<i64>,
-) -> Vec<(String, String)> {
+) -> anyhow::Result<Vec<(String, String)>> {
     let mut environment = match client {
         Client::Player => tuning(state).environment(),
         Client::Studio => Vec::new(),
     };
 
     if let Some(prefix_directory) = prefix::directory_for(&state.prefix()) {
-        environment.push(("ROSEMARY_PREFIX", prefix_directory.display().to_string()));
+        environment.push((PREFIX_VARIABLE, prefix_directory.display().to_string()));
         environment.push(("ROSEMARY_PREFIX_SETUP", "download".to_owned()));
     }
 
@@ -615,6 +679,14 @@ fn rosemary_environment(
         if client == Client::Player {
             environment.push(("ROSEMARY_GL_PERSISTENT_UNIFORMS", "1".to_owned()));
         }
+        if !vr_session.is_some_and(VrSession::runs_on_zink) {
+            environment.extend(gpus::opengl_environment(
+                &state.gpu(),
+                state.performance_boost() || vr_session.is_some(),
+            ));
+        } else if let Some(device) = gpus::device_select_value(&state.gpu()) {
+            environment.push(("MESA_VK_DEVICE_SELECT", device.to_owned()));
+        }
     } else {
         if let Some(presentation_mode) = presentation_mode_value(presentation_mode) {
             environment.push((
@@ -626,19 +698,20 @@ fn rosemary_environment(
             environment.push(("MESA_VK_DEVICE_SELECT", device.to_owned()));
             environment.push(("MESA_VK_DEVICE_SELECT_FORCE_DEFAULT_DEVICE", "1".to_owned()));
         }
+        if client == Client::Player {
+            environment.extend(vkbasalt::environment(state)?);
+        }
     }
 
     if let Some(megabytes) = video_memory_value(state.video_memory_mb()) {
         environment.push(("ROSEMARY_VIDEO_MEMORY_MB", megabytes));
     }
 
-    let saves_memory =
-        state.low_end_pc() || gpus::are_all_older_built_in_amd(&state.available_gpus());
-    if saves_memory && client == Client::Player {
-        environment.push((FREED_MEMORY_DELAY_VARIABLE, "0".to_owned()));
-        if !has_memory_for_huge_pages(total_memory_mib()) {
-            environment.push((HUGE_PAGES_VARIABLE, "0".to_owned()));
-        }
+    if client == Client::Player {
+        environment.extend(memory_savings(
+            total_memory_mib(),
+            gpus::are_all_older_built_in_amd(&state.available_gpus()),
+        ));
     }
 
     if state.mangohud() && client == Client::Player {
@@ -666,6 +739,13 @@ fn rosemary_environment(
     });
     if let Some(rate) = refresh_rate {
         environment.push(("ROSEMARY_SCREEN_REFRESH_RATE", rate.to_string()));
+    }
+
+    if state.controller_deadzone() > 0 {
+        environment.push((
+            controllers::DEADZONE_VARIABLE,
+            state.controller_deadzone().to_string(),
+        ));
     }
 
     if let Some(hosts) = blocked_hosts::chosen_in(state) {
@@ -725,7 +805,19 @@ fn rosemary_environment(
         environment.extend(vr_session.environment());
     }
 
-    environment
+    Ok(environment)
+}
+
+fn memory_savings(total_mib: u64, graphics_share_the_memory: bool) -> Vec<(&'static str, String)> {
+    let short_of_memory = !has_memory_for_huge_pages(total_mib);
+    let mut savings = Vec::new();
+    if short_of_memory || graphics_share_the_memory {
+        savings.push((FREED_MEMORY_DELAY_VARIABLE, "0".to_owned()));
+    }
+    if short_of_memory {
+        savings.push((HUGE_PAGES_VARIABLE, "0".to_owned()));
+    }
+    savings
 }
 
 fn has_memory_for_huge_pages(total_mib: u64) -> bool {
@@ -853,7 +945,7 @@ mod tests {
             assert_eq!(cap, Some(requested));
             let output = Command::new(&runner)
                 .arg(&guest)
-                .envs(rosemary_environment(&state, Client::Player, None, cap))
+                .envs(rosemary_environment(&state, Client::Player, None, cap).unwrap())
                 .output()
                 .unwrap();
             assert!(
@@ -899,6 +991,7 @@ mod tests {
         let state: AppState = glib::Object::new();
         let launches_with = |client, name: &str, value: &str| {
             rosemary_environment(&state, client, None, None)
+                .unwrap()
                 .contains(&(name.to_owned(), value.to_owned()))
         };
         state.set_available_gpus(vec![
@@ -949,12 +1042,13 @@ mod tests {
         state.set_mangohud(true);
         state.set_performance_boost(true);
         let names: Vec<String> = rosemary_environment(&state, Client::Studio, None, None)
+            .unwrap()
             .into_iter()
             .map(|(name, _)| name)
             .collect();
         assert!(!names.iter().any(|name| name == "MANGOHUD"));
         assert!(!names.iter().any(|name| name == "ROSEMARY_ULOCK_SPINS"));
-        let player = rosemary_environment(&state, Client::Player, None, None);
+        let player = rosemary_environment(&state, Client::Player, None, None).unwrap();
         assert!(player.iter().any(|(name, _)| name == "MANGOHUD"));
     }
 
@@ -967,16 +1061,29 @@ mod tests {
     }
 
     #[test]
-    fn only_the_player_on_a_low_end_pc_saves_memory() {
-        let state: AppState = glib::Object::new();
-        let saves_memory = |state: &AppState, client| {
-            rosemary_environment(state, client, None, None)
-                .contains(&(FREED_MEMORY_DELAY_VARIABLE.to_owned(), "0".to_owned()))
+    fn computers_short_of_memory_save_it_by_themselves() {
+        let names = |total, shared| -> Vec<&str> {
+            memory_savings(total, shared)
+                .into_iter()
+                .map(|(name, _)| name)
+                .collect()
         };
-        assert!(!saves_memory(&state, Client::Player));
-        state.set_low_end_pc(true);
-        assert!(saves_memory(&state, Client::Player));
-        assert!(!saves_memory(&state, Client::Studio));
+        assert_eq!(
+            names(7_800, false),
+            [FREED_MEMORY_DELAY_VARIABLE, HUGE_PAGES_VARIABLE]
+        );
+        assert_eq!(names(15_324, true), [FREED_MEMORY_DELAY_VARIABLE]);
+        assert!(names(15_324, false).is_empty());
+    }
+
+    #[test]
+    fn only_allocator_settings_of_the_desktop_are_dropped() {
+        for name in ["MIMALLOC_PURGE_DELAY", "mimalloc_arena_reserve"] {
+            assert!(is_allocator_setting(OsStr::new(name)), "{name}");
+        }
+        for name in ["MIMALLOC", "ROSEMARY_HUGE_PAGES", ""] {
+            assert!(!is_allocator_setting(OsStr::new(name)), "{name}");
+        }
     }
 
     #[test]
@@ -1042,8 +1149,8 @@ mod tests {
         state.set_renderer(Renderer::OpenGl);
         let rosemary = Path::new("/rosemary");
         let command_for = |state: &AppState| {
-            let environment = rosemary_environment(state, Client::Player, None, None);
-            rosemary_command(state, Client::Player, rosemary, environment).unwrap()
+            let environment = rosemary_environment(state, Client::Player, None, None).unwrap();
+            rosemary_command(state, Client::Player, rosemary, environment, None).unwrap()
         };
         let reaches_every_program = |command: &Command| {
             command
@@ -1079,6 +1186,7 @@ mod tests {
         let state: AppState = glib::Object::new();
         let hides = |state: &AppState, client| {
             rosemary_environment(state, client, None, None)
+                .unwrap()
                 .iter()
                 .any(|(name, _)| name == gamescope::HIDDEN_CURSOR_LETS_IT_LOCK_THE_MOUSE.0)
         };
@@ -1095,6 +1203,7 @@ mod tests {
         state.set_gamescope_fps_limit(90);
         let sent = |state: &AppState, wanted: &str| {
             rosemary_environment(state, Client::Player, None, None)
+                .unwrap()
                 .into_iter()
                 .find_map(|(name, value)| (name == wanted).then_some(value))
         };
@@ -1120,15 +1229,20 @@ mod tests {
         state.set_isolate_files(true);
         let rosemary = Path::new("/rosemary");
         assert!(
-            isolation_words(&state, Client::Studio, rosemary)
+            isolation_words(&state, Client::Studio, rosemary, None)
                 .unwrap()
                 .is_empty()
         );
         state.set_vr(true);
         assert!(
-            isolation_words(&state, Client::Player, rosemary)
-                .unwrap()
-                .is_empty()
+            isolation_words(
+                &state,
+                Client::Player,
+                rosemary,
+                prefix::location_of(&state.prefix()).as_deref(),
+            )
+            .unwrap()
+            .is_empty()
         );
     }
 

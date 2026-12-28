@@ -24,8 +24,11 @@ impl Vault {
             let holds_a_sign_in = files
                 .iter()
                 .any(|file| account::holds_session(&String::from_utf8_lossy(&file.contents)));
-            let document = sealed_file::sealed(&files, holds_a_sign_in, key)?;
-            write_privately(&self.sealed_file, &document)?;
+            let was_opened_here = self.memory_folder.exists();
+            if holds_a_sign_in || was_opened_here || !self.holds_a_sign_in() {
+                let document = sealed_file::sealed(&files, holds_a_sign_in, key)?;
+                write_privately(&self.sealed_file, &document)?;
+            }
         }
         self.remove_readable_files()
     }
@@ -266,6 +269,20 @@ mod tests {
         assert_eq!(vault.saved_texts(&KEY).unwrap(), ["newer"]);
         assert!(!vault.holds_a_sign_in());
         assert!(!vault.memory_folder.exists());
+    }
+
+    #[test]
+    fn roblox_started_by_something_else_cannot_erase_the_sign_in() {
+        let place = Place::signed_in("stray");
+        let vault = place.vault();
+        vault.lock(&KEY).unwrap();
+        fs::create_dir_all(vault.cookies_of("someone")).unwrap();
+        fs::write(place.player_file(), "signed out").unwrap();
+
+        vault.open_in_memory(&KEY).unwrap();
+        assert_eq!(fs::read_to_string(place.player_file()).unwrap(), SESSION);
+        vault.lock(&KEY).unwrap();
+        assert!(vault.holds_a_sign_in());
     }
 
     #[test]

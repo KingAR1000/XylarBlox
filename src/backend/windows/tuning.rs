@@ -1,17 +1,10 @@
 use super::background::run_quietly;
-use super::performance::GraphicsPreset;
 use super::{client_settings, compression, gpu_preference, roblox};
 use crate::state::{AppState, Client, FastFlags};
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
-const PROPERTIES_THAT_DECIDE_FLAGS: [&str; 5] = [
-    "fast-flags",
-    "studio-fast-flags",
-    "ultra-performance",
-    "low-end-pc",
-    "graphics-api",
-];
+const PROPERTIES_THAT_DECIDE_FLAGS: [&str; 3] = ["fast-flags", "studio-fast-flags", "graphics-api"];
 
 static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 
@@ -24,14 +17,8 @@ pub struct Tuning {
 
 impl Tuning {
     pub fn wanted_by(state: &AppState) -> Self {
-        let flags = state.fast_flags();
         Self {
-            player_flags: state
-                .graphics_api()
-                .applied_to(match GraphicsPreset::chosen_in(state) {
-                    Some(preset) => preset.applied_to(flags),
-                    None => flags,
-                }),
+            player_flags: state.graphics_api().applied_to(state.fast_flags()),
             studio_flags: state.studio_fast_flags(),
             fastest_gpu: state.performance_boost(),
             compressed: state.compress_roblox(),

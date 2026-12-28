@@ -21,7 +21,8 @@ apt-get install -y --no-install-recommends \
     libxcb-render0-dev libxcb-shm0-dev libxrandr-dev libxcursor-dev libxi-dev libxdamage-dev \
     libxfixes-dev libxinerama-dev libxkbcommon-dev libepoxy-dev libgraphene-1.0-dev \
     libgdk-pixbuf-2.0-dev libappstream-dev libvulkan-dev libdrm-dev librsvg2-dev \
-    libcairo2-dev libwebkitgtk-6.0-dev libsoup-3.0-dev
+    libcairo2-dev libwebkitgtk-6.0-dev libsoup-3.0-dev \
+    libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libgstreamer-plugins-bad1.0-dev
 
 mkdir -p "$sources"
 cd "$sources"

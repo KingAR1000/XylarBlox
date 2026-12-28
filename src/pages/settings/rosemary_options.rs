@@ -1,5 +1,5 @@
 use super::bound_rows::{choice_row, named_choice_row, number_entry, switch_row};
-use super::controller_access::controller_access_row;
+use super::controller_access::{connected_controllers_row, controller_access_row, deadzone_row};
 use super::mangohud::mangohud_row;
 use crate::backend;
 use crate::localization::tr;
@@ -31,12 +31,6 @@ pub fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
     let swap_interval_row =
         choice_row::<SwapInterval>(state, "opengl-swap-interval", tr("OpenGL frame pacing"));
     swap_interval_row.set_subtitle(tr("The same choice for the OpenGL renderer."));
-
-    state
-        .bind_property("renderer", &gpu_row, "sensitive")
-        .transform_to(|_, renderer: Renderer| Some(renderer != Renderer::OpenGl))
-        .sync_create()
-        .build();
 
     state
         .bind_property("renderer", &presentation_mode_row, "sensitive")
@@ -112,6 +106,8 @@ pub fn input_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&plain_ctrl_click_row);
     group.add(&web_window_row(state));
     group.add(&web_compositing_row(state));
+    group.add(&connected_controllers_row());
+    group.add(&deadzone_row(state));
     if let Some(controller_access_row) = controller_access_row() {
         group.add(&controller_access_row);
     }

@@ -1,6 +1,6 @@
 # Building XylarBlox
 
-The AppImage, the Fedora and Arch packages and the tar.gz are released. Everything else can be built from source.
+The AppImage, the Ubuntu, Fedora and Arch packages and the tar.gz are released. Everything else can be built from source.
 
 **Prerequisites:**
 

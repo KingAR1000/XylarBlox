@@ -85,14 +85,13 @@ These matches used normal graphics, so don't compare them with the Sober ones ab
 In the current release:
 
 - **Picks the faster renderer.** On older built-in AMD graphics it uses OpenGL by itself. On our test laptop three matches ran at 115, 181 and 229 FPS, against 71, 78 and 94 through Vulkan. The view changed between matches, so read it as a big gain and not as an exact one.
-- **Low-end PC preset.** Lowest quality and no shadows, for weak laptops.
-- **Ultra Performance preset.** Lighter graphics that keep lights and shadows.
 - **Power profile.** Holds your PC's fastest profile while you play.
 
 Measured and coming in a later release:
 
 - **No more wasted pass over the whole window** with the Mac-style title bar and OpenGL: about 5% more FPS.
-- **Fewer Roblox worker threads** in the Low-end PC preset: about 120 MB less memory, and about 10% less CPU without an FPS cap.
+- **A smarter CPU core limit**, for anyone who sets one. It takes separate, faster cores first instead of two threads of the same core. With a limit of 4 on our laptop, four busy programs got 70% more work done. It changes nothing without a limit.
+- **An FPS cap that reaches its number.** In a separate timing test the frame pacing for a 240 FPS cap ran at 236 and now runs at 240. Not measured inside Roblox yet.
 - **Gamescope with FSR upscaling**, optional. At 67% resolution we saw about 15% more FPS than at full resolution inside Gamescope, in one or two matches per scene. The picture is a little softer.
 
 ## Where we're going
@@ -105,7 +104,7 @@ We're working on beating Sober without an FPS cap too. That's the goal, and this
 
 - **Computer:** a laptop with an AMD Ryzen 7 5825U, its built-in graphics, 14 GB of usable memory and CachyOS.
 - **Game:** Flex Your FPS, at 1920×1080, from the same starting view. Matches that started in the light part of the map were played again.
-- **Against Sober:** the lowest quality on both sides, with the same FastFlags. XylarBlox used the Low-end PC preset, OpenGL and the system title bar. Sober 1.8.0 against a XylarBlox test build with the first two improvements that aren't released yet.
+- **Against Sober:** the lowest quality on both sides, with the same FastFlags. XylarBlox used the Low-end PC preset it had then, which the next release removes, OpenGL and the system title bar. Sober 1.8.0 against a XylarBlox test build with the first two improvements that aren't released yet.
 - **Against Quadra:** both on their default graphics settings, with the system title bar. Quadra 0.55.1 with its own Rosemary (0.6.1-quadra.3) against XylarBlox with the Rosemary it had released.
 - **When:** 27 December 2026.
 - **Measuring:** the frames each app hands to the desktop, over the last 8 seconds of each match, on a virtual screen. The 1% low is the average of the slowest 1% of frames.

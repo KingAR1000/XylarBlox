@@ -3,7 +3,7 @@ use crate::localization::{tr, tr_format};
 use crate::state::{AppState, MAIN_ACCOUNT, XYLARBLOX_PREFIX};
 use adw::prelude::*;
 use gtk::glib;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 const CANCEL_RESPONSE: &str = "cancel";
@@ -45,7 +45,80 @@ pub fn account_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&account_choice_row(state));
     group.add(&new_account_row(state));
     group.add(&remove_account_row(state));
+    group.add(&accounts_beside_row(state));
     group
+}
+
+fn accounts_beside_row(state: &AppState) -> adw::ExpanderRow {
+    let expander = adw::ExpanderRow::builder()
+        .title(tr("Play side by side"))
+        .subtitle(tr(
+            "Start Roblox, then open your other accounts in windows of their own",
+        ))
+        .build();
+    let shown = Rc::new(RefCell::new(Vec::<adw::ActionRow>::new()));
+    state.follow_properties(
+        &[
+            "account",
+            "other-accounts",
+            "accounts-playing-beside",
+            "running",
+            "running-client",
+            "stopping",
+            "busy",
+            "prefix",
+        ],
+        glib::clone!(
+            #[weak]
+            expander,
+            move |state| {
+                for row in shown.take() {
+                    expander.remove(&row);
+                }
+                let rows: Vec<adw::ActionRow> = backend::accounts_beside(state)
+                    .iter()
+                    .map(|account| account_beside_row(state, account))
+                    .collect();
+                for row in &rows {
+                    expander.add_row(row);
+                }
+                expander.set_visible(!rows.is_empty() && state.prefix() == XYLARBLOX_PREFIX);
+                shown.replace(rows);
+            }
+        ),
+    );
+    expander
+}
+
+fn account_beside_row(state: &AppState, account: &str) -> adw::ActionRow {
+    let is_open = state
+        .accounts_playing_beside()
+        .iter()
+        .any(|open| open == account);
+    let button = gtk::Button::builder()
+        .label(if is_open { tr("Close") } else { tr("Open") })
+        .valign(gtk::Align::Center)
+        .sensitive(is_open || backend::can_play_beside(state))
+        .build();
+    let name = account.to_owned();
+    button.connect_clicked(glib::clone!(
+        #[strong]
+        state,
+        move |button| {
+            button.set_sensitive(false);
+            if is_open {
+                backend::stop_playing_beside(&name);
+            } else {
+                backend::play_beside(&state, &name);
+            }
+        }
+    ));
+    let row = adw::ActionRow::builder()
+        .title(account)
+        .use_markup(false)
+        .build();
+    row.add_suffix(&button);
+    row
 }
 
 fn account_choice_row(state: &AppState) -> adw::ComboRow {

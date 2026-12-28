@@ -82,8 +82,22 @@ fn location_in(response: &Value) -> Option<String> {
     (!parts.is_empty()).then(|| parts.join(", "))
 }
 
+fn flag_of_the_country_in(location: &str) -> Option<String> {
+    let country = location.rsplit(", ").next()?;
+    let is_a_code = country.len() == 2 && country.bytes().all(|byte| byte.is_ascii_uppercase());
+    is_a_code.then(|| {
+        country
+            .bytes()
+            .filter_map(|letter| char::from_u32('\u{1F1E6}' as u32 + u32::from(letter - b'A')))
+            .collect()
+    })
+}
+
 fn notify(location: &str) {
-    let title = tr("You're in");
+    let title = &match flag_of_the_country_in(location) {
+        Some(flag) => format!("{} {flag}", tr("You're in")),
+        None => tr("You're in").to_owned(),
+    };
     let body = tr_format!("This server runs in {location}", location = location);
     #[cfg(windows)]
     super::notify(title, &body);
@@ -110,7 +124,7 @@ fn is_public(address: &Ipv4Addr) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_public, location_in};
+    use super::{flag_of_the_country_in, is_public, location_in};
     use serde_json::json;
 
     #[test]
@@ -130,6 +144,16 @@ mod tests {
             Some("DE")
         );
         assert_eq!(location(json!({"error": "rate limited"})), None);
+    }
+
+    #[test]
+    fn the_flag_comes_from_the_country_code() {
+        assert_eq!(
+            flag_of_the_country_in("Milan, Lombardy, IT").as_deref(),
+            Some("🇮🇹")
+        );
+        assert_eq!(flag_of_the_country_in("DE").as_deref(), Some("🇩🇪"));
+        assert_eq!(flag_of_the_country_in("Singapore"), None);
     }
 
     #[test]

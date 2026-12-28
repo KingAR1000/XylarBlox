@@ -1,0 +1,211 @@
+use crate::localization::tr;
+use crate::state::{AppState, Theme};
+use gtk::prelude::*;
+use gtk::{gdk, glib};
+use std::cell::RefCell;
+use std::path::Path;
+use std::rc::Rc;
+
+const DIMMED_FOR_READABLE_TEXT: f64 = 0.65;
+const GTK_WITHOUT_VIDEO_SUPPORT: &str = "GtkNoMediaFile";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Playback {
+    Unloaded,
+    StillPicture,
+    Paused,
+    Playing,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Surroundings {
+    chosen: bool,
+    roblox_running: bool,
+    window_active: bool,
+    animations: bool,
+}
+
+impl Surroundings {
+    fn playback(self) -> Playback {
+        match self {
+            Self { chosen: false, .. } => Playback::Unloaded,
+            Self {
+                roblox_running: true,
+                ..
+            } => Playback::StillPicture,
+            Self {
+                window_active: true,
+                animations: true,
+                ..
+            } => Playback::Playing,
+            _ => Playback::Paused,
+        }
+    }
+}
+
+#[derive(Default)]
+struct Projector {
+    video: RefCell<Option<(String, gtk::MediaFile)>>,
+}
+
+impl Projector {
+    fn update(&self, backdrop: &gtk::Picture, state: &AppState) {
+        let file = state.video_theme_file();
+        let chosen = state.theme() == Theme::Video && !file.is_empty();
+        let playback = Surroundings {
+            chosen,
+            roblox_running: state.running(),
+            window_active: window_of(backdrop).is_some_and(|window| window.is_active()),
+            animations: gtk::Settings::default()
+                .is_none_or(|settings| settings.is_gtk_enable_animations()),
+        }
+        .playback();
+        match playback {
+            Playback::Unloaded => {
+                self.unload();
+                backdrop.set_paintable(None::<&gdk::Paintable>);
+                state.set_video_theme_problem("");
+            }
+            Playback::StillPicture => {
+                if let Some(video) = self.unload() {
+                    backdrop.set_paintable(Some(&video.current_image()));
+                }
+            }
+            Playback::Paused => self.loaded(&file, backdrop, state).pause(),
+            Playback::Playing => self.loaded(&file, backdrop, state).play(),
+        }
+    }
+
+    fn loaded(&self, file: &str, backdrop: &gtk::Picture, state: &AppState) -> gtk::MediaFile {
+        if let Some((loaded, video)) = &*self.video.borrow()
+            && loaded == file
+        {
+            return video.clone();
+        }
+        self.unload();
+        let video = gtk::MediaFile::for_filename(file);
+        video.set_muted(true);
+        state.set_video_theme_problem(if Path::new(file).is_file() {
+            ""
+        } else {
+            tr("This video is no longer there. Pick another one.")
+        });
+        video.connect_error_notify(glib::clone!(
+            #[weak]
+            state,
+            move |video| {
+                if let Some(error) = video.error() {
+                    eprintln!("The video theme can't be played: {error}");
+                    state.set_video_theme_problem(reason_for_failure(video));
+                }
+            }
+        ));
+        video.connect_ended_notify(|video| {
+            if video.is_ended() {
+                let video = video.clone();
+                glib::idle_add_local_once(move || {
+                    video.seek(0);
+                    video.play();
+                });
+            }
+        });
+        backdrop.set_paintable(Some(&video));
+        self.video.replace(Some((file.to_owned(), video.clone())));
+        video
+    }
+
+    fn unload(&self) -> Option<gtk::MediaFile> {
+        let (_, video) = self.video.take()?;
+        video.pause();
+        Some(video)
+    }
+}
+
+pub fn video_backdrop(state: &AppState) -> gtk::Picture {
+    let backdrop = gtk::Picture::builder()
+        .can_shrink(true)
+        .content_fit(gtk::ContentFit::Cover)
+        .hexpand(true)
+        .vexpand(true)
+        .can_target(false)
+        .opacity(DIMMED_FOR_READABLE_TEXT)
+        .build();
+    let projector = Rc::new(Projector::default());
+    let update = glib::clone!(
+        #[weak]
+        backdrop,
+        #[weak]
+        state,
+        #[strong]
+        projector,
+        move || projector.update(&backdrop, &state)
+    );
+
+    backdrop.connect_root_notify({
+        let update = update.clone();
+        move |backdrop| {
+            if let Some(window) = window_of(backdrop) {
+                let update = update.clone();
+                window.connect_is_active_notify(move |_| update());
+            }
+            update();
+        }
+    });
+    if let Some(settings) = gtk::Settings::default() {
+        let update = update.clone();
+        settings.connect_gtk_enable_animations_notify(move |_| update());
+    }
+    state.follow_properties(&["theme", "video-theme-file", "running"], move |_| update());
+    backdrop
+}
+
+fn reason_for_failure(video: &gtk::MediaFile) -> &'static str {
+    if video.type_().name() == GTK_WITHOUT_VIDEO_SUPPORT {
+        tr("Your system's GTK can't play videos. The AppImage of XylarBlox can.")
+    } else {
+        tr(
+            "This video can't be played here. Try an MP4 or WebM, or install GStreamer's video plugins (gst-plugins-good and gst-libav).",
+        )
+    }
+}
+
+fn window_of(backdrop: &gtk::Picture) -> Option<gtk::Window> {
+    backdrop.root().and_downcast()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const EVERYTHING_READY: Surroundings = Surroundings {
+        chosen: true,
+        roblox_running: false,
+        window_active: true,
+        animations: true,
+    };
+
+    #[test]
+    fn the_video_costs_nothing_while_nobody_watches_it() {
+        assert_eq!(EVERYTHING_READY.playback(), Playback::Playing);
+        let without_animations = Surroundings {
+            animations: false,
+            ..EVERYTHING_READY
+        };
+        assert_eq!(without_animations.playback(), Playback::Paused);
+        let behind_another_window = Surroundings {
+            window_active: false,
+            ..EVERYTHING_READY
+        };
+        assert_eq!(behind_another_window.playback(), Playback::Paused);
+        let playing_roblox = Surroundings {
+            roblox_running: true,
+            ..EVERYTHING_READY
+        };
+        assert_eq!(playing_roblox.playback(), Playback::StillPicture);
+        let another_theme = Surroundings {
+            chosen: false,
+            ..playing_roblox
+        };
+        assert_eq!(another_theme.playback(), Playback::Unloaded);
+    }
+}

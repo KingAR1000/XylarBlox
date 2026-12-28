@@ -1,6 +1,6 @@
 use super::choices::FRAME_RATES;
 use super::rows::{PROPERTIES_THAT_DECIDE_ROWS, change, saved_number};
-use crate::localization::{tr, translatable};
+use crate::localization::{tr, tr_format, translatable};
 use crate::state::{AppState, RobloxSetting, SettingValue};
 use adw::prelude::*;
 use gtk::glib;
@@ -11,6 +11,8 @@ const SETTING: RobloxSetting = RobloxSetting::integer("FramerateCap");
 const CUSTOM_LABEL: &str = translatable("Custom");
 const CUSTOM_HINT: &str = translatable("Enter confirms");
 const INVALID_HINT: &str = translatable("Use a whole number between 1 and 2147483647");
+const MILLIHERTZ_PER_HERTZ: f64 = 1000.0;
+const FRAMES_LEFT_FOR_ADAPTIVE_SYNC: i64 = 3;
 const INVALID_STYLE: &str = "error";
 
 #[derive(Clone, glib::Downgrade)]
@@ -18,6 +20,12 @@ pub struct Widgets {
     preset_row: adw::ComboRow,
     custom_row: adw::ActionRow,
     entry: gtk::Entry,
+    presets: Rc<Vec<Preset>>,
+}
+
+struct Preset {
+    frame_rate: i64,
+    label: String,
 }
 
 #[derive(Default)]
@@ -35,9 +43,10 @@ enum Commit {
 }
 
 pub fn frame_rate_rows(state: &AppState) -> (adw::ComboRow, adw::ActionRow) {
-    let labels: Vec<&str> = FRAME_RATES
+    let presets = presets_for(fastest_screen());
+    let labels: Vec<&str> = presets
         .iter()
-        .map(|&(_, label)| label)
+        .map(|preset| preset.label.as_str())
         .chain([tr(CUSTOM_LABEL)])
         .collect();
     let preset_row = adw::ComboRow::builder()
@@ -66,6 +75,7 @@ pub fn frame_rate_rows(state: &AppState) -> (adw::ComboRow, adw::ActionRow) {
         preset_row: preset_row.clone(),
         custom_row: custom_row.clone(),
         entry: entry.clone(),
+        presets: Rc::new(presets),
     };
     let progress = Rc::new(Progress::default());
 
@@ -91,9 +101,12 @@ pub fn frame_rate_rows(state: &AppState) -> (adw::ComboRow, adw::ActionRow) {
             if progress.is_selecting_saved_value.get() {
                 return;
             }
-            let preset = FRAME_RATES.get(row.selected() as usize);
-            progress.custom_was_picked.set(preset.is_none());
-            if let Some(&(frame_rate, _)) = preset {
+            let frame_rate = widgets
+                .presets
+                .get(row.selected() as usize)
+                .map(|preset| preset.frame_rate);
+            progress.custom_was_picked.set(frame_rate.is_none());
+            if let Some(frame_rate) = frame_rate {
                 change(&state, SETTING, SettingValue::Integer(frame_rate));
             }
             show(&state, &widgets, &progress);
@@ -137,15 +150,18 @@ fn show(state: &AppState, widgets: &Widgets, progress: &Progress) {
 
     if progress.last_saved.replace(saved) != saved {
         progress.custom_was_picked.set(false);
-        widgets.entry.set_text(&custom_text(saved));
+        widgets
+            .entry
+            .set_text(&custom_text(&widgets.presets, saved));
     }
 
-    let shows_custom = saved
-        .is_some_and(|saved| progress.custom_was_picked.get() || preset_position(saved).is_none());
+    let shows_custom = saved.is_some_and(|saved| {
+        progress.custom_was_picked.get() || preset_position(&widgets.presets, saved).is_none()
+    });
     if let Some(saved) = saved {
-        let position = preset_position(saved)
+        let position = preset_position(&widgets.presets, saved)
             .filter(|_| !shows_custom)
-            .unwrap_or(FRAME_RATES.len());
+            .unwrap_or(widgets.presets.len());
         progress.is_selecting_saved_value.set(true);
         widgets.preset_row.set_selected(position as u32);
         progress.is_selecting_saved_value.set(false);
@@ -162,10 +178,12 @@ fn commit(state: &AppState, widgets: &Widgets, progress: &Progress) {
     }
     let saved = saved_number(state, SETTING);
     let text = widgets.entry.text();
-    match commit_of(&text, saved) {
+    match commit_of(&widgets.presets, &text, saved) {
         Commit::Nothing => {
             if text.trim().is_empty() {
-                widgets.entry.set_text(&custom_text(saved));
+                widgets
+                    .entry
+                    .set_text(&custom_text(&widgets.presets, saved));
             }
         }
         Commit::Reject => show_validity(widgets, false),
@@ -177,9 +195,10 @@ fn commit(state: &AppState, widgets: &Widgets, progress: &Progress) {
     }
 }
 
-fn commit_of(text: &str, saved: Option<i64>) -> Commit {
+fn commit_of(presets: &[Preset], text: &str, saved: Option<i64>) -> Commit {
     let text = text.trim();
-    let is_untouched_custom_value = !custom_text(saved).is_empty() && text == custom_text(saved);
+    let is_untouched_custom_value =
+        !custom_text(presets, saved).is_empty() && text == custom_text(presets, saved);
     if saved.is_none() || text.is_empty() || is_untouched_custom_value {
         return Commit::Nothing;
     }
@@ -190,17 +209,50 @@ fn parse_frame_rate(text: &str) -> Option<i64> {
     crate::fps::positive_limit(text)
 }
 
-fn preset_position(frame_rate: i64) -> Option<usize> {
-    FRAME_RATES
+fn preset_position(presets: &[Preset], frame_rate: i64) -> Option<usize> {
+    presets
         .iter()
-        .position(|&(preset, _)| preset == frame_rate)
+        .position(|preset| preset.frame_rate == frame_rate)
 }
 
-fn custom_text(saved: Option<i64>) -> String {
+fn custom_text(presets: &[Preset], saved: Option<i64>) -> String {
     saved
-        .filter(|&saved| preset_position(saved).is_none())
+        .filter(|&saved| preset_position(presets, saved).is_none())
         .map(|saved| saved.to_string())
         .unwrap_or_default()
+}
+
+fn presets_for(screen: Option<i64>) -> Vec<Preset> {
+    let mut presets: Vec<Preset> = FRAME_RATES
+        .iter()
+        .map(|&(frame_rate, label)| Preset {
+            frame_rate,
+            label: tr(label).to_owned(),
+        })
+        .collect();
+    let Some(screen) = screen else {
+        return presets;
+    };
+    let below = screen - FRAMES_LEFT_FOR_ADAPTIVE_SYNC;
+    for (frame_rate, label) in [
+        (screen, tr_format!("Your screen ({fps})", fps = screen)),
+        (below, tr_format!("Adaptive sync ({fps})", fps = below)),
+    ] {
+        if frame_rate > 0 && preset_position(&presets, frame_rate).is_none() {
+            presets.push(Preset { frame_rate, label });
+        }
+    }
+    presets
+}
+
+fn fastest_screen() -> Option<i64> {
+    gtk::gdk::Display::default()?
+        .monitors()
+        .iter::<gtk::gdk::Monitor>()
+        .flatten()
+        .map(|monitor| (f64::from(monitor.refresh_rate()) / MILLIHERTZ_PER_HERTZ).round() as i64)
+        .max()
+        .filter(|&rate| rate > 0)
 }
 
 fn show_validity(widgets: &Widgets, is_valid: bool) {
@@ -239,25 +291,42 @@ mod tests {
 
     #[test]
     fn applies_what_was_typed_even_when_it_is_a_preset() {
-        assert_eq!(commit_of(" 500 ", Some(60)), Commit::Apply(500));
-        assert_eq!(commit_of("144", Some(500)), Commit::Apply(144));
-        assert_eq!(commit_of("60", Some(60)), Commit::Apply(60));
-        assert_eq!(commit_of("fast", Some(60)), Commit::Reject);
+        let presets = presets_for(None);
+        assert_eq!(commit_of(&presets, " 500 ", Some(60)), Commit::Apply(500));
+        assert_eq!(commit_of(&presets, "144", Some(500)), Commit::Apply(144));
+        assert_eq!(commit_of(&presets, "60", Some(60)), Commit::Apply(60));
+        assert_eq!(commit_of(&presets, "fast", Some(60)), Commit::Reject);
     }
 
     #[test]
     fn leaves_the_file_alone_when_nothing_new_was_typed() {
-        assert_eq!(commit_of("", Some(60)), Commit::Nothing);
-        assert_eq!(commit_of("500", Some(500)), Commit::Nothing);
-        assert_eq!(commit_of("-5", Some(-5)), Commit::Nothing);
-        assert_eq!(commit_of("500", None), Commit::Nothing);
+        let presets = presets_for(None);
+        assert_eq!(commit_of(&presets, "", Some(60)), Commit::Nothing);
+        assert_eq!(commit_of(&presets, "500", Some(500)), Commit::Nothing);
+        assert_eq!(commit_of(&presets, "-5", Some(-5)), Commit::Nothing);
+        assert_eq!(commit_of(&presets, "500", None), Commit::Nothing);
     }
 
     #[test]
     fn fills_the_text_box_only_for_values_outside_the_presets() {
-        assert_eq!(custom_text(Some(500)), "500");
-        assert_eq!(custom_text(Some(-1)), "");
-        assert_eq!(custom_text(Some(144)), "");
-        assert_eq!(custom_text(None), "");
+        let presets = presets_for(None);
+        assert_eq!(custom_text(&presets, Some(500)), "500");
+        assert_eq!(custom_text(&presets, Some(-1)), "");
+        assert_eq!(custom_text(&presets, Some(144)), "");
+        assert_eq!(custom_text(&presets, None), "");
+    }
+
+    #[test]
+    fn the_screen_adds_only_the_rates_that_are_missing() {
+        let rates = |screen| -> Vec<i64> {
+            presets_for(screen)
+                .iter()
+                .skip(FRAME_RATES.len())
+                .map(|preset| preset.frame_rate)
+                .collect()
+        };
+        assert_eq!(rates(Some(144)), [141]);
+        assert_eq!(rates(Some(170)), [170, 167]);
+        assert!(rates(None).is_empty());
     }
 }

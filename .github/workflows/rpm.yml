@@ -44,12 +44,19 @@ jobs:
     container:
       image: fedora:44
     steps:
+      - uses: actions/checkout@v7
+
       - uses: actions/download-artifact@v8
         with:
           name: XylarBlox-x86_64.rpm
 
       - name: Install and start
         run: |
-          dnf install -y --setopt=install_weak_deps=False ./XylarBlox-*.rpm
+          dnf install -y ./XylarBlox-*.rpm
           rpm -qp --requires ./XylarBlox-*.rpm
           xylarblox --hardware-report
+
+      - name: Play a video theme
+        run: |
+          dnf install -y dbus-daemon ImageMagick mesa-dri-drivers xorg-x11-server-Xvfb
+          ./tests/video_theme/plays.sh xylarblox

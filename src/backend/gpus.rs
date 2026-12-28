@@ -69,6 +69,42 @@ pub fn has_nvidia(available_gpus: &[String]) -> bool {
         .any(|ids| ids.starts_with(NVIDIA_VENDOR))
 }
 
+pub fn opengl_environment(
+    chosen_gpu: &str,
+    prefers_the_separate_card: bool,
+) -> Vec<(&'static str, String)> {
+    DISCRETE_GPUS.with_borrow(|discrete_gpus| {
+        let card = if chosen_gpu == AUTOMATIC_GPU {
+            discrete_gpus
+                .first()
+                .filter(|_| prefers_the_separate_card)
+                .map(String::as_str)
+        } else {
+            Some(chosen_gpu)
+        };
+        card.and_then(device_select_value)
+            .map(opengl_environment_for)
+            .unwrap_or_default()
+    })
+}
+
+fn opengl_environment_for(ids: &str) -> Vec<(&'static str, String)> {
+    if ids.starts_with(NVIDIA_VENDOR) {
+        vec![
+            ("__NV_PRIME_RENDER_OFFLOAD", "1".to_owned()),
+            ("__GLX_VENDOR_LIBRARY_NAME", "nvidia".to_owned()),
+        ]
+    } else {
+        vec![("DRI_PRIME", ids.to_owned())]
+    }
+}
+
+pub fn plays_on_nvidia(chosen_gpu: &str) -> bool {
+    opengl_environment(chosen_gpu, true)
+        .iter()
+        .any(|(_, value)| value == "nvidia")
+}
+
 pub fn device_select_value(gpu: &str) -> Option<&str> {
     gpu.strip_suffix(')')?.rsplit_once(" (").map(|(_, ids)| ids)
 }
@@ -104,7 +140,23 @@ fn gpu_label(properties: &vk::PhysicalDeviceProperties) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{are_all_older_built_in_amd, device_select_value, has_nvidia, is_discrete_among};
+    use super::{
+        are_all_older_built_in_amd, device_select_value, has_nvidia, is_discrete_among,
+        opengl_environment_for,
+    };
+
+    #[test]
+    fn opengl_is_sent_to_the_exact_card() {
+        assert_eq!(
+            opengl_environment_for("1002:747e"),
+            [("DRI_PRIME", "1002:747e".to_owned())]
+        );
+        assert!(
+            opengl_environment_for("10de:2f04")
+                .iter()
+                .all(|(name, _)| *name != "DRI_PRIME")
+        );
+    }
 
     #[test]
     fn nvidia_cards_are_told_apart_by_their_vendor() {

@@ -1,4 +1,6 @@
 #[cfg(target_os = "linux")]
+use super::ai_tools::ai_tools_group;
+#[cfg(target_os = "linux")]
 use super::bound_rows::named_choice_row;
 use super::custom_flags::{FlagsFor, custom_flags_group};
 #[cfg(target_os = "linux")]
@@ -13,6 +15,8 @@ pub fn studio_section(state: &AppState) -> gtk::Box {
     let section = gtk::Box::new(gtk::Orientation::Vertical, 12);
     #[cfg(target_os = "linux")]
     section.append(&runner_group(state));
+    #[cfg(target_os = "linux")]
+    section.append(&ai_tools_group(state));
     #[cfg(target_os = "linux")]
     section.append(&launch_wrapper_group(state, "studio-launch-wrapper"));
     #[cfg(target_os = "linux")]

@@ -1,4 +1,4 @@
-use super::{paths, rosemary_features, steamvr};
+use super::{gpus, paths, rosemary_features, steamvr};
 use crate::localization::{tr, tr_format};
 use crate::state::{AppState, FastFlagValue, FastFlags, VrRefreshRate};
 use crate::utils::is_running_in_flatpak;
@@ -44,6 +44,7 @@ pub struct VrSettings {
     mirror: bool,
     render_scale: u32,
     zink: bool,
+    on_nvidia: bool,
     refresh_rate: VrRefreshRate,
 }
 
@@ -53,6 +54,7 @@ impl VrSettings {
             mirror: state.vr_mirror(),
             render_scale: state.vr_render_scale(),
             zink: state.vr_zink(),
+            on_nvidia: gpus::plays_on_nvidia(&state.gpu()),
             refresh_rate: state.vr_refresh_rate(),
         })
     }
@@ -65,6 +67,9 @@ pub struct VrSession {
     settings: VrSettings,
     mesa_egl_vendor: Option<PathBuf>,
 }
+
+const NVIDIA_LEAVES_THE_TIMING_TO_THE_HEADSET: [(&str, &str); 2] =
+    [("__GL_SYNC_TO_VBLANK", "0"), ("__GL_MaxFramesAllowed", "1")];
 
 pub struct OpenXrRuntime {
     manifest: PathBuf,
@@ -126,6 +131,11 @@ impl VrSession {
                 "__EGL_VENDOR_LIBRARY_FILENAMES".to_owned(),
                 vendor.display().to_string(),
             ));
+        } else if self.settings.on_nvidia {
+            environment.extend(
+                NVIDIA_LEAVES_THE_TIMING_TO_THE_HEADSET
+                    .map(|(name, value)| (name.to_owned(), value.to_owned())),
+            );
         }
         environment
     }

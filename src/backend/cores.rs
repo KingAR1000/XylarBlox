@@ -5,12 +5,9 @@ pub struct Thread {
     pub speed_class: u32,
 }
 
-pub fn fastest(threads: &[Thread], available: usize, wanted: u32) -> usize {
-    if wanted == 0 || wanted >= available.count_ones() {
-        return available;
-    }
+pub fn fastest_first(threads: &[Thread], available: impl IntoIterator<Item = u32>) -> Vec<u32> {
     let mut usable: Vec<(bool, u32, Thread)> = Vec::new();
-    for number in (0..usize::BITS).filter(|number| available & 1 << number != 0) {
+    for number in available {
         let thread = threads
             .iter()
             .copied()
@@ -27,9 +24,63 @@ pub fn fastest(threads: &[Thread], available: usize, wanted: u32) -> usize {
         (*shares_a_core, *slowness, thread.number)
     });
     usable
-        .iter()
+        .into_iter()
+        .map(|(_, _, thread)| thread.number)
+        .collect()
+}
+
+#[cfg(any(windows, test))]
+pub fn fastest(threads: &[Thread], available: usize, wanted: u32) -> usize {
+    if wanted == 0 || wanted >= available.count_ones() {
+        return available;
+    }
+    let numbers = (0..usize::BITS).filter(|number| available & 1 << number != 0);
+    fastest_first(threads, numbers)
+        .into_iter()
         .take(wanted as usize)
-        .fold(0, |cores, (_, _, thread)| cores | 1 << thread.number)
+        .fold(0, |cores, number| cores | 1 << number)
+}
+
+#[cfg(target_os = "linux")]
+pub fn threads() -> Vec<Thread> {
+    threads_in(std::path::Path::new("/sys/devices/system/cpu"))
+}
+
+#[cfg(target_os = "linux")]
+fn threads_in(processors: &std::path::Path) -> Vec<Thread> {
+    let number_in = |file: std::path::PathBuf| -> Option<u32> {
+        std::fs::read_to_string(file).ok()?.trim().parse().ok()
+    };
+    let first_sibling = |file: std::path::PathBuf| -> Option<u32> {
+        std::fs::read_to_string(file)
+            .ok()?
+            .split([',', '-', '\n'])
+            .next()?
+            .parse()
+            .ok()
+    };
+    std::fs::read_dir(processors)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|entry| {
+            let number = entry
+                .file_name()
+                .to_str()?
+                .strip_prefix("cpu")?
+                .parse()
+                .ok()?;
+            let processor = entry.path();
+            Some(Thread {
+                number,
+                core: first_sibling(processor.join("topology/thread_siblings_list"))
+                    .unwrap_or(number),
+                speed_class: number_in(processor.join("cpu_capacity"))
+                    .or_else(|| number_in(processor.join("cpufreq/cpuinfo_max_freq")))
+                    .unwrap_or(0),
+            })
+        })
+        .collect()
 }
 
 #[cfg(windows)]
@@ -100,6 +151,29 @@ mod tests {
         assert_eq!(fastest(&[], 0b1111, 0), 0b1111);
         assert_eq!(fastest(&[], 0b1111, 9), 0b1111);
         assert_eq!(fastest(&[], 0b1010_1000, 2), 0b0010_1000);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_says_which_threads_share_a_core_and_how_fast_they_are() {
+        let processors =
+            std::env::temp_dir().join(format!("xylarblox-cores-{}", std::process::id()));
+        for (number, siblings, speed) in [
+            (0, "0-1", "4500000"),
+            (1, "0-1", "4500000"),
+            (2, "2", "3300000"),
+        ] {
+            let processor = processors.join(format!("cpu{number}"));
+            std::fs::create_dir_all(processor.join("topology")).unwrap();
+            std::fs::create_dir_all(processor.join("cpufreq")).unwrap();
+            std::fs::write(processor.join("topology/thread_siblings_list"), siblings).unwrap();
+            std::fs::write(processor.join("cpufreq/cpuinfo_max_freq"), speed).unwrap();
+        }
+        std::fs::create_dir_all(processors.join("cpuidle")).unwrap();
+        let threads = threads_in(&processors);
+        assert_eq!(threads.len(), 3);
+        assert_eq!(fastest_first(&threads, 0..3), [0, 2, 1]);
+        std::fs::remove_dir_all(&processors).unwrap();
     }
 
     #[cfg(windows)]

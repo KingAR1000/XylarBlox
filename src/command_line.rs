@@ -7,6 +7,8 @@ const STUDIO_OPTION: &str = "studio";
 const STUDIO_LINK_SCHEME_PREFIX: &str = "roblox-studio";
 const SETTINGS_OPTION: &str = "settings";
 const HARDWARE_REPORT_OPTION: &str = "hardware-report";
+#[cfg(target_os = "linux")]
+const STUDIO_MCP_OPTION: &str = "studio-mcp";
 const COLLECT_DIAGNOSTICS_OPTION: &str = "collect-diagnostics";
 
 pub fn add_options(app: &adw::Application) {
@@ -25,6 +27,12 @@ pub fn add_options(app: &adw::Application) {
         app,
         HARDWARE_REPORT_OPTION,
         "Show hardware and driver details for a bug report and quit",
+    );
+    #[cfg(target_os = "linux")]
+    add_flag(
+        app,
+        STUDIO_MCP_OPTION,
+        "Connect an AI tool to the open Roblox Studio over standard input and output",
     );
     add_flag(
         app,
@@ -52,6 +60,12 @@ pub fn run_report_if_requested() -> Option<glib::ExitCode> {
     if is_requested(HARDWARE_REPORT_OPTION).is_some() {
         print!("{}", backend::hardware_report());
         return Some(glib::ExitCode::SUCCESS);
+    }
+
+    #[cfg(target_os = "linux")]
+    if is_requested(STUDIO_MCP_OPTION).is_some() {
+        eprintln!("{:#}", backend::serve_studio_mcp());
+        return Some(glib::ExitCode::FAILURE);
     }
 
     let position = is_requested(COLLECT_DIAGNOSTICS_OPTION)?;

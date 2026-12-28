@@ -33,4 +33,6 @@ pub mod switch_roblox_dialog;
 pub mod tray;
 #[cfg(not(target_os = "macos"))]
 pub mod update_banner;
+#[cfg(target_os = "linux")]
+pub mod video_backdrop;
 pub mod window_controls;

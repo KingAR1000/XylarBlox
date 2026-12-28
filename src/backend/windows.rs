@@ -8,7 +8,6 @@ mod checkup;
 mod client_settings;
 #[path = "windows/compression.rs"]
 mod compression;
-#[path = "windows/cores.rs"]
 mod cores;
 mod diagnostics;
 mod discord_ipc;
@@ -35,7 +34,6 @@ mod notifications;
 #[path = "windows/notify_icon.rs"]
 pub mod notify_icon;
 mod paths;
-mod performance;
 #[path = "windows/player_log.rs"]
 mod player_log;
 #[path = "windows/power_plan.rs"]

@@ -50,6 +50,13 @@ impl Launcher {
     }
 }
 
+pub fn launcher_words() -> anyhow::Result<Vec<String>> {
+    Ok(match Launcher::current()? {
+        Launcher::Flatpak { app_id } => vec!["flatpak".to_owned(), "run".to_owned(), app_id],
+        Launcher::Executable(executable) => vec![executable.display().to_string()],
+    })
+}
+
 fn installed_launcher() -> Option<PathBuf> {
     std::env::var_os(LAUNCHER_VARIABLE)
         .map(PathBuf::from)

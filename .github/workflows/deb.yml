@@ -1,0 +1,73 @@
+name: Deb package
+
+on:
+  push:
+    branches: ["**"]
+    paths: ["build/deb/**", ".github/workflows/deb.yml"]
+  workflow_dispatch:
+  workflow_call:
+
+concurrency:
+  group: deb-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deb:
+    name: Build package
+    runs-on: ubuntu-24.04
+    container:
+      image: ubuntu:24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the libraries the package carries
+        run: ./build/deb/prepare.sh
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build package
+        run: ./build/deb/build.sh
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: XylarBlox-amd64.deb
+          path: build/deb/XylarBlox-*.deb
+          if-no-files-found: error
+
+  install:
+    name: Install on ${{ matrix.system }}
+    needs: deb
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: Ubuntu 24.04
+            image: ubuntu:24.04
+          - system: Ubuntu 26.04
+            image: ubuntu:26.04
+          - system: Linux Mint 22.2
+            image: linuxmintd/mint22.2-amd64
+    container:
+      image: ${{ matrix.image }}
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: XylarBlox-amd64.deb
+
+      - name: Install and start
+        run: |
+          apt-get update
+          apt-get install -y ./XylarBlox-*.deb
+          dpkg -s xylarblox
+          xylarblox --hardware-report
+
+      - name: Play a video theme
+        run: |
+          apt-get install -y --no-install-recommends \
+            dbus-x11 imagemagick libegl1 libgl1 libgl1-mesa-dri xvfb
+          ./tests/video_theme/plays.sh xylarblox

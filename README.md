@@ -30,8 +30,9 @@ Download the file for your system from the [latest release](https://github.com/X
 | System | File | How to install it |
 | --- | --- | --- |
 | Fedora 44 or newer | `.rpm` | `sudo dnf install ./XylarBlox-v*-x86_64.rpm` |
+| Ubuntu 24.04 or newer, Linux Mint 22 or newer | `.deb` | `sudo apt install ./XylarBlox-v*-amd64.deb` |
 | Arch, CachyOS, EndeavourOS and Manjaro | `.pkg.tar.zst` | `sudo pacman -U ./XylarBlox-v*-x86_64.pkg.tar.zst` |
-| Linux Mint 21 or newer, Ubuntu 22.04 or newer and most other distributions | `.AppImage` | `chmod +x XylarBlox-v*.AppImage`, then open it |
+| Linux Mint 21, Ubuntu 22.04 and most other distributions | `.AppImage` | `chmod +x XylarBlox-v*.AppImage`, then open it |
 | Windows 10 and 11 | `Windows-x64.zip` | Unpack it and open `XylarBlox\bin\XylarBlox.exe`. Needs Roblox from [roblox.com](https://www.roblox.com/download) |
 | Linux, by hand | `.tar.gz` | Unpack it and run `bin/xylarblox`. Needs GTK 4.18 and libadwaita 1.9 |
 
@@ -45,7 +46,7 @@ You can also [build it yourself](docs/building.md) as a Flatpak or with Nix.
 
 ## Themes
 
-Seven looks, four of them with a live background. The motion pauses while you play and follows your system's reduced animation setting.
+Eight looks, five of them with a live background. The motion pauses while you play and follows your system's reduced animation setting.
 
 <img src="assets/screenshots/themes.webp" alt="The XylarBlox themes side by side" width="860">
 
@@ -58,6 +59,7 @@ Seven looks, four of them with a live background. The motion pauses while you pl
 | **White Sakura** | A white tree over misty water, with falling petals |
 | **Event Horizon** | A black hole and its spinning disk |
 | **Paper Tide** | Layers of gray paper moving like waves |
+| **Video** (*Linux*) | Your own video, up to 4K, with links to anime wallpapers. |
 
 Pick yours in **Settings → General → App theme**. Right below it, **Font → Wide** gives titles and buttons a broader look.
 
@@ -68,19 +70,24 @@ Most of these work on both systems. The ones marked *Linux* need Rosemary or Lin
 **Play**
 - Roblox Player and Roblox Studio in one place. On Linux they are installed and updated for you
 - Opens Roblox links from your browser, and place files from your file manager (*Linux*)
+- Search a game from Home, paste a link, or jump back into a recent one (*Linux*)
 - Recent servers, with one click to go back
+- Several accounts, each with its own sign-in and files, side by side if you like (*Linux*)
+- Controllers: see which ones are connected, give Roblox access to them and set a deadzone for sticks that drift (*Linux*)
 - VR through OpenXR (*Linux*)
 
 **Tune**
-- Ultra Performance preset that lightens the graphics and keeps lights and shadows
-- Low-end PC preset with the lowest quality and no shadows, for weak laptops
-- Holds your PC's fastest power profile while you play
+- Performance boost: runs Roblox on your separate graphics card at the fastest power profile, and tells you what it does on your PC (*Linux*)
 - FPS cap and graphics API or renderer. Frame pacing and a choice of graphics card on *Linux*
 - On Windows: process priority, fewer resources in the background, compressed game files and a check of Windows settings that cost FPS
 - FastFlags editor that knows Roblox's allowlist
 - Picks the faster renderer by itself: OpenGL on older built-in AMD graphics, Metal through Vulkan elsewhere (*Linux*)
 - Gamescope with FSR upscaling: Roblox draws fewer pixels and still fills the screen (*Linux*)
-- MangoHud overlay and launch wrappers such as gamemode (*Linux*)
+- vkBasalt shaders: sharpening, smoother edges or your own effects (*Linux*)
+- MangoHud overlay, Feral GameMode and your own launch wrappers (*Linux*)
+
+**Build**
+- Connect Claude Code, Codex, Cursor and other AI tools to Roblox Studio through its MCP server (*Linux*, needs the next Rosemary)
 
 **Make it yours**
 - Custom sounds, cursors, fonts and textures. The classic Roblox footsteps and pointers are on *Linux*

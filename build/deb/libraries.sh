@@ -30,7 +30,7 @@ build cairo -Dtests=disabled -Dglib=enabled -Dspectre=disabled -Dsymbol-lookup=d
 build harfbuzz -Dtests=disabled -Ddocs=disabled -Dintrospection=disabled -Dglib=enabled \
     -Dfreetype=enabled -Dcairo=disabled -Dicu=disabled -Dutilities=disabled
 build pango -Dintrospection=disabled -Dbuild-testsuite=false -Dbuild-examples=false
-build gtk -Dintrospection=disabled -Dmedia-gstreamer=disabled -Dprint-cups=disabled \
+build gtk -Dintrospection=disabled -Dmedia-gstreamer=enabled -Dprint-cups=disabled \
     -Dbuild-demos=false -Dbuild-tests=false -Dbuild-testsuite=false -Dbuild-examples=false \
     -Dvulkan=enabled
 build libadwaita -Dintrospection=disabled -Dvapi=false -Dtests=false -Dexamples=false

@@ -1,4 +1,5 @@
 use super::background::run_quietly;
+use super::core_pinning::Cores;
 use crate::utils::{find_in_path, is_running_in_flatpak};
 use anyhow::Context;
 use gtk::gio;
@@ -64,13 +65,36 @@ thread_local! {
 pub fn start_for(process: i32) {
     PLAYING.replace(Some(process));
     run_quietly(
-        move || Service::reachable().ask("RegisterGame", process),
+        move || register(process),
         move |answer| match answer {
             Ok(_) if PLAYING.with_borrow(|playing| *playing != Some(process)) => leave(process),
-            Ok(_) => {}
+            Ok(Registration::Active) => {}
+            Ok(Registration::GivenUpForAllCores) => {
+                PLAYING.take();
+                eprintln!("Playing without GameMode: it kept Roblox on a few processor cores");
+            }
             Err(error) => eprintln!("Playing without GameMode: {error:#}"),
         },
     );
+}
+
+enum Registration {
+    Active,
+    GivenUpForAllCores,
+}
+
+fn register(process: i32) -> anyhow::Result<Registration> {
+    let service = Service::reachable();
+    let cores_before = Cores::allowed_for(process);
+    service.ask("RegisterGame", process)?;
+    match cores_before {
+        Some(cores) if cores.were_reduced_for(process) => {
+            service.ask("UnregisterGame", process)?;
+            cores.give_back_to(process);
+            Ok(Registration::GivenUpForAllCores)
+        }
+        _ => Ok(Registration::Active),
+    }
 }
 
 pub fn stop() {

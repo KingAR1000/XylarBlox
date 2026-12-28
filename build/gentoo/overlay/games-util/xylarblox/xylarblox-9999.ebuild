@@ -16,12 +16,15 @@ IUSE="+native-cpu +rosemary"
 RESTRICT="test"
 
 DEPEND="
-	>=gui-libs/gtk-4.18:4[wayland]
+	>=gui-libs/gtk-4.18:4[gstreamer,wayland]
 	>=gui-libs/libadwaita-1.9:1
 	net-libs/webkit-gtk:6
 "
 RDEPEND="
 	${DEPEND}
+	media-libs/gst-plugins-bad:1.0
+	media-libs/gst-plugins-good:1.0
+	media-plugins/gst-plugins-libav:1.0
 	rosemary? ( games-util/rosemary-xbhq[native-cpu=] )
 "
 BDEPEND="

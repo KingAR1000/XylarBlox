@@ -44,6 +44,8 @@ jobs:
     container:
       image: archlinux:base
     steps:
+      - uses: actions/checkout@v7
+
       - uses: actions/download-artifact@v8
         with:
           name: XylarBlox-x86_64.pkg.tar.zst
@@ -54,3 +56,8 @@ jobs:
           pacman -U --noconfirm ./XylarBlox-*.pkg.tar.zst
           pacman -Qi xylarblox
           xylarblox --hardware-report
+
+      - name: Play a video theme
+        run: |
+          pacman -S --noconfirm --needed dbus imagemagick mesa ttf-dejavu xorg-server-xvfb
+          ./tests/video_theme/plays.sh xylarblox

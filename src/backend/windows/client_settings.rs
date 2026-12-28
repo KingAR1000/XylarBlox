@@ -83,13 +83,24 @@ fn with_flags(contents: &str, flags: &FastFlags) -> anyhow::Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::backend::performance::{ULTRA_PERFORMANCE_FLAG_COUNT, ultra_performance_flags};
     use std::path::PathBuf;
 
     const PLAYER_EXECUTABLE: &str = "RobloxPlayerBeta.exe";
 
     fn no_flags() -> FastFlags {
         FastFlags::default()
+    }
+
+    fn simpler_textures() -> FastFlags {
+        no_flags()
+            .with(
+                "DFFlagTextureQualityOverrideEnabled",
+                Some(FastFlagValue::Toggle(true)),
+            )
+            .with(
+                "DFIntTextureQualityOverride",
+                Some(FastFlagValue::Number(1)),
+            )
     }
 
     struct Versions(PathBuf);
@@ -123,19 +134,19 @@ mod tests {
     }
 
     #[test]
-    fn preset_is_added_once_and_the_original_settings_come_back() {
-        let (versions, player) = Versions::with_player("windows-preset");
+    fn flags_are_added_once_and_the_original_settings_come_back() {
+        let (versions, player) = Versions::with_player("windows-flags");
         let original = r#"{"DFIntTextureQualityOverride": "3", "Mine": "7"}"#;
         fs::create_dir_all(versions.settings().parent().unwrap()).unwrap();
         fs::write(versions.settings(), original).unwrap();
 
         for _ in 0..2 {
-            write(&player, &ultra_performance_flags()).unwrap();
+            write(&player, &simpler_textures()).unwrap();
             let settings = versions.parsed();
             assert_eq!(settings["DFIntTextureQualityOverride"], "1");
             assert_eq!(settings["DFFlagTextureQualityOverrideEnabled"], "True");
             assert_eq!(settings["Mine"], "7");
-            assert_eq!(settings.len(), ULTRA_PERFORMANCE_FLAG_COUNT + 1);
+            assert_eq!(settings.len(), simpler_textures().0.len() + 1);
         }
 
         for _ in 0..2 {
@@ -145,13 +156,13 @@ mod tests {
     }
 
     #[test]
-    fn preset_works_without_earlier_settings() {
-        let (versions, player) = Versions::with_player("windows-new-preset");
+    fn flags_work_without_earlier_settings() {
+        let (versions, player) = Versions::with_player("windows-new-flags");
         write(&player, &no_flags()).unwrap();
         assert!(!versions.settings().exists());
 
-        write(&player, &ultra_performance_flags()).unwrap();
-        assert_eq!(versions.parsed().len(), ULTRA_PERFORMANCE_FLAG_COUNT);
+        write(&player, &simpler_textures()).unwrap();
+        assert_eq!(versions.parsed().len(), simpler_textures().0.len());
         write(&player, &no_flags()).unwrap();
         assert!(versions.parsed().is_empty());
     }
@@ -161,7 +172,7 @@ mod tests {
         let (versions, player) = Versions::with_player("windows-broken-settings");
         fs::create_dir_all(versions.settings().parent().unwrap()).unwrap();
         fs::write(versions.settings(), "broken").unwrap();
-        assert!(write(&player, &ultra_performance_flags()).is_err());
+        assert!(write(&player, &simpler_textures()).is_err());
         write(&player, &no_flags()).unwrap();
         assert_eq!(fs::read_to_string(versions.settings()).unwrap(), "broken");
     }

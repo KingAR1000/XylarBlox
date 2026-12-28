@@ -1,5 +1,5 @@
 use super::game_activity::GameEvent;
-use crate::state::AppState;
+use crate::state::{AppState, Client};
 use gtk::glib;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -30,7 +30,7 @@ pub fn follower(state: &AppState) -> impl Fn(&AppState, &[GameEvent]) + 'static 
                     has_joined.set(true);
                     latest_visit.set(latest_visit.get().wrapping_add(1));
                 }
-                GameEvent::ShowingRobloxHome if has_joined.get() && state.roblox_menu_open() => {
+                GameEvent::ShowingRobloxHome if has_joined.get() && closes_with_the_game(state) => {
                     let visit = latest_visit.get();
                     glib::timeout_add_local_once(
                         TIME_TO_JOIN_ANOTHER_GAME,
@@ -40,7 +40,7 @@ pub fn follower(state: &AppState) -> impl Fn(&AppState, &[GameEvent]) + 'static 
                             #[strong]
                             latest_visit,
                             move || {
-                                if latest_visit.get() == visit && state.roblox_menu_open() {
+                                if latest_visit.get() == visit && closes_with_the_game(&state) {
                                     super::stop(&state);
                                 }
                             }
@@ -51,4 +51,8 @@ pub fn follower(state: &AppState) -> impl Fn(&AppState, &[GameEvent]) + 'static 
             }
         }
     }
+}
+
+fn closes_with_the_game(state: &AppState) -> bool {
+    state.is_running(Client::Player) && (state.roblox_menu_open() || state.close_after_leaving())
 }

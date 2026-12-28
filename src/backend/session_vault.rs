@@ -21,15 +21,17 @@ const WEB_WINDOW_FOLDER: &str = "web";
 type Key = [u8; sealed_file::KEY_BYTES];
 
 static KEY: Mutex<Option<Key>> = Mutex::new(None);
-static SESSION_FILES: Mutex<SessionFiles> = Mutex::new(SessionFiles { roblox_uses: None });
+static SESSION_FILES: Mutex<SessionFiles> = Mutex::new(SessionFiles {
+    roblox_uses: Vec::new(),
+});
 
 pub struct SessionFiles {
-    roblox_uses: Option<PathBuf>,
+    roblox_uses: Vec<PathBuf>,
 }
 
 impl SessionFiles {
     fn are_free(&self, prefix_directory: &Path) -> bool {
-        self.roblox_uses.as_deref() != Some(prefix_directory)
+        !self.roblox_uses.iter().any(|used| used == prefix_directory)
     }
 }
 
@@ -47,7 +49,9 @@ pub struct OpenSession {
 impl OpenSession {
     pub fn close(self, stays_encrypted: bool) -> anyhow::Result<()> {
         let mut session_files = session_files();
-        session_files.roblox_uses = None;
+        session_files
+            .roblox_uses
+            .retain(|used| *used != self.prefix_directory);
         let vault = vault_of(&self.prefix_directory);
         if stays_encrypted {
             vault.lock(&self.key)
@@ -74,10 +78,14 @@ pub fn initialize(state: &AppState) {
 }
 
 pub fn open(state: &AppState) -> anyhow::Result<Option<OpenSession>> {
-    let Some(prefix_directory) = prefix::directory_for(&state.prefix()) else {
-        return Ok(None);
-    };
-    let vault = vault_of(&prefix_directory);
+    match prefix::directory_for(&state.prefix()) {
+        Some(prefix_directory) => open_in(state, &prefix_directory),
+        None => Ok(None),
+    }
+}
+
+pub fn open_in(state: &AppState, prefix_directory: &Path) -> anyhow::Result<Option<OpenSession>> {
+    let vault = vault_of(prefix_directory);
     if !state.encrypt_session() {
         if vault.is_in_use() {
             vault.dissolve(&key()?)?;
@@ -87,9 +95,9 @@ pub fn open(state: &AppState) -> anyhow::Result<Option<OpenSession>> {
     let key = key()?;
     let mut session_files = session_files();
     vault.open_in_memory(&key)?;
-    session_files.roblox_uses = Some(prefix_directory.clone());
+    session_files.roblox_uses.push(prefix_directory.to_owned());
     Ok(Some(OpenSession {
-        prefix_directory,
+        prefix_directory: prefix_directory.to_owned(),
         key,
     }))
 }
@@ -219,7 +227,7 @@ mod tests {
     #[test]
     fn a_session_roblox_uses_is_not_free() {
         let files = SessionFiles {
-            roblox_uses: Some(PathBuf::from("/prefix")),
+            roblox_uses: vec![PathBuf::from("/prefix")],
         };
         assert!(!files.are_free(Path::new("/prefix")));
         assert!(files.are_free(Path::new("/other-account")));

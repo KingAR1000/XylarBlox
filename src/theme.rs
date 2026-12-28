@@ -21,6 +21,8 @@ pub enum Theme {
     EventHorizon,
     #[serde(rename = "paper_tide")]
     PaperTide,
+    #[serde(rename = "video")]
+    Video,
 }
 
 impl Theme {
@@ -32,6 +34,8 @@ impl Theme {
         Self::WhiteSakura,
         Self::EventHorizon,
         Self::PaperTide,
+        #[cfg(target_os = "linux")]
+        Self::Video,
     ];
 
     pub fn label(self) -> &'static str {
@@ -43,6 +47,7 @@ impl Theme {
             Self::WhiteSakura => "White Sakura",
             Self::EventHorizon => "Event Horizon",
             Self::PaperTide => "Paper Tide",
+            Self::Video => "Video",
         }
     }
 
@@ -51,13 +56,19 @@ impl Theme {
             Self::Monochrome => "monochrome",
             Self::MacTahoe => "mac-tahoe",
             Self::Noctalia => "noctalia",
-            Self::TopoDrift | Self::WhiteSakura | Self::EventHorizon | Self::PaperTide => "scenery",
+            Self::TopoDrift
+            | Self::WhiteSakura
+            | Self::EventHorizon
+            | Self::PaperTide
+            | Self::Video => "scenery",
         }
     }
 
     fn logo_tone(self) -> LogoTone {
         let (filter, glow) = match self {
-            Self::Monochrome => ("brightness(1)", "0 0 22px rgba(255, 255, 255, 0.16)"),
+            Self::Monochrome | Self::Video => {
+                ("brightness(1)", "0 0 22px rgba(255, 255, 255, 0.16)")
+            }
             Self::MacTahoe => (
                 "invert(0.84) sepia(0.35) hue-rotate(185deg)",
                 "0 6px 14px rgba(20, 22, 30, 0.28)",
@@ -88,7 +99,7 @@ impl Theme {
 
     pub fn scenery(self) -> Option<Scenery> {
         match self {
-            Self::Monochrome | Self::MacTahoe | Self::Noctalia => None,
+            Self::Monochrome | Self::MacTahoe | Self::Noctalia | Self::Video => None,
             Self::TopoDrift => Some(Scenery::TopoDrift),
             Self::WhiteSakura => Some(Scenery::WhiteSakura),
             Self::EventHorizon => Some(Scenery::EventHorizon),
@@ -155,7 +166,7 @@ pub fn apply(provider: &ThemeProvider, theme: Theme, font: AppFont) {
     if theme == Theme::Noctalia {
         css.push_str(include_str!("styles/noctalia.css"));
     }
-    if theme.scenery().is_some() {
+    if theme.css_class() == "scenery" {
         css.push_str(include_str!("styles/scenery.css"));
     }
     if font == AppFont::Wide {

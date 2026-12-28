@@ -35,6 +35,7 @@ mod gamescope_presets;
 mod general;
 #[cfg(not(target_os = "macos"))]
 mod integration;
+mod language;
 #[cfg(target_os = "linux")]
 mod launch_wrapper;
 #[cfg(target_os = "linux")]

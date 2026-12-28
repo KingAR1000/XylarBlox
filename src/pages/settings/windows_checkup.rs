@@ -1,4 +1,5 @@
 use crate::backend::{self, Suggestion};
+use crate::localization::tr;
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
@@ -7,8 +8,10 @@ use std::rc::Rc;
 
 pub fn windows_checkup_group(state: &AppState) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
-        .title("Worth a look in Windows")
-        .description("Settings that can cost you FPS. XylarBlox shows them and leaves them to you.")
+        .title(tr("Worth a look in Windows"))
+        .description(tr(
+            "Settings that can cost you FPS. XylarBlox shows them and leaves them to you.",
+        ))
         .build();
     let rows: Rc<RefCell<Vec<adw::ActionRow>>> = Rc::default();
     show_suggestions(&group, &rows, state);
@@ -50,7 +53,7 @@ fn show_suggestions(
     let shown: Vec<adw::ActionRow> = if suggestions.is_empty() {
         vec![
             adw::ActionRow::builder()
-                .title("Nothing to improve here")
+                .title(tr("Nothing to improve here"))
                 .build(),
         ]
     } else {
@@ -67,7 +70,7 @@ fn show_suggestions(
 
 fn suggestion_row(state: &AppState, suggestion: &Suggestion) -> adw::ActionRow {
     let button = gtk::Button::builder()
-        .label("Open")
+        .label(tr("Open"))
         .valign(gtk::Align::Center)
         .build();
     let page = suggestion.settings_page;

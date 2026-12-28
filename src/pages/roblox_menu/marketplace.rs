@@ -4,6 +4,7 @@ use super::sidebar::with_thousands;
 use super::{column, scrolling, search_entry};
 use crate::backend::roblox_web::marketplace::{self, Offer};
 use crate::components::custom_ui::{message, open_page};
+use crate::localization::{tr, tr_format};
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
@@ -12,7 +13,7 @@ pub fn marketplace(state: &AppState) -> gtk::Widget {
     let section = Section::new();
     show_offers(&section, state, "");
     let search = search_entry(
-        "Search the Marketplace",
+        tr("Search the Marketplace"),
         glib::clone!(
             #[strong]
             state,
@@ -34,15 +35,15 @@ fn show_offers(section: &Section, state: &AppState, text: &str) {
         move || marketplace::search(&text),
         move |content, offers| {
             if offers.is_empty() {
-                content.append(&message("Nothing found."));
+                content.append(&message(tr("Nothing found.")));
                 return;
             }
             content.append(&grid(offers.iter().map(|offer| {
                 let card = card(&state, &offer.picture_url, &offer.name, Some(&price(offer)));
                 let page = offer.page();
-                card.button.set_tooltip_text(Some(&format!(
-                    "{}\nOpens on roblox.com, where you can buy it",
-                    offer.name
+                card.button.set_tooltip_text(Some(&tr_format!(
+                    "{item}\nOpens on roblox.com, where you can buy it",
+                    item = offer.name
                 )));
                 card.button
                     .connect_clicked(move |button| open_page(button, &page));
@@ -54,8 +55,8 @@ fn show_offers(section: &Section, state: &AppState, text: &str) {
 
 fn price(offer: &Offer) -> String {
     match offer.price {
-        Some(0) => "Free".to_owned(),
+        Some(0) => tr("Free").to_owned(),
         Some(price) => format!("{} Robux", with_thousands(price)),
-        None => "Not for sale".to_owned(),
+        None => tr("Not for sale").to_owned(),
     }
 }

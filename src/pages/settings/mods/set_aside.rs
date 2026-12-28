@@ -1,4 +1,5 @@
 use crate::backend;
+use crate::localization::{tr, tr_format};
 use adw::prelude::*;
 use gtk::glib;
 use std::cell::RefCell;
@@ -8,8 +9,8 @@ type Rows = Rc<RefCell<Vec<adw::ActionRow>>>;
 
 pub fn set_aside_group() -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
-        .title("Switched off after a crash")
-        .description("Roblox stopped working right after you added these.")
+        .title(tr("Switched off after a crash"))
+        .description(tr("Roblox stopped working right after you added these."))
         .build();
 
     let rows = Rows::default();
@@ -34,7 +35,7 @@ fn show_units(group: &adw::PreferencesGroup, rows: &Rows) {
 
 fn unit_row(unit: &str, group: &adw::PreferencesGroup, rows: &Rows) -> adw::ActionRow {
     let enable_button = gtk::Button::builder()
-        .label("Re-enable")
+        .label(tr("Re-enable"))
         .valign(gtk::Align::Center)
         .build();
     let unit_name = unit.to_owned();
@@ -46,8 +47,10 @@ fn unit_row(unit: &str, group: &adw::PreferencesGroup, rows: &Rows) -> adw::Acti
         move |button| match backend::enable_mod(&unit_name) {
             Ok(()) => show_units(&group, &rows),
             Err(error) => {
-                button.set_tooltip_text(Some(&format!(
-                    "{unit_name} couldn't be switched back on: {error}"
+                button.set_tooltip_text(Some(&tr_format!(
+                    "{unit_name} couldn't be switched back on: {error}",
+                    unit_name = unit_name,
+                    error = error
                 )))
             }
         }

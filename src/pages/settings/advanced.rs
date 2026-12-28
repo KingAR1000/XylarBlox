@@ -3,6 +3,7 @@ use super::environment_variables::environment_variables_group;
 use super::fast_flags::fast_flags_section;
 #[cfg(target_os = "linux")]
 use super::launch_wrapper::launch_wrapper_group;
+use crate::localization::tr;
 use crate::state::AppState;
 use adw::prelude::*;
 
@@ -10,7 +11,9 @@ pub fn advanced_section(state: &AppState) -> gtk::Box {
     let section = gtk::Box::new(gtk::Orientation::Vertical, 12);
 
     let warning = gtk::Label::builder()
-        .label("⚠️ Expert options\nA wrong value here can stop Roblox or XylarBlox from working.")
+        .label(tr(
+            "⚠️ Expert options\nA wrong value here can stop Roblox or XylarBlox from working.",
+        ))
         .wrap(true)
         .justify(gtk::Justification::Center)
         .css_classes(["dim-label", "caption"])

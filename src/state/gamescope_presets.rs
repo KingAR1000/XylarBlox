@@ -1,4 +1,5 @@
 use super::{AppState, Choice, GamescopeWindow, Upscaler};
+use crate::localization::tr;
 use gtk::glib;
 use serde::{Deserialize, Serialize};
 
@@ -79,12 +80,12 @@ impl GamescopeValues {
         let mut parts = Vec::new();
         if self.upscaling {
             parts.push(match (self.game_width, self.game_height) {
-                (0, 0) => "Screen size".to_owned(),
+                (0, 0) => tr("Screen size").to_owned(),
                 (width, height) => format!("{width} × {height}"),
             });
             parts.push(self.upscaler.label().to_owned());
         } else {
-            parts.push("No upscaling".to_owned());
+            parts.push(tr("No upscaling").to_owned());
         }
         if self.limits_fps && self.fps_limit > 0 {
             parts.push(format!("{} FPS", self.fps_limit));

@@ -3,6 +3,7 @@ use super::remote_picture::remote_picture;
 use super::{can_join, label, open_page, say};
 use crate::backend::roblox_web::people::{self, Change};
 use crate::backend::{self, roblox_web};
+use crate::localization::{tr, tr_format};
 use crate::state::{AppState, Friendship, Person};
 use adw::prelude::*;
 use gtk::glib;
@@ -29,10 +30,10 @@ pub fn show_details(anchor: &impl IsA<gtk::Widget>, state: &AppState, person: &P
     let popover = popover_on(anchor, &content);
 
     if let Some((place_id, job_id)) = person.presence.server() {
-        let join = action("Join");
+        let join = action(tr("Join"));
         join.set_sensitive(can_join(state));
         if state.running() {
-            join.set_tooltip_text(Some("Close the game you're in first"));
+            join.set_tooltip_text(Some(tr("Close the game you're in first")));
         }
         let job_id = job_id.to_owned();
         join.connect_clicked(glib::clone!(
@@ -47,7 +48,7 @@ pub fn show_details(anchor: &impl IsA<gtk::Widget>, state: &AppState, person: &P
         ));
         content.append(&join);
     }
-    let profile = action("Open profile");
+    let profile = action(tr("Open profile"));
     let page = profile_page(person);
     profile.connect_clicked(glib::clone!(
         #[weak]
@@ -97,10 +98,13 @@ pub fn friendship_button(state: &AppState, person: &Person, icon_size: i32) -> g
             Friendship::Friend => {
                 let content = gtk::Box::new(gtk::Orientation::Vertical, 8);
                 content.append(&label(
-                    &format!("Remove {} from your friends?", person.display_name),
+                    &tr_format!(
+                        "Remove {friend} from your friends?",
+                        friend = person.display_name
+                    ),
                     "person-name",
                 ));
-                let remove = action("Remove friend");
+                let remove = action(tr("Remove friend"));
                 remove.add_css_class("dangerous");
                 content.append(&remove);
                 let popover = popover_on(button, &content);
@@ -172,10 +176,10 @@ fn show_friendship(button: &gtk::Button, friendship: Friendship, icon_size: i32)
     };
     super::clear(&content);
     let (icon, text) = match friendship {
-        Friendship::Friend => (Some(Icon::PersonAdded), "Friended"),
-        Friendship::RequestSent => (Some(Icon::Pending), "Request Sent"),
-        Friendship::RequestReceived => (Some(Icon::PersonAdded), "Accept"),
-        Friendship::Stranger => (None, "Send Friend Request"),
+        Friendship::Friend => (Some(Icon::PersonAdded), tr("Friended")),
+        Friendship::RequestSent => (Some(Icon::Pending), tr("Request Sent")),
+        Friendship::RequestReceived => (Some(Icon::PersonAdded), tr("Accept")),
+        Friendship::Stranger => (None, tr("Send Friend Request")),
     };
     if let Some(icon) = icon {
         content.append(&path_icon(icon, icon_size));

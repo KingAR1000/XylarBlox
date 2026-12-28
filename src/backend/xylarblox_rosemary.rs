@@ -8,6 +8,7 @@ use super::download::{
 use super::paths;
 use super::req_agent::get_text;
 use super::updater::version::Version;
+use crate::localization::{tr, tr_format};
 use crate::state::AppState;
 use crate::utils::is_executable_file;
 use anyhow::{Context, bail, ensure};
@@ -66,7 +67,7 @@ pub fn install(progress: &Progress) -> anyhow::Result<()> {
          Install Rosemary yourself or with Butter instead.",
         SUPPORTED_ARCHITECTURES.join(" and ")
     );
-    progress.step("Looking up the newest Rosemary");
+    progress.step(tr("Looking up the newest Rosemary"));
     let latest =
         release::newest()?.context("No XylarBlox build of Rosemary has been released yet.")?;
     update(&latest, progress)
@@ -158,7 +159,7 @@ fn install_archive(archive: &Archive, progress: &Progress) -> anyhow::Result<()>
     let version = archive.version;
 
     let downloaded = paths::downloads_directory().join(archive.name);
-    progress.step(format!("Fetching Rosemary {version}"));
+    progress.step(tr_format!("Fetching Rosemary {version}", version = version));
     remove_unfinished_downloads(&paths::downloads_directory());
     let checksum = download_file_and_hash(archive.url, &downloaded, progress)?;
     if checksum != archive.sha256 {
@@ -169,7 +170,10 @@ fn install_archive(archive: &Archive, progress: &Progress) -> anyhow::Result<()>
         );
     }
 
-    progress.step(format!("Extracting Rosemary {version}"));
+    progress.step(tr_format!(
+        "Extracting Rosemary {version}",
+        version = version
+    ));
     let destination = paths::xylarblox_rosemary_directory(version);
     let unpacking = destination.with_file_name(format!(".{version}.unpacking"));
     remove_directory_if_present(&unpacking)?;

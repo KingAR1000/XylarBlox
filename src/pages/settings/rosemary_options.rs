@@ -2,11 +2,12 @@ use super::bound_rows::{choice_row, named_choice_row, number_entry, switch_row};
 use super::controller_access::controller_access_row;
 use super::mangohud::mangohud_row;
 use crate::backend;
+use crate::localization::tr;
 use crate::state::{AppState, CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar};
 use adw::prelude::*;
 
 pub fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
-    let renderer_row = choice_row::<Renderer>(state, "renderer", "Renderer");
+    let renderer_row = choice_row::<Renderer>(state, "renderer", tr("Renderer"));
 
     state
         .bind_property("vr", &renderer_row, "sensitive")
@@ -21,15 +22,15 @@ pub fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
         .build();
 
     let gpu_row = named_choice_row(state, "gpu", "available-gpus", "GPU", None);
-    gpu_row.set_subtitle("Which graphics card renders the game.");
+    gpu_row.set_subtitle(tr("Which graphics card renders the game."));
 
     let presentation_mode_row =
-        choice_row::<PresentationMode>(state, "presentation-mode", "Vulkan frame pacing");
-    presentation_mode_row.set_subtitle("Immediate gives the lowest delay without V-Sync.");
+        choice_row::<PresentationMode>(state, "presentation-mode", tr("Vulkan frame pacing"));
+    presentation_mode_row.set_subtitle(tr("Immediate gives the lowest delay without V-Sync."));
 
     let swap_interval_row =
-        choice_row::<SwapInterval>(state, "opengl-swap-interval", "OpenGL frame pacing");
-    swap_interval_row.set_subtitle("The same choice for the OpenGL renderer.");
+        choice_row::<SwapInterval>(state, "opengl-swap-interval", tr("OpenGL frame pacing"));
+    swap_interval_row.set_subtitle(tr("The same choice for the OpenGL renderer."));
 
     state
         .bind_property("renderer", &gpu_row, "sensitive")
@@ -50,8 +51,8 @@ pub fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
         .build();
 
     let group = adw::PreferencesGroup::builder()
-        .title("Graphics")
-        .description("How frames get from Roblox to your screen.")
+        .title(tr("Graphics"))
+        .description(tr("How frames get from Roblox to your screen."))
         .build();
     group.add(&renderer_row);
     group.add(&gpu_row);
@@ -65,29 +66,34 @@ pub fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
 
 fn renderer_subtitle(vr: bool) -> &'static str {
     if vr {
-        "VR needs OpenGL. Turn off Play in VR to change this."
+        tr("VR needs OpenGL. Turn off Play in VR to change this.")
     } else {
-        "Automatic uses OpenGL on the built-in AMD graphics that run faster with it, and Metal elsewhere."
+        tr(
+            "Automatic uses OpenGL on the built-in AMD graphics that run faster with it, and Metal elsewhere.",
+        )
     }
 }
 
 pub fn input_group(state: &AppState) -> adw::PreferencesGroup {
-    let title_bar_row = choice_row::<TitleBar>(state, "title-bar", "Title bar");
-    title_bar_row.set_subtitle("Mac-style puts Roblox's menus in the title bar.");
+    let title_bar_row = choice_row::<TitleBar>(state, "title-bar", tr("Title bar"));
+    title_bar_row.set_subtitle(tr("Mac-style puts Roblox's menus in the title bar."));
 
-    let menu_bar_row = switch_row(state, "show-menu-bar", "Roblox menus");
-    menu_bar_row.set_subtitle("Roblox, Edit and Window. Shortcuts work even without them.");
+    let menu_bar_row = switch_row(state, "show-menu-bar", tr("Roblox menus"));
+    menu_bar_row.set_subtitle(tr(
+        "Roblox, Edit and Window. Shortcuts work even without them.",
+    ));
 
-    let command_key_row = choice_row::<CommandKey>(state, "command-key", "Command key");
-    command_key_row.set_subtitle("Acts as ⌘ inside Roblox.");
+    let command_key_row = choice_row::<CommandKey>(state, "command-key", tr("Command key"));
+    command_key_row.set_subtitle(tr("Acts as ⌘ inside Roblox."));
 
     let ctrl_for_edit_shortcuts_row =
-        switch_row(state, "ctrl-for-edit-shortcuts", "Edit with Ctrl");
-    ctrl_for_edit_shortcuts_row
-        .set_subtitle("Copy, paste, cut, undo, redo and select all work as on Linux.");
+        switch_row(state, "ctrl-for-edit-shortcuts", tr("Edit with Ctrl"));
+    ctrl_for_edit_shortcuts_row.set_subtitle(tr(
+        "Copy, paste, cut, undo, redo and select all work as on Linux.",
+    ));
 
-    let plain_ctrl_click_row = switch_row(state, "plain-ctrl-click", "Plain Ctrl+click");
-    plain_ctrl_click_row.set_subtitle("Stops Ctrl+click from turning into a right click.");
+    let plain_ctrl_click_row = switch_row(state, "plain-ctrl-click", tr("Plain Ctrl+click"));
+    plain_ctrl_click_row.set_subtitle(tr("Stops Ctrl+click from turning into a right click."));
 
     state
         .bind_property("command-key", &ctrl_for_edit_shortcuts_row, "sensitive")
@@ -96,8 +102,8 @@ pub fn input_group(state: &AppState) -> adw::PreferencesGroup {
         .build();
 
     let group = adw::PreferencesGroup::builder()
-        .title("Keyboard, mouse &amp; window")
-        .description("How Roblox reacts to your keys, mouse and desktop.")
+        .title(tr("Keyboard, mouse &amp; window"))
+        .description(tr("How Roblox reacts to your keys, mouse and desktop."))
         .build();
     group.add(&title_bar_row);
     group.add(&menu_bar_row);
@@ -114,29 +120,29 @@ pub fn input_group(state: &AppState) -> adw::PreferencesGroup {
 }
 
 fn web_window_row(state: &AppState) -> adw::SwitchRow {
-    let row = switch_row(state, "web-window", "Web pages in their own window");
+    let row = switch_row(state, "web-window", tr("Web pages in their own window"));
     let is_installed = backend::web_window_is_installed();
     row.set_sensitive(is_installed);
     row.set_subtitle(if is_installed {
-        "Helps when pages inside Roblox freeze or stay empty. Needs XylarBlox's Rosemary."
+        tr("Helps when pages inside Roblox freeze or stay empty. Needs XylarBlox's Rosemary.")
     } else {
-        "Not part of this build of XylarBlox."
+        tr("Not part of this build of XylarBlox.")
     });
     row
 }
 
 fn web_compositing_row(state: &AppState) -> adw::SwitchRow {
-    let row = switch_row(state, "web-compositing", "Composite web pages");
-    row.set_subtitle("Helps when pages inside Roblox flicker or stay empty.");
+    let row = switch_row(state, "web-compositing", tr("Composite web pages"));
+    row.set_subtitle(tr("Helps when pages inside Roblox flicker or stay empty."));
     row
 }
 
 pub fn refresh_rate_row(state: &AppState) -> adw::ActionRow {
     let row = adw::ActionRow::builder()
-        .title("Refresh rate (Hz)")
-        .subtitle("Guest display rate. Automatic follows Player limits above 60 FPS. Studio, VR and lower limits use the monitor.")
+        .title(tr("Refresh rate (Hz)"))
+        .subtitle(tr("Guest display rate. Automatic follows Player limits above 60 FPS. Studio, VR and lower limits use the monitor."))
         .build();
-    row.add_suffix(&number_entry(state, "refresh-rate", "Automatic"));
+    row.add_suffix(&number_entry(state, "refresh-rate", tr("Automatic")));
 
     row
 }

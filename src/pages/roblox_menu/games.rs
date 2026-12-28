@@ -5,6 +5,7 @@ use super::{column, scrolling, search_entry};
 use crate::backend;
 use crate::backend::roblox_web::experiences::{self, Experience, Sort};
 use crate::components::custom_ui::{can_join, follow_while_alive, label, message, say};
+use crate::localization::{tr, tr_format};
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
@@ -15,7 +16,7 @@ pub fn games(state: &AppState) -> gtk::Widget {
     let section = Section::new();
     show_popular(&section, state);
     let search = search_entry(
-        "Search games",
+        tr("Search games"),
         glib::clone!(
             #[strong]
             state,
@@ -32,7 +33,7 @@ pub fn games(state: &AppState) -> gtk::Widget {
                     move || experiences::search(&text),
                     move |content, found| {
                         if found.is_empty() {
-                            content.append(&message("No games found."));
+                            content.append(&message(tr("No games found.")));
                         } else {
                             content.append(&grid(found.iter().map(|game| game_card(&state, game))));
                         }
@@ -66,7 +67,7 @@ pub fn show_sorts(content: &gtk::Box, state: &AppState, sorts: &[Sort]) {
 fn game_card(state: &AppState, game: &Experience) -> Card {
     let players = game
         .player_count
-        .map(|count| format!("{} playing", with_thousands(count)));
+        .map(|count| tr_format!("{players} playing", players = with_thousands(count)));
     let card = card(state, &game.icon_url, &game.name, players.as_deref());
     joins_game(&card.button, state, game.place_id);
     card
@@ -77,7 +78,7 @@ pub fn joins_game(button: &gtk::Button, state: &AppState, place_id: u64) {
         #[strong]
         state,
         move |button| {
-            say(button, "Starting the game…");
+            say(button, tr("Starting the game…"));
             backend::join_game(&state, place_id);
         }
     ));

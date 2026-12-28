@@ -1,5 +1,6 @@
 use super::background::Progress;
 use super::regions::{self, PickedServer};
+use crate::localization::tr_format;
 
 pub enum Destination {
     RobloxApp,
@@ -46,7 +47,10 @@ impl Destination {
                 region_label,
                 avoided_job_ids,
             } => {
-                progress.step(format!("Searching {region_label} for a server"));
+                progress.step(tr_format!(
+                    "Searching {region_label} for a server",
+                    region_label = region_label
+                ));
                 match regions::pick_server(place_id, &region_key, &avoided_job_ids) {
                     Ok(Some(picked_server)) => Launch {
                         uri: Some(game_uri(place_id, Some(&picked_server.job_id))),

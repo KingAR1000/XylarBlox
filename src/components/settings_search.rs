@@ -1,3 +1,4 @@
+use crate::localization::tr;
 use crate::utils::{scroll_into_view_once_shown, scrollable};
 use adw::prelude::*;
 use gtk::glib;
@@ -29,8 +30,8 @@ pub fn settings_search(
     fill_sections: impl Fn() + 'static,
 ) -> SettingsSearch {
     let entry = gtk::SearchEntry::builder()
-        .placeholder_text("Find a setting")
-        .tooltip_text("Ctrl+F")
+        .placeholder_text(tr("Find a setting"))
+        .tooltip_text(tr("Ctrl+F"))
         .build();
     let results = adw::PreferencesGroup::builder()
         .margin_top(12)
@@ -38,8 +39,10 @@ pub fn settings_search(
         .build();
     let nothing_found = adw::StatusPage::builder()
         .icon_name("edit-find-symbolic")
-        .title("Nothing found")
-        .description("Expert options only show up here once they're turned on in General.")
+        .title(tr("Nothing found"))
+        .description(tr(
+            "Expert options only show up here once they're turned on in General.",
+        ))
         .build();
 
     let content = gtk::Stack::builder().hexpand(true).vexpand(true).build();

@@ -1,5 +1,6 @@
 use super::choices::FRAME_RATES;
 use super::rows::{PROPERTIES_THAT_DECIDE_ROWS, change, saved_number};
+use crate::localization::{tr, translatable};
 use crate::state::{AppState, RobloxSetting, SettingValue};
 use adw::prelude::*;
 use gtk::glib;
@@ -7,9 +8,9 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 const SETTING: RobloxSetting = RobloxSetting::integer("FramerateCap");
-const CUSTOM_LABEL: &str = "Custom";
-const CUSTOM_HINT: &str = "Enter confirms";
-const INVALID_HINT: &str = "Use a whole number between 1 and 2147483647";
+const CUSTOM_LABEL: &str = translatable("Custom");
+const CUSTOM_HINT: &str = translatable("Enter confirms");
+const INVALID_HINT: &str = translatable("Use a whole number between 1 and 2147483647");
 const INVALID_STYLE: &str = "error";
 
 #[derive(Clone, glib::Downgrade)]
@@ -37,13 +38,13 @@ pub fn frame_rate_rows(state: &AppState) -> (adw::ComboRow, adw::ActionRow) {
     let labels: Vec<&str> = FRAME_RATES
         .iter()
         .map(|&(_, label)| label)
-        .chain([CUSTOM_LABEL])
+        .chain([tr(CUSTOM_LABEL)])
         .collect();
     let preset_row = adw::ComboRow::builder()
-        .title("FPS cap")
-        .subtitle(
+        .title(tr("FPS cap"))
+        .subtitle(tr(
             "Requested Player FPS. The client and presentation mode determine the achievable rate.",
-        )
+        ))
         .model(&gtk::StringList::new(&labels))
         .build();
 
@@ -55,8 +56,8 @@ pub fn frame_rate_rows(state: &AppState) -> (adw::ComboRow, adw::ActionRow) {
         .valign(gtk::Align::Center)
         .build();
     let custom_row = adw::ActionRow::builder()
-        .title("Your FPS cap")
-        .subtitle(CUSTOM_HINT)
+        .title(tr("Your FPS cap"))
+        .subtitle(tr(CUSTOM_HINT))
         .activatable_widget(&entry)
         .build();
     custom_row.add_suffix(&entry);
@@ -205,10 +206,10 @@ fn custom_text(saved: Option<i64>) -> String {
 fn show_validity(widgets: &Widgets, is_valid: bool) {
     if is_valid {
         widgets.entry.remove_css_class(INVALID_STYLE);
-        widgets.custom_row.set_subtitle(CUSTOM_HINT);
+        widgets.custom_row.set_subtitle(tr(CUSTOM_HINT));
     } else {
         widgets.entry.add_css_class(INVALID_STYLE);
-        widgets.custom_row.set_subtitle(INVALID_HINT);
+        widgets.custom_row.set_subtitle(tr(INVALID_HINT));
     }
 }
 

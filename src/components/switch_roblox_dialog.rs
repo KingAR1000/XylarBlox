@@ -1,3 +1,4 @@
+use crate::localization::{tr, tr_format};
 use crate::state::Client;
 use adw::prelude::*;
 
@@ -12,13 +13,11 @@ pub fn ask_before_switching(
 ) {
     let running = running.name();
     let dialog = adw::AlertDialog::builder()
-        .heading(format!("{running} is already open"))
-        .body(format!(
-            "XylarBlox can close it and open {destination} instead. Whatever you haven't saved is lost."
-        ))
+        .heading(tr_format!("{running} is already open", running = running))
+        .body(tr_format!("XylarBlox can close it and open {destination} instead. Whatever you haven't saved is lost.", destination = destination))
         .build();
-    dialog.add_response(STAY_RESPONSE, "Stay here");
-    dialog.add_response(SWITCH_RESPONSE, "Close and open");
+    dialog.add_response(STAY_RESPONSE, tr("Stay here"));
+    dialog.add_response(SWITCH_RESPONSE, tr("Close and open"));
     dialog.set_response_appearance(SWITCH_RESPONSE, adw::ResponseAppearance::Destructive);
     dialog.set_close_response(STAY_RESPONSE);
     dialog.choose(Some(parent), gtk::gio::Cancellable::NONE, move |response| {

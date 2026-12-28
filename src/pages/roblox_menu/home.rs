@@ -5,6 +5,7 @@ use super::{Page, column, scrolling};
 use crate::backend::roblox_web::{self, experiences};
 use crate::components::custom_ui::person_details::show_details;
 use crate::components::custom_ui::{clear, follow_while_alive, label};
+use crate::localization::{tr, tr_format};
 use crate::state::{AppState, PlayedGame};
 use adw::prelude::*;
 use gtk::glib;
@@ -37,7 +38,7 @@ fn recent_games(state: &AppState) -> gtk::Box {
         if recent.is_empty() {
             return;
         }
-        section.append(&label("Continue", "section-title"));
+        section.append(&label(tr("Continue"), "section-title"));
         let mut cards = HashMap::new();
         let mut buttons = Vec::new();
         for game in &recent {
@@ -76,7 +77,7 @@ fn friends_online(state: &AppState) -> gtk::Box {
             return;
         }
         let title = gtk::Button::builder()
-            .label(format!("Friends online ({})", online.len()))
+            .label(tr_format!("Friends online ({count})", count = online.len()))
             .css_classes(["section-link"])
             .halign(gtk::Align::Start)
             .build();

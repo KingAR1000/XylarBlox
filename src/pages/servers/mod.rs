@@ -3,6 +3,7 @@ mod history_group;
 mod join_availability;
 mod join_by_link_row;
 mod place_link;
+use crate::localization::tr;
 #[cfg(target_os = "linux")]
 mod region_row;
 pub mod time_since;
@@ -23,17 +24,19 @@ use region_row::preferred_region_row;
 pub fn servers_page(state: &AppState) -> gtk::Widget {
     let join_availability = JoinAvailability::follow(state);
 
-    let joining_group = adw::PreferencesGroup::builder().title("Joining").build();
+    let joining_group = adw::PreferencesGroup::builder()
+        .title(tr("Joining"))
+        .build();
     #[cfg(target_os = "linux")]
     let region_row = preferred_region_row(state);
     #[cfg(target_os = "linux")]
     if backend::ROVALRA_IS_ENABLED {
         joining_group.set_description(Some(
-            "Games you start here look for a server in your region through RoValra (apis.rovalra.com). It learns which game and region you want, never your account.",
+            tr("Games you start here look for a server in your region through RoValra (apis.rovalra.com). It learns which game and region you want, never your account."),
         ));
     } else {
         region_row.set_sensitive(false);
-        region_row.set_subtitle("Not available at the moment");
+        region_row.set_subtitle(tr("Not available at the moment"));
     }
     #[cfg(target_os = "linux")]
     joining_group.add(&region_row);

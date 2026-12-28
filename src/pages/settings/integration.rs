@@ -1,6 +1,7 @@
 use crate::backend::{self, Handler};
 #[cfg(target_os = "linux")]
 use crate::backend::{GameShortcut, Shortcut};
+use crate::localization::tr;
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
@@ -9,8 +10,8 @@ use std::cell::RefCell;
 
 pub fn integration_section(state: &AppState) -> gtk::Box {
     let handlers_group = adw::PreferencesGroup::builder()
-        .title("Default app")
-        .description("Choose what your system hands over to XylarBlox.")
+        .title(tr("Default app"))
+        .description(tr("Choose what your system hands over to XylarBlox."))
         .build();
     for handler in Handler::ALL {
         handlers_group.add(&handler_row(state, handler));
@@ -30,9 +31,9 @@ pub fn integration_section(state: &AppState) -> gtk::Box {
 #[cfg(target_os = "linux")]
 fn shortcuts_group(state: &AppState) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
-        .title("Shortcuts")
+        .title(tr("Shortcuts"))
         .description(
-            "Put launchers in your app menu. The Roblox ones skip this window and go right into the game.",
+            tr("Put launchers in your app menu. The Roblox ones skip this window and go right into the game."),
         )
         .build();
     for shortcut in Shortcut::ALL {
@@ -44,8 +45,8 @@ fn shortcuts_group(state: &AppState) -> adw::PreferencesGroup {
 #[cfg(target_os = "linux")]
 fn game_shortcuts_group(state: &AppState) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
-        .title("Game shortcuts")
-        .description("Add one from a game's menu on the Servers page.")
+        .title(tr("Game shortcuts"))
+        .description(tr("Add one from a game's menu on the Servers page."))
         .build();
     let shown_rows = RefCell::<Vec<adw::ActionRow>>::default();
     group.connect_map(glib::clone!(
@@ -71,7 +72,7 @@ fn game_shortcuts_group(state: &AppState) -> adw::PreferencesGroup {
 #[cfg(target_os = "linux")]
 fn game_shortcut_row(state: &AppState, shortcut: GameShortcut) -> adw::ActionRow {
     let remove_button = gtk::Button::builder()
-        .label("Remove")
+        .label(tr("Remove"))
         .valign(gtk::Align::Center)
         .build();
     let row = adw::ActionRow::builder()
@@ -145,10 +146,10 @@ fn shortcut_row(state: &AppState, shortcut: Shortcut) -> adw::ActionRow {
 #[cfg(target_os = "linux")]
 fn show_whether_added(button: &gtk::Button, shortcut: Shortcut) {
     if backend::has_shortcut(shortcut) {
-        button.set_label("Remove");
+        button.set_label(tr("Remove"));
         button.remove_css_class("suggested-action");
     } else {
-        button.set_label("Add");
+        button.set_label(tr("Add"));
         button.add_css_class("suggested-action");
     }
 }

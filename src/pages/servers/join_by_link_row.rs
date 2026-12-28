@@ -1,6 +1,7 @@
 use super::join_availability::JoinAvailability;
 use super::place_link::{JoinTarget, join_target_in};
 use crate::backend;
+use crate::localization::tr;
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
@@ -9,7 +10,7 @@ const INVALID_INPUT_STYLE: &str = "error";
 
 pub fn join_by_link_row(state: &AppState, join_availability: &JoinAvailability) -> adw::EntryRow {
     let row = adw::EntryRow::builder()
-        .title("Paste a game ID, game link or private server link")
+        .title(tr("Paste a game ID, game link or private server link"))
         .show_apply_button(true)
         .build();
 

@@ -1,9 +1,10 @@
+use crate::localization::tr;
 use crate::state::{AppState, Client};
 use adw::prelude::*;
 
 pub fn play_button(state: &AppState, client: Client) -> gtk::Button {
     let content = adw::ButtonContent::builder()
-        .label("Play")
+        .label(tr("Play"))
         .icon_name("media-playback-start-symbolic")
         .build();
     let button = gtk::Button::builder()

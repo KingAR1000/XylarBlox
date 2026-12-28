@@ -1,4 +1,5 @@
 use super::{Choice, FastFlagValue, FastFlags};
+use crate::localization::tr;
 use gtk::glib;
 use serde::{Deserialize, Serialize};
 
@@ -24,7 +25,7 @@ impl Choice for GraphicsApi {
 
     fn label(self) -> &'static str {
         match self {
-            Self::Automatic => "Automatic",
+            Self::Automatic => tr("Automatic"),
             Self::Direct3D11 => "Direct3D 11",
             Self::Vulkan => "Vulkan",
             Self::OpenGl => "OpenGL",

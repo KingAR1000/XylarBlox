@@ -1,6 +1,7 @@
 use crate::backend;
 #[cfg(target_os = "linux")]
 use crate::backend::GameShortcut;
+use crate::localization::tr;
 use crate::state::{AppState, PlayedGame};
 #[cfg(target_os = "linux")]
 use crate::utils::is_running_in_flatpak;
@@ -12,7 +13,7 @@ const ACTIONS: &str = "game";
 pub fn game_menu_button(state: &AppState, game: &PlayedGame) -> gtk::MenuButton {
     let button = gtk::MenuButton::builder()
         .icon_name("view-more-symbolic")
-        .tooltip_text("More")
+        .tooltip_text(tr("More"))
         .valign(gtk::Align::Center)
         .build();
     if let Some(inner_button) = button.first_child() {
@@ -41,15 +42,26 @@ fn menu_for(state: &AppState, game: &PlayedGame, actions: &gio::SimpleActionGrou
         &menu,
         actions,
         "pin",
-        if is_pinned { "Unpin" } else { "Pin to the top" },
+        if is_pinned {
+            tr("Unpin")
+        } else {
+            tr("Pin to the top")
+        },
         state,
         move |state| backend::set_game_pinned(state, place_id, !is_pinned),
     );
-    add(&menu, actions, "copy-link", "Copy link", state, move |_| {
-        if let Some(display) = gtk::gdk::Display::default() {
-            display.clipboard().set_text(&link_to(place_id));
-        }
-    });
+    add(
+        &menu,
+        actions,
+        "copy-link",
+        tr("Copy link"),
+        state,
+        move |_| {
+            if let Some(display) = gtk::gdk::Display::default() {
+                display.clipboard().set_text(&link_to(place_id));
+            }
+        },
+    );
     #[cfg(target_os = "linux")]
     if !is_running_in_flatpak() {
         add_shortcut_action(&menu, actions, state, game);
@@ -61,7 +73,7 @@ fn menu_for(state: &AppState, game: &PlayedGame, actions: &gio::SimpleActionGrou
             &menu,
             actions,
             "shortcut",
-            "Add to the desktop",
+            tr("Add to the desktop"),
             state,
             move |state| {
                 backend::add_game_shortcut(state, place_id, &title);
@@ -72,7 +84,7 @@ fn menu_for(state: &AppState, game: &PlayedGame, actions: &gio::SimpleActionGrou
         &menu,
         actions,
         "forget",
-        "Forget this game",
+        tr("Forget this game"),
         state,
         move |state| backend::forget_game(state, place_id),
     );
@@ -95,7 +107,7 @@ fn add_shortcut_action(
             menu,
             actions,
             "shortcut",
-            "Remove from app menu",
+            tr("Remove from app menu"),
             state,
             move |state| backend::remove_game_shortcut(state, &shortcut),
         );
@@ -104,7 +116,7 @@ fn add_shortcut_action(
             menu,
             actions,
             "shortcut",
-            "Add to app menu",
+            tr("Add to app menu"),
             state,
             move |state| backend::add_game_shortcut(state, shortcut.clone()),
         );

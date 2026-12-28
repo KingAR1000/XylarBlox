@@ -2,6 +2,7 @@ use super::game_menu::game_menu_button;
 use super::join_availability::JoinAvailability;
 use super::time_since::time_since;
 use crate::backend;
+use crate::localization::{tr, tr_format, translatable};
 use crate::state::{AppState, JoinedServer, PlayedGame};
 use crate::utils::format_playtime;
 use adw::prelude::*;
@@ -10,7 +11,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::rc::Rc;
 
-const UNKNOWN_LOCATION: &str = "Location unknown";
+const UNKNOWN_LOCATION: &str = translatable("Location unknown");
 const SHORTEST_SHOWN_PLAYTIME: u64 = 60;
 
 #[derive(Clone, Default)]
@@ -31,15 +32,15 @@ pub fn history_groups(
     join_availability: &JoinAvailability,
 ) -> [adw::PreferencesGroup; 2] {
     let history_group = adw::PreferencesGroup::builder()
-        .title("Recent servers")
-        .description(
+        .title(tr("Recent servers"))
+        .description(tr(
             "Go back to a server you've played on. If it's gone, Roblox puts you in another one.",
-        )
+        ))
         .build();
 
     let forget_row = adw::ButtonRow::builder()
-        .title("Forget all")
-        .tooltip_text("Pinned games stay, without their servers")
+        .title(tr("Forget all"))
+        .tooltip_text(tr("Pinned games stay, without their servers"))
         .css_classes(["destructive-action"])
         .build();
     forget_row.connect_activated(glib::clone!(
@@ -152,7 +153,12 @@ fn refresh_ages(state: &AppState, ages: &[ShownAge]) {
 fn summary_of(state: &AppState, game: &PlayedGame) -> String {
     let age = game.last_played_at().map(time_since);
     let playtime = (state.show_playtime() && game.playtime_seconds >= SHORTEST_SHOWN_PLAYTIME)
-        .then(|| format!("{} played", format_playtime(game.playtime_seconds)));
+        .then(|| {
+            tr_format!(
+                "{time} played",
+                time = format_playtime(game.playtime_seconds)
+            )
+        });
     age.into_iter()
         .chain(playtime)
         .collect::<Vec<_>>()
@@ -161,8 +167,8 @@ fn summary_of(state: &AppState, game: &PlayedGame) -> String {
 
 fn nothing_played_row() -> adw::ActionRow {
     adw::ActionRow::builder()
-        .title("Nothing here yet")
-        .subtitle("Servers appear once you join a game.")
+        .title(tr("Nothing here yet"))
+        .subtitle(tr("Servers appear once you join a game."))
         .build()
 }
 
@@ -179,13 +185,13 @@ fn game_row(
         .build();
     if game.pinned {
         let pin = gtk::Image::from_icon_name("view-pin-symbolic");
-        pin.set_tooltip_text(Some("Pinned"));
+        pin.set_tooltip_text(Some(tr("Pinned")));
         row.add_prefix(&pin);
     }
 
     let place_id = game.place_id;
     row.add_suffix(&game_menu_button(state, game));
-    let play_button = suffix_button("Play");
+    let play_button = suffix_button(tr("Play"));
     play_button.add_css_class("suggested-action");
     play_button.connect_clicked(glib::clone!(
         #[weak]
@@ -200,7 +206,7 @@ fn game_row(
         return row;
     };
     let rejoin_button = rejoin_button(state, place_id, last_server, join_availability);
-    rejoin_button.set_tooltip_text(Some("Back to the last server you were in"));
+    rejoin_button.set_tooltip_text(Some(tr("Back to the last server you were in")));
     row.add_suffix(&rejoin_button);
     row.add_row(&server_row(state, place_id, last_server, join_availability));
 
@@ -239,7 +245,7 @@ fn server_row(
         .location
         .as_deref()
         .or(server.address.as_deref())
-        .unwrap_or(UNKNOWN_LOCATION);
+        .unwrap_or(tr(UNKNOWN_LOCATION));
     let row = adw::ActionRow::builder()
         .title(title)
         .subtitle(time_since(server.joined_at))
@@ -258,7 +264,7 @@ fn rejoin_button(
     join_availability: &JoinAvailability,
 ) -> gtk::Button {
     let job_id = server.job_id.clone();
-    let rejoin_button = suffix_button("Rejoin");
+    let rejoin_button = suffix_button(tr("Rejoin"));
     rejoin_button.connect_clicked(glib::clone!(
         #[weak]
         state,

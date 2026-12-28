@@ -1,6 +1,7 @@
 use super::background::{run_quietly, run_task};
 use super::file_removal::{entries_of, is_older_than, remove_all};
 use super::roblox;
+use crate::localization::tr;
 use crate::state::AppState;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -27,13 +28,13 @@ pub fn clear(state: &AppState, when_finished: impl FnOnce(u64) + 'static) {
         return;
     }
     if state.running() {
-        state.report_error("Quit Roblox before you clear its cache.");
+        state.report_error(tr("Quit Roblox before you clear its cache."));
         return;
     }
     run_task(
         state,
         |progress| {
-            progress.step("Emptying the Roblox cache");
+            progress.step(tr("Emptying the Roblox cache"));
             remove_all(cached_paths())
         },
         move |_, freed| when_finished(freed),

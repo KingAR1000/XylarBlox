@@ -1,4 +1,5 @@
 use super::Choice;
+use crate::localization::tr;
 use gtk::glib;
 use serde::{Deserialize, Serialize};
 
@@ -32,14 +33,14 @@ impl Choice for CursorStyle {
 
     fn label(self) -> &'static str {
         match self {
-            Self::Stock => "Default",
+            Self::Stock => tr("Default"),
             #[cfg(not(windows))]
             Self::Classic2006 => "2006",
             #[cfg(not(windows))]
             Self::Classic2013 => "2013",
-            Self::PurpleCross => "Purple crosshair",
-            Self::Dot => "Dot",
-            Self::Custom => "My own file or folder",
+            Self::PurpleCross => tr("Purple crosshair"),
+            Self::Dot => tr("Dot"),
+            Self::Custom => tr("My own file or folder"),
         }
     }
 }

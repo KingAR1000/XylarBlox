@@ -6,6 +6,7 @@ use crate::backend::roblox_web::{self, Session};
 use crate::components::custom_ui::remote_picture::{RemotePicture, remote_picture};
 use crate::components::custom_ui::sign_in_prompt::sign_in_prompt;
 use crate::components::custom_ui::{follow_while_alive, message, open_page, say};
+use crate::localization::tr;
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
@@ -56,7 +57,7 @@ fn wardrobe(state: &AppState) -> gtk::Box {
     preview.set_valign(gtk::Align::Fill);
     preview.set_vexpand(true);
     let editor = gtk::Button::builder()
-        .label("Open Roblox's own editor")
+        .label(tr("Open Roblox's own editor"))
         .css_classes(["editor"])
         .build();
     editor.connect_clicked(|button| open_page(button, ROBLOX_EDITOR));
@@ -123,7 +124,7 @@ impl Wardrobe {
             move |content, (wearing, items)| {
                 wardrobe.0.wearing.replace(wearing);
                 if items.is_empty() {
-                    content.append(&message("You don't have anything here yet."));
+                    content.append(&message(tr("You don't have anything here yet.")));
                     return;
                 }
                 content.append(&grid(

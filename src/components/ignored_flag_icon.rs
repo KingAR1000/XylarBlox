@@ -1,10 +1,11 @@
 use crate::backend;
+use crate::localization::tr;
 use gtk::prelude::*;
 
 pub fn ignored_flag_icon() -> gtk::Image {
     gtk::Image::builder()
         .icon_name("dialog-warning-symbolic")
-        .tooltip_text("Not on Roblox's allowlist, so it does nothing")
+        .tooltip_text(tr("Not on Roblox's allowlist, so it does nothing"))
         .valign(gtk::Align::Center)
         .visible(false)
         .build()

@@ -1,4 +1,5 @@
 use super::Choice;
+use crate::localization::tr;
 use gtk::glib;
 use serde::{Deserialize, Serialize};
 
@@ -16,8 +17,8 @@ impl Choice for AppFont {
 
     fn label(self) -> &'static str {
         match self {
-            Self::FromTheme => "Default",
-            Self::Wide => "Wide",
+            Self::FromTheme => tr("Default"),
+            Self::Wide => tr("Wide"),
         }
     }
 }

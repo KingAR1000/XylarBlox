@@ -1,4 +1,5 @@
 use crate::backend;
+use crate::localization::{tr, translatable};
 use crate::state::{AppState, RobloxSetting, SettingValue};
 use adw::prelude::*;
 use gtk::glib;
@@ -7,7 +8,7 @@ use std::rc::Rc;
 
 pub const PROPERTIES_THAT_DECIDE_ROWS: [&str; 3] = ["roblox-settings", "running", "busy"];
 const PERCENT: f64 = 100.0;
-const UNLISTED_LABEL: &str = "Other";
+const UNLISTED_LABEL: &str = translatable("Other");
 
 pub type Choices = &'static [(i64, &'static str)];
 
@@ -249,8 +250,8 @@ fn label_of(choices: Choices, value: i64) -> String {
         .iter()
         .find(|&&(choice, _)| choice == value)
         .map_or_else(
-            || format!("{UNLISTED_LABEL} ({value})"),
-            |&(_, label)| label.to_owned(),
+            || format!("{} ({value})", tr(UNLISTED_LABEL)),
+            |&(_, label)| tr(label).to_owned(),
         )
 }
 

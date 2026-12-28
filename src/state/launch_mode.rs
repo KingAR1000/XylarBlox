@@ -1,4 +1,5 @@
 use super::Choice;
+use crate::localization::tr;
 use gtk::glib;
 use serde::{Deserialize, Serialize};
 
@@ -16,8 +17,8 @@ impl Choice for LaunchMode {
 
     fn label(self) -> &'static str {
         match self {
-            Self::OpenXylarBlox => "Show the launcher",
-            Self::LaunchRoblox => "Go straight into Roblox",
+            Self::OpenXylarBlox => tr("Show the launcher"),
+            Self::LaunchRoblox => tr("Go straight into Roblox"),
         }
     }
 }

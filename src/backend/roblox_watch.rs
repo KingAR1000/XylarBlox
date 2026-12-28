@@ -1,3 +1,4 @@
+use crate::localization::tr;
 use crate::state::AppState;
 use gtk::gio;
 use gtk::gio::prelude::*;
@@ -51,8 +52,8 @@ fn show_microphone_use(state: &AppState) {
         return;
     };
     if state.microphone_in_use() && state.notify_microphone() {
-        let notification = gio::Notification::new("Roblox is listening");
-        notification.set_body(Some("Your microphone is on"));
+        let notification = gio::Notification::new(tr("Roblox is listening"));
+        notification.set_body(Some(tr("Your microphone is on")));
         notification.set_icon(&gio::ThemedIcon::new("audio-input-microphone-symbolic"));
         application.send_notification(Some(MICROPHONE_NOTIFICATION), &notification);
     } else {

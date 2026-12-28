@@ -1,4 +1,5 @@
 use super::Choice;
+use crate::localization::tr;
 use gtk::glib;
 use serde::{Deserialize, Serialize};
 
@@ -53,11 +54,11 @@ impl Choice for Upscaler {
         match self {
             Self::Fsr => "AMD FSR",
             Self::Nis => "NVIDIA NIS",
-            Self::Linear => "Linear (smooth)",
-            Self::Nearest => "Nearest (blocky)",
-            Self::Pixel => "Pixel (clean edges)",
-            Self::Integer => "Integer (whole steps)",
-            Self::Stretch => "Stretch to fill",
+            Self::Linear => tr("Linear (smooth)"),
+            Self::Nearest => tr("Nearest (blocky)"),
+            Self::Pixel => tr("Pixel (clean edges)"),
+            Self::Integer => tr("Integer (whole steps)"),
+            Self::Stretch => tr("Stretch to fill"),
         }
     }
 }
@@ -87,9 +88,9 @@ impl Choice for GamescopeWindow {
 
     fn label(self) -> &'static str {
         match self {
-            Self::Fullscreen => "Full screen",
-            Self::Borderless => "Borderless",
-            Self::Windowed => "Window",
+            Self::Fullscreen => tr("Full screen"),
+            Self::Borderless => tr("Borderless"),
+            Self::Windowed => tr("Window"),
         }
     }
 }

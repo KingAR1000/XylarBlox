@@ -1,5 +1,6 @@
 use super::destination::game_uri;
 use super::{paths, updater};
+use crate::localization::tr;
 use crate::state::Client;
 use crate::utils::{APP_ICON_PNG, STUDIO_ICON_PNG, is_running_in_flatpak};
 use anyhow::Context;
@@ -197,19 +198,19 @@ impl Shortcut {
             Self::XylarBlox => (
                 "org.xylarblox.XylarBlox.desktop",
                 "XylarBlox",
-                "Shows the XylarBlox window",
+                tr("Shows the XylarBlox window"),
                 None,
             ),
             Self::Roblox => (
                 "org.xylarblox.XylarBlox.Roblox.desktop",
                 "Roblox",
-                "Goes straight into Roblox",
+                tr("Goes straight into Roblox"),
                 Some("--roblox"),
             ),
             Self::Studio => (
                 "org.xylarblox.XylarBlox.Studio.desktop",
                 "Roblox Studio",
-                "Goes straight into Roblox Studio",
+                tr("Goes straight into Roblox Studio"),
                 Some("--studio"),
             ),
         };
@@ -267,7 +268,7 @@ impl GameShortcut {
             file_name: file_name_of(self.place_id).into(),
             client: Client::Player,
             name: self.name.clone().into(),
-            description: "Goes straight into this Roblox game".into(),
+            description: tr("Goes straight into this Roblox game").into(),
             command_line_option: Some("--roblox"),
             opens: Opens::Game {
                 place_id: self.place_id,

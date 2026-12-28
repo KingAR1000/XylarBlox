@@ -9,6 +9,7 @@ use super::roblox_settings::roblox_settings_section;
 use super::studio::studio_section;
 #[cfg(target_os = "linux")]
 use super::vr::vr_section;
+use crate::localization::tr;
 use crate::state::AppState;
 use crate::utils::{is_running_in_flatpak, scrollable_filled_once_shown};
 use adw::prelude::*;
@@ -58,13 +59,13 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
     };
     sections.add(
         "general",
-        "General",
+        tr("General"),
         "preferences-system-symbolic",
         general_section,
     );
     sections.add(
         "privacy",
-        "Privacy",
+        tr("Privacy"),
         "security-high-symbolic",
         privacy_section,
     );
@@ -74,7 +75,12 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
         "video-display-symbolic",
         roblox_settings_section,
     );
-    sections.add("mods", "Mods", "application-x-addon-symbolic", mods_section);
+    sections.add(
+        "mods",
+        tr("Mods"),
+        "application-x-addon-symbolic",
+        mods_section,
+    );
     #[cfg(target_os = "linux")]
     sections.add("vr", "VR", "input-gaming-symbolic", vr_section);
     sections.add(
@@ -86,7 +92,7 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
     if !is_running_in_flatpak() {
         sections.add(
             "integration",
-            "Integration",
+            tr("Integration"),
             "view-app-grid-symbolic",
             integration_section,
         );
@@ -94,13 +100,13 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
     #[cfg(target_os = "linux")]
     sections.add(
         "experimental",
-        "Experimental Features",
+        tr("Experimental Features"),
         "applications-science-symbolic",
         experimental_section,
     );
     sections.add_for_experts(
         "advanced",
-        "Advanced",
+        tr("Advanced"),
         "preferences-other-symbolic",
         advanced_section,
     );

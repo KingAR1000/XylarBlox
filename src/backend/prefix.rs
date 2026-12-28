@@ -1,5 +1,6 @@
 use super::background::Progress;
 use super::paths;
+use crate::localization::tr_format;
 use crate::state::{ROSEMARY_DEFAULT_PREFIX, XYLARBLOX_PREFIX};
 use anyhow::{Context, bail};
 use std::fs;
@@ -82,7 +83,10 @@ pub fn update_darwin_base_if_outdated(
     let Some(newer_release) = newer_darwin_base(rosemary, prefix_directory)? else {
         return Ok(());
     };
-    progress.step(format!("Refreshing the Darwin base to {newer_release}"));
+    progress.step(tr_format!(
+        "Refreshing the Darwin base to {newer_release}",
+        newer_release = newer_release
+    ));
     update_darwin_base(rosemary, prefix_directory)
 }
 

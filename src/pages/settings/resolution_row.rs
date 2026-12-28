@@ -1,4 +1,5 @@
 use super::bound_rows::number_entry;
+use crate::localization::tr;
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
@@ -21,7 +22,7 @@ pub fn resolution_row(
     let row = adw::ActionRow::builder().title(title).build();
     let width = number_entry(state, width_property, when_empty[0]);
     let height = number_entry(state, height_property, when_empty[1]);
-    for (entry, name) in [(&width, "Width"), (&height, "Height")] {
+    for (entry, name) in [(&width, tr("Width")), (&height, tr("Height"))] {
         entry.set_width_chars(WIDEST_NUMBER);
         entry.set_max_width_chars(WIDEST_NUMBER);
         entry.set_tooltip_text(Some(name));
@@ -69,7 +70,7 @@ fn presets_button(
     }
     gtk::MenuButton::builder()
         .popover(&popover)
-        .tooltip_text("Common sizes")
+        .tooltip_text(tr("Common sizes"))
         .valign(gtk::Align::Center)
         .css_classes(["flat"])
         .build()

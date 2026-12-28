@@ -34,6 +34,9 @@ pub use rosemary_options::{
 };
 pub use server_history::{JoinedServer, PlayedGame, ServerHistory};
 
+use crate::localization::{
+    SYSTEM_LANGUAGE, language_names, tr, tr_format, translatable, use_language,
+};
 use std::error::Error;
 use std::fs;
 use std::io::ErrorKind;
@@ -54,9 +57,9 @@ pub const VR_RENDER_SCALE_RANGE: RangeInclusive<u32> = 40..=150;
 pub const XYLARBLOX_RUNNER: &str = "XylarBlox";
 pub const XYLARBLOX_PREFIX: &str = "XylarBlox";
 pub const MAIN_ACCOUNT: &str = "Main";
-pub const ROSEMARY_DEFAULT_PREFIX: &str = "Rosemary default";
-pub const SAME_RUNNER_AS_PLAYER: &str = "Same as Player";
-pub const AUTOMATIC_GPU: &str = "Automatic";
+pub const ROSEMARY_DEFAULT_PREFIX: &str = translatable("Rosemary default");
+pub const SAME_RUNNER_AS_PLAYER: &str = translatable("Same as Player");
+pub const AUTOMATIC_GPU: &str = translatable("Automatic");
 
 const SAVE_DELAY_AFTER_LAST_CHANGE: Duration = Duration::from_millis(500);
 const PROPERTIES_THAT_DECIDE_CAN_PLAY: [&str; 4] = [
@@ -189,6 +192,7 @@ mod imp {
             runner: String = XYLARBLOX_RUNNER.to_owned(),
             #[serde(skip_serializing_if = "String::is_empty")]
             custom_runner_path: String,
+            language: String = SYSTEM_LANGUAGE.to_owned(),
             prefix: String = XYLARBLOX_PREFIX.to_owned(),
             gpu: String = AUTOMATIC_GPU.to_owned(),
             mangohud: bool,
@@ -280,6 +284,7 @@ mod imp {
             custom_ui_page: String,
         }
         unsaved {
+            available_languages: Vec<String>,
             available_runners: Vec<String>,
             available_prefixes: Vec<String>,
             available_gpus: Vec<String>,
@@ -362,11 +367,13 @@ impl AppState {
             problem,
             save_repaired_settings,
         } = read_saved_settings();
+        use_language(&settings.language);
         settings.vr_render_scale = settings
             .vr_render_scale
             .clamp(*VR_RENDER_SCALE_RANGE.start(), *VR_RENDER_SCALE_RANGE.end());
 
         let state: Self = glib::Object::builder()
+            .property("available-languages", language_names())
             .property("available-runners", vec![XYLARBLOX_RUNNER.to_owned()])
             .property(
                 "available-prefixes",
@@ -668,18 +675,19 @@ impl SettingsProblem {
     fn explanation(&self, kept_copy: Option<&Path>) -> String {
         let what_happened = match self {
             Self::Unparsable => {
-                "Your settings file was unreadable, so everything starts from the defaults."
+                tr("Your settings file was unreadable, so everything starts from the defaults.")
                     .to_owned()
             }
-            Self::InvalidValues(names) => format!(
-                "These settings had unknown values and went back to their defaults: {}.",
-                names.join(", ")
+            Self::InvalidValues(names) => tr_format!(
+                "These settings had unknown values and went back to their defaults: {names}.",
+                names = names.join(", ")
             ),
         };
         match kept_copy {
-            Some(copy) => format!(
-                "{what_happened} The old file is kept at {}.",
-                copy.display()
+            Some(copy) => tr_format!(
+                "{what_happened} The old file is kept at {path}.",
+                path = copy.display(),
+                what_happened = what_happened
             ),
             None => what_happened,
         }
@@ -698,14 +706,16 @@ fn explanation_of_unopened_settings(
     error: &std::io::Error,
     kept_at: Option<&Path>,
 ) -> String {
-    let what_happened = format!(
-        "{} couldn't be opened ({error}), so everything starts from the defaults.",
-        path.display()
+    let what_happened = tr_format!(
+        "{path} couldn't be opened ({error}), so everything starts from the defaults.",
+        path = path.display(),
+        error = error
     );
     match kept_at {
-        Some(kept_at) => format!(
-            "{what_happened} The old file is kept at {}.",
-            kept_at.display()
+        Some(kept_at) => tr_format!(
+            "{what_happened} The old file is kept at {path}.",
+            path = kept_at.display(),
+            what_happened = what_happened
         ),
         None => what_happened,
     }

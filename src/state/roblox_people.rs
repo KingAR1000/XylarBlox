@@ -1,3 +1,4 @@
+use crate::localization::tr;
 use gtk::glib;
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -20,10 +21,10 @@ impl Presence {
 
     pub fn label(&self) -> &str {
         match self {
-            Self::Offline => "Offline",
-            Self::Online => "Online",
-            Self::InStudio => "In Studio",
-            Self::Playing { game, .. } if game.is_empty() => "Playing",
+            Self::Offline => tr("Offline"),
+            Self::Online => tr("Online"),
+            Self::InStudio => tr("In Studio"),
+            Self::Playing { game, .. } if game.is_empty() => tr("Playing"),
             Self::Playing { game, .. } => game,
         }
     }

@@ -1,3 +1,4 @@
+use crate::localization::tr_format;
 use gtk::glib;
 use serde::{Deserialize, Serialize};
 
@@ -33,7 +34,7 @@ fn is_default<T: Default + PartialEq>(value: &T) -> bool {
 impl PlayedGame {
     pub fn title(&self) -> String {
         if self.name.is_empty() {
-            format!("Place {}", self.place_id)
+            tr_format!("Place {number}", number = self.place_id)
         } else {
             self.name.clone()
         }

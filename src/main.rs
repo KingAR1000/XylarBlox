@@ -19,6 +19,7 @@ mod desktop_app;
 #[path = "backend/roblox_settings/document.rs"]
 mod document;
 mod fps;
+mod localization;
 #[cfg(target_os = "macos")]
 mod macos_app;
 mod pages;

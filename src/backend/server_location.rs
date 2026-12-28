@@ -2,6 +2,7 @@ use super::background::run_quietly;
 use super::game_activity::GameEvent;
 use super::req_agent::api_agent;
 use super::server_history;
+use crate::localization::{tr, tr_format};
 use crate::state::AppState;
 use anyhow::Context;
 #[cfg(not(windows))]
@@ -82,8 +83,8 @@ fn location_in(response: &Value) -> Option<String> {
 }
 
 fn notify(location: &str) {
-    let title = "You're in";
-    let body = format!("This server runs in {location}");
+    let title = tr("You're in");
+    let body = tr_format!("This server runs in {location}", location = location);
     #[cfg(windows)]
     super::notify(title, &body);
     #[cfg(not(windows))]

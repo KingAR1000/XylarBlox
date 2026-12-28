@@ -3,6 +3,7 @@ use super::{column, scrolling};
 use crate::backend;
 use crate::components::custom_ui::person_details::action;
 use crate::components::custom_ui::{clear, follow_while_alive, label, message, say};
+use crate::localization::{tr, tr_format};
 use crate::pages::servers::time_since::time_since;
 use crate::state::{AppState, PlayedGame};
 use crate::utils::format_playtime;
@@ -18,12 +19,15 @@ pub fn activity(state: &AppState) -> gtk::Widget {
         |content, state| {
             clear(content);
             content.append(&label(
-                &format!("Played for {}", format_playtime(state.playtime_seconds())),
+                &tr_format!(
+                    "Played for {time}",
+                    time = format_playtime(state.playtime_seconds())
+                ),
                 "section-title",
             ));
             let history = state.server_history();
             if history.0.is_empty() {
-                content.append(&message("Games you play show up here."));
+                content.append(&message(tr("Games you play show up here.")));
             }
             for game in &history.0 {
                 content.append(&game_row(state, game));
@@ -35,7 +39,7 @@ pub fn activity(state: &AppState) -> gtk::Widget {
 
 fn game_row(state: &AppState, game: &PlayedGame) -> gtk::Box {
     let name = if game.name.is_empty() {
-        format!("Place {}", game.place_id)
+        tr_format!("Place {number}", number = game.place_id)
     } else {
         game.name.clone()
     };
@@ -49,26 +53,26 @@ fn game_row(state: &AppState, game: &PlayedGame) -> gtk::Box {
     row.append(&words);
 
     if let Some(server) = game.servers.first() {
-        let place = server.location.as_deref().unwrap_or("Location unknown");
+        let place = server.location.as_deref().unwrap_or(tr("Location unknown"));
         words.append(&label(
             &format!("{} · {place}", time_since(server.joined_at)),
             "row-detail",
         ));
-        let rejoin = action("Same server");
+        let rejoin = action(tr("Same server"));
         rejoin.add_css_class("quiet");
         let (place_id, job_id) = (game.place_id, server.job_id.clone());
         rejoin.connect_clicked(glib::clone!(
             #[strong]
             state,
             move |button| {
-                say(button, "Going back to that server…");
+                say(button, tr("Going back to that server…"));
                 backend::rejoin_server(&state, place_id, &job_id);
             }
         ));
         sensitive_when_joinable(&rejoin, state);
         row.append(&rejoin);
     }
-    let play = action("Play");
+    let play = action(tr("Play"));
     joins_game(&play, state, game.place_id);
     row.append(&play);
     let mut child = row.first_child();

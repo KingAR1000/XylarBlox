@@ -2,14 +2,16 @@ use super::bound_rows::{choice_row, number_entry, number_row, switch_row};
 use super::gamescope_presets::gamescope_presets_row;
 use super::resolution_row::{Resolution, resolution_row};
 use crate::backend;
+use crate::localization::{tr, translatable};
 use crate::state::{AUTOMATIC_SIZE, AppState, GamescopeWindow, SHARPEST, Upscaler};
 use adw::prelude::*;
 use gtk::glib;
 
-const PURPOSE: &str =
-    "Runs Roblox in its own small display that you control. Not used for Studio or VR";
-const MISSING: &str = "Needs the gamescope package, which isn't installed";
-const EXTRA_OPTIONS_TITLE: &str = "Extra Gamescope options";
+const PURPOSE: &str = translatable(
+    "Runs Roblox in its own small display that you control. Not used for Studio or VR",
+);
+const MISSING: &str = translatable("Needs the gamescope package, which isn't installed");
+const EXTRA_OPTIONS_TITLE: &str = translatable("Extra Gamescope options");
 
 const GAME_SIZES: &[Resolution] = &[
     size("540p", 960, 540),
@@ -19,7 +21,7 @@ const GAME_SIZES: &[Resolution] = &[
     size("1440p", 2560, 1440),
 ];
 const OUTPUT_SIZES: &[Resolution] = &[
-    size("My screen", AUTOMATIC_SIZE, AUTOMATIC_SIZE),
+    size(translatable("My screen"), AUTOMATIC_SIZE, AUTOMATIC_SIZE),
     size("1080p", 1920, 1080),
     size("1440p", 2560, 1440),
     size("4K", 3840, 2160),
@@ -34,66 +36,80 @@ const fn size(label: &'static str, width: u32, height: u32) -> Resolution {
 }
 
 pub fn gamescope_group(state: &AppState) -> adw::PreferencesGroup {
-    let switch = switch_row(state, "gamescope", "Play inside Gamescope");
+    let switch = switch_row(state, "gamescope", tr("Play inside Gamescope"));
     if backend::gamescope_is_installed() {
-        switch.set_subtitle(PURPOSE);
+        switch.set_subtitle(tr(PURPOSE));
     } else {
-        switch.set_subtitle(MISSING);
+        switch.set_subtitle(tr(MISSING));
         switch.set_sensitive(state.gamescope());
     }
 
     let presets_row = gamescope_presets_row(state);
-    let window_row = choice_row::<GamescopeWindow>(state, "gamescope-window", "Window type");
-    window_row.set_subtitle("Super+F switches while playing, unless your desktop uses it");
+    let window_row = choice_row::<GamescopeWindow>(state, "gamescope-window", tr("Window type"));
+    window_row.set_subtitle(tr(
+        "Super+F switches while playing, unless your desktop uses it",
+    ));
 
-    let upscaling_row = switch_row(state, "gamescope-upscaling", "Upscaling");
-    upscaling_row.set_subtitle("Roblox draws at one size and Gamescope shows it at another");
-    let upscaler_row = choice_row::<Upscaler>(state, "gamescope-upscaler", "Upscale method");
-    let sharpness_row = number_row(state, "gamescope-sharpness", "Sharpness", 0..=SHARPEST, 1);
+    let upscaling_row = switch_row(state, "gamescope-upscaling", tr("Upscaling"));
+    upscaling_row.set_subtitle(tr(
+        "Roblox draws at one size and Gamescope shows it at another",
+    ));
+    let upscaler_row = choice_row::<Upscaler>(state, "gamescope-upscaler", tr("Upscale method"));
+    let sharpness_row = number_row(
+        state,
+        "gamescope-sharpness",
+        tr("Sharpness"),
+        0..=SHARPEST,
+        1,
+    );
     let screen_size = backend::screen_size()
         .map(|(width, height)| [width.to_string(), height.to_string()])
         .unwrap_or_default();
     let [screen_width, screen_height] = &screen_size;
     let game_size_row = resolution_row(
         state,
-        "Game resolution",
+        tr("Game resolution"),
         ["gamescope-game-width", "gamescope-game-height"],
         [screen_width, screen_height],
         GAME_SIZES,
     );
-    game_size_row.set_subtitle("What Roblox draws. Lower is faster");
+    game_size_row.set_subtitle(tr("What Roblox draws. Lower is faster"));
     let output_size_row = resolution_row(
         state,
-        "Upscale resolution",
+        tr("Upscale resolution"),
         ["gamescope-output-width", "gamescope-output-height"],
         [screen_width, screen_height],
         OUTPUT_SIZES,
     );
-    output_size_row.set_subtitle("What you see. Empty follows your screen");
+    output_size_row.set_subtitle(tr("What you see. Empty follows your screen"));
 
-    let limiter_row = switch_row(state, "gamescope-limits-fps", "FPS limiter");
+    let limiter_row = switch_row(state, "gamescope-limits-fps", tr("FPS limiter"));
     let limit_row = fps_row(
         state,
         "gamescope-fps-limit",
-        "FPS while playing",
-        "Screen rate",
+        tr("FPS while playing"),
+        tr("Screen rate"),
     );
     let unfocused_limit_row = fps_row(
         state,
         "gamescope-unfocused-fps-limit",
-        "FPS in the background",
-        "Same",
+        tr("FPS in the background"),
+        tr("Same"),
     );
 
-    let grab_row = switch_row(state, "gamescope-grabs-mouse", "Always capture the mouse");
-    grab_row.set_subtitle("Try this if the camera stops at the edge of the screen");
-    let adaptive_sync_row = switch_row(state, "gamescope-adaptive-sync", "Adaptive sync (VRR)");
-    adaptive_sync_row.set_subtitle("Needs a screen and a desktop that support it");
+    let grab_row = switch_row(
+        state,
+        "gamescope-grabs-mouse",
+        tr("Always capture the mouse"),
+    );
+    grab_row.set_subtitle(tr("Try this if the camera stops at the edge of the screen"));
+    let adaptive_sync_row = switch_row(state, "gamescope-adaptive-sync", tr("Adaptive sync (VRR)"));
+    adaptive_sync_row.set_subtitle(tr("Needs a screen and a desktop that support it"));
     let extra_options_row = extra_options_row(state);
 
     let group = adw::PreferencesGroup::builder()
         .title("Gamescope")
-        .description("Changes apply the next time Roblox starts.")
+        .description(tr("Changes apply the next time Roblox starts."))
         .build();
     group.add(&switch);
 
@@ -163,7 +179,9 @@ fn fps_row(state: &AppState, property: &str, title: &str, when_empty: &str) -> a
 }
 
 fn extra_options_row(state: &AppState) -> adw::EntryRow {
-    let row = adw::EntryRow::builder().title(EXTRA_OPTIONS_TITLE).build();
+    let row = adw::EntryRow::builder()
+        .title(tr(EXTRA_OPTIONS_TITLE))
+        .build();
     state
         .bind_property("gamescope-extra-options", &row, "text")
         .bidirectional()
@@ -182,7 +200,7 @@ fn extra_options_row(state: &AppState) -> adw::EntryRow {
                     }
                     None => {
                         row.remove_css_class("error");
-                        row.set_title(EXTRA_OPTIONS_TITLE);
+                        row.set_title(tr(EXTRA_OPTIONS_TITLE));
                     }
                 }
             }

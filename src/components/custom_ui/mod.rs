@@ -4,6 +4,7 @@ pub mod remote_picture;
 pub mod sign_in_prompt;
 pub mod units;
 
+use crate::localization::tr_format;
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::{gio, glib};
@@ -67,7 +68,10 @@ pub fn open_page(widget: &impl IsA<gtk::Widget>, address: &str) {
     let widget = widget.clone().upcast::<gtk::Widget>();
     gtk::UriLauncher::new(address).launch(window.as_ref(), gio::Cancellable::NONE, move |opened| {
         if let Err(error) = opened {
-            say(&widget, &format!("The page couldn't be opened: {error}"));
+            say(
+                &widget,
+                &tr_format!("The page couldn't be opened: {error}", error = error),
+            );
         }
     });
 }

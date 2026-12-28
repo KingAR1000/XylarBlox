@@ -11,6 +11,7 @@ use crate::components::tray::{TrayIcon, TrayRequest};
 use crate::components::update_banner::update_banner;
 #[cfg(target_os = "linux")]
 use crate::custom_ui::CustomUi;
+use crate::localization::tr;
 use crate::pages::home::home_page;
 use crate::pages::servers::servers_page;
 use crate::pages::settings::settings_page;
@@ -431,20 +432,20 @@ fn pages(state: &AppState) -> ViewStack {
     pages.add_titled_with_icon(
         &home_page(state),
         Some(Page::Home.name()),
-        "Home",
+        tr("Home"),
         "go-home-symbolic",
     );
     let servers = pages.add_titled_with_icon(
         &servers_page(state),
         Some(Page::Servers.name()),
-        "Servers",
+        tr("Servers"),
         "network-server-symbolic",
     );
     show_only_while_roblox_is_selected(&servers, state);
     pages.add_titled_with_icon(
         &settings_page(state),
         Some(Page::Settings.name()),
-        "Settings",
+        tr("Settings"),
         "emblem-system-symbolic",
     );
 

@@ -2,11 +2,12 @@ use super::{UNITS, title_bar};
 use crate::components::custom_ui::label;
 use crate::components::custom_ui::sign_in_prompt::sign_in_prompt;
 use crate::components::icon::app_icon;
+use crate::localization::tr;
 use crate::state::{AppState, Client};
 use adw::prelude::*;
 
 pub fn sign_in(state: &AppState) -> gtk::Widget {
-    let title = label("Sign in first", "welcome");
+    let title = label(tr("Sign in first"), "welcome");
     title.set_halign(gtk::Align::Center);
     let content = gtk::Box::builder()
         .orientation(gtk::Orientation::Vertical)

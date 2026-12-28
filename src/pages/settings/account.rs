@@ -1,4 +1,5 @@
 use crate::backend;
+use crate::localization::{tr, tr_format};
 use crate::state::{AppState, MAIN_ACCOUNT, XYLARBLOX_PREFIX};
 use adw::prelude::*;
 use gtk::glib;
@@ -12,7 +13,7 @@ const PROPERTIES_THAT_DECIDE_SIGN_OUT: [&str; 2] = ["signed-in", "running"];
 
 pub fn account_group(state: &AppState) -> adw::PreferencesGroup {
     let sign_out_button = gtk::Button::builder()
-        .label("Sign out")
+        .label(tr("Sign out"))
         .css_classes(["destructive-action"])
         .valign(gtk::Align::Center)
         .build();
@@ -22,7 +23,9 @@ pub fn account_group(state: &AppState) -> adw::PreferencesGroup {
         move |button| confirm_sign_out(button, &state)
     ));
 
-    let row = adw::ActionRow::builder().title("Roblox account").build();
+    let row = adw::ActionRow::builder()
+        .title(tr("Roblox account"))
+        .build();
     row.add_suffix(&sign_out_button);
     state.follow_properties(
         &PROPERTIES_THAT_DECIDE_SIGN_OUT,
@@ -35,7 +38,9 @@ pub fn account_group(state: &AppState) -> adw::PreferencesGroup {
         ),
     );
 
-    let group = adw::PreferencesGroup::builder().title("Account").build();
+    let group = adw::PreferencesGroup::builder()
+        .title(tr("Account"))
+        .build();
     group.add(&row);
     group.add(&account_choice_row(state));
     group.add(&new_account_row(state));
@@ -45,8 +50,8 @@ pub fn account_group(state: &AppState) -> adw::PreferencesGroup {
 
 fn account_choice_row(state: &AppState) -> adw::ComboRow {
     let row = adw::ComboRow::builder()
-        .title("Play as")
-        .subtitle("Each account keeps its own sign-in")
+        .title(tr("Play as"))
+        .subtitle(tr("Each account keeps its own sign-in"))
         .build();
     let is_refreshing = Rc::new(Cell::new(false));
     row.connect_selected_notify(glib::clone!(
@@ -86,7 +91,7 @@ fn account_choice_row(state: &AppState) -> adw::ComboRow {
 
 fn new_account_row(state: &AppState) -> adw::EntryRow {
     let row = adw::EntryRow::builder()
-        .title("Add another account, with a name only you see")
+        .title(tr("Add another account, with a name only you see"))
         .show_apply_button(true)
         .build();
     row.connect_apply(glib::clone!(
@@ -123,7 +128,7 @@ fn remove_account_row(state: &AppState) -> adw::ButtonRow {
             #[weak]
             row,
             move |state| {
-                row.set_title(&format!("Remove {}", state.account()));
+                row.set_title(&tr_format!("Remove {account}", account = state.account()));
                 row.set_visible(state.account() != MAIN_ACCOUNT);
                 row.set_sensitive(can_change_accounts(state));
             }
@@ -138,11 +143,13 @@ fn can_change_accounts(state: &AppState) -> bool {
 
 fn confirm_removal(row: &adw::ButtonRow, state: &AppState) {
     let dialog = adw::AlertDialog::builder()
-        .heading(format!("Remove {}?", state.account()))
-        .body("Its saved session is erased from this computer. The Roblox account itself stays.")
+        .heading(tr_format!("Remove {account}?", account = state.account()))
+        .body(tr(
+            "Its saved session is erased from this computer. The Roblox account itself stays.",
+        ))
         .build();
-    dialog.add_response(CANCEL_RESPONSE, "Cancel");
-    dialog.add_response(REMOVE_RESPONSE, "Remove");
+    dialog.add_response(CANCEL_RESPONSE, tr("Cancel"));
+    dialog.add_response(REMOVE_RESPONSE, tr("Remove"));
     dialog.set_response_appearance(REMOVE_RESPONSE, adw::ResponseAppearance::Destructive);
     dialog.set_close_response(CANCEL_RESPONSE);
     dialog.connect_response(
@@ -158,20 +165,22 @@ fn confirm_removal(row: &adw::ButtonRow, state: &AppState) {
 
 fn show_account(row: &adw::ActionRow, sign_out_button: &gtk::Button, state: &AppState) {
     row.set_subtitle(if state.signed_in() {
-        "You're signed in. The session never leaves this computer"
+        tr("You're signed in. The session never leaves this computer")
     } else {
-        "Signed out"
+        tr("Signed out")
     });
     sign_out_button.set_sensitive(state.signed_in() && !state.running());
 }
 
 fn confirm_sign_out(button: &gtk::Button, state: &AppState) {
     let dialog = adw::AlertDialog::builder()
-        .heading("Leave your Roblox account?")
-        .body("The saved session is erased, so Roblox asks you to sign in next time.")
+        .heading(tr("Leave your Roblox account?"))
+        .body(tr(
+            "The saved session is erased, so Roblox asks you to sign in next time.",
+        ))
         .build();
-    dialog.add_response(CANCEL_RESPONSE, "Cancel");
-    dialog.add_response(SIGN_OUT_RESPONSE, "Sign out");
+    dialog.add_response(CANCEL_RESPONSE, tr("Cancel"));
+    dialog.add_response(SIGN_OUT_RESPONSE, tr("Sign out"));
     dialog.set_response_appearance(SIGN_OUT_RESPONSE, adw::ResponseAppearance::Destructive);
     dialog.set_close_response(CANCEL_RESPONSE);
 

@@ -1,6 +1,7 @@
 use super::cancel_button::cancel_button;
 use super::icon::{app_icon, show_client};
 use super::roblox_status::{PROPERTIES_THAT_DECIDE_STATUS, status_text};
+use crate::localization::tr_format;
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
@@ -24,7 +25,7 @@ fn has_measurable_progress(state: &AppState) -> bool {
 }
 
 fn starting_text(state: &AppState) -> String {
-    format!("Starting {}", state.current_client().name())
+    tr_format!("Starting {app}", app = state.current_client().name())
 }
 
 #[derive(Clone)]

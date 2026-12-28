@@ -1,12 +1,19 @@
 use super::bound_rows::{show_when, switch_row};
 #[cfg(target_os = "linux")]
 use super::discord_access::ask_for_discord_access_when_turned_on;
+use crate::localization::tr;
 use crate::state::AppState;
 use adw::prelude::*;
 
 pub fn discord_group(state: &AppState) -> adw::PreferencesGroup {
-    let share = switch_row(state, "discord-rich-presence", "Show XylarBlox on Discord");
-    share.set_subtitle("Off unless you turn it on. Needs the Discord app, not the website");
+    let share = switch_row(
+        state,
+        "discord-rich-presence",
+        tr("Show XylarBlox on Discord"),
+    );
+    share.set_subtitle(tr(
+        "Off unless you turn it on. Needs the Discord app, not the website",
+    ));
     #[cfg(target_os = "linux")]
     ask_for_discord_access_when_turned_on(&share);
 
@@ -15,18 +22,18 @@ pub fn discord_group(state: &AppState) -> adw::PreferencesGroup {
     for (property, title, subtitle) in [
         (
             "discord-shows-game",
-            "Game you're playing",
-            "Its name, creator and picture. Off shows only \"Playing Roblox\"",
+            tr("Game you're playing"),
+            tr("Its name, creator and picture. Off shows only \"Playing Roblox\""),
         ),
         (
             "discord-shows-playtime",
-            "Hours played",
-            "Your total time in Roblox through XylarBlox",
+            tr("Hours played"),
+            tr("Your total time in Roblox through XylarBlox"),
         ),
         (
             "discord-shows-game-link",
-            "Link to the game",
-            "A button that opens the game's page on Roblox",
+            tr("Link to the game"),
+            tr("A button that opens the game's page on Roblox"),
         ),
     ] {
         let row = switch_row(state, property, title);

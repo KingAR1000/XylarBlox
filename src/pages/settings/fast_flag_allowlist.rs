@@ -1,3 +1,5 @@
+use crate::localization::translatable;
+
 #[derive(Clone, Copy)]
 pub enum FlagKind {
     Toggle,
@@ -36,52 +38,64 @@ pub const ALLOWLIST_SOURCE: &str =
 
 pub const ALLOWLIST: &[FlagCategory] = &[
     FlagCategory {
-        title: "Geometry",
+        title: translatable("Geometry"),
         flags: &[
             number(
                 "DFIntCSGLevelOfDetailSwitchingDistance",
-                "Model detail distance",
+                translatable("Model detail distance"),
             ),
             number(
                 "DFIntCSGLevelOfDetailSwitchingDistanceL12",
-                "Model detail distance, level 1 to 2",
+                translatable("Model detail distance, level 1 to 2"),
             ),
             number(
                 "DFIntCSGLevelOfDetailSwitchingDistanceL23",
-                "Model detail distance, level 2 to 3",
+                translatable("Model detail distance, level 2 to 3"),
             ),
             number(
                 "DFIntCSGLevelOfDetailSwitchingDistanceL34",
-                "Model detail distance, level 3 to 4",
+                translatable("Model detail distance, level 3 to 4"),
             ),
         ],
     },
     FlagCategory {
-        title: "Rendering",
+        title: translatable("Rendering"),
         flags: &[
             toggle(
                 "FFlagHandleAltEnterFullscreenManually",
-                "Let Roblox handle Alt+Enter",
+                translatable("Let Roblox handle Alt+Enter"),
             ),
             toggle(
                 "DFFlagTextureQualityOverrideEnabled",
-                "Use the texture quality below",
+                translatable("Use the texture quality below"),
             ),
-            number("DFIntTextureQualityOverride", "Texture level"),
-            number("FIntDebugForceMSAASamples", "MSAA samples"),
-            toggle("DFFlagDisableDPIScale", "Ignore DPI scaling"),
-            toggle("FFlagDebugSkyGray", "Plain gray sky"),
-            toggle("DFFlagDebugPauseVoxelizer", "Freeze voxel lighting"),
-            number("DFIntDebugFRMQualityLevelOverride", "Fixed graphics level"),
-            number("FIntFRMMaxGrassDistance", "Grass distance, maximum"),
-            number("FIntFRMMinGrassDistance", "Grass distance, minimum"),
+            number("DFIntTextureQualityOverride", translatable("Texture level")),
+            number("FIntDebugForceMSAASamples", translatable("MSAA samples")),
+            toggle("DFFlagDisableDPIScale", translatable("Ignore DPI scaling")),
+            toggle("FFlagDebugSkyGray", translatable("Plain gray sky")),
+            toggle(
+                "DFFlagDebugPauseVoxelizer",
+                translatable("Freeze voxel lighting"),
+            ),
+            number(
+                "DFIntDebugFRMQualityLevelOverride",
+                translatable("Fixed graphics level"),
+            ),
+            number(
+                "FIntFRMMaxGrassDistance",
+                translatable("Grass distance, maximum"),
+            ),
+            number(
+                "FIntFRMMinGrassDistance",
+                translatable("Grass distance, minimum"),
+            ),
         ],
     },
     FlagCategory {
-        title: "User interface",
+        title: translatable("User interface"),
         flags: &[number(
             "FIntGrassMovementReducedMotionFactor",
-            "Grass sway with reduced motion",
+            translatable("Grass sway with reduced motion"),
         )],
     },
 ];

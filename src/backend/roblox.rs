@@ -6,6 +6,7 @@ use super::download::{
 use super::req_agent::api_agent;
 use super::unpack::unpack_zip;
 use super::{fast_flags, paths};
+use crate::localization::tr_format;
 use crate::state::Client;
 use anyhow::{Context, anyhow, ensure};
 use serde::{Deserialize, Serialize};
@@ -147,17 +148,33 @@ pub fn install(client: Client, release: &RobloxRelease, progress: &Progress) -> 
     let archive = paths::downloads_directory().join(&archive_name);
     let is_update = installed_release(client).is_some();
     if is_update {
-        progress.step(format!("Fetching the {name} {} update", release.version));
+        progress.step(tr_format!(
+            "Fetching the {name} {version} update",
+            name = name,
+            version = release.version
+        ));
     } else {
-        progress.step(format!("Fetching {name} {}", release.version));
+        progress.step(tr_format!(
+            "Fetching {name} {version}",
+            name = name,
+            version = release.version
+        ));
     }
     remove_unfinished_downloads(&paths::downloads_directory());
     download_file(&download_url(&archive_name), &archive, progress)?;
 
     if is_update {
-        progress.step(format!("Moving {name} up to {}", release.version));
+        progress.step(tr_format!(
+            "Moving {name} up to {version}",
+            name = name,
+            version = release.version
+        ));
     } else {
-        progress.step(format!("Setting up {name} {}", release.version));
+        progress.step(tr_format!(
+            "Setting up {name} {version}",
+            name = name,
+            version = release.version
+        ));
     }
     let unpacking = files.directory.join(".unpacking");
     remove_directory_if_present(&unpacking)?;
@@ -215,7 +232,7 @@ pub fn install_or_update(
     let UpdateCheck::Running(running_check) = update_check else {
         return Ok(());
     };
-    progress.step(format!("Looking for a newer {}", client.name()));
+    progress.step(tr_format!("Looking for a newer {app}", app = client.name()));
     let latest = running_check
         .join()
         .unwrap_or_else(|_| Err(anyhow!("The update check stopped unexpectedly.")));

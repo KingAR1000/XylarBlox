@@ -1,3 +1,4 @@
+use crate::localization::tr;
 use crate::state::{AppState, EnvironmentVariable, EnvironmentVariables};
 use crate::utils::scroll_into_view_once_shown;
 use adw::prelude::*;
@@ -18,14 +19,14 @@ pub fn environment_variables_group(
 ) -> adw::PreferencesGroup {
     let add_button = gtk::Button::builder()
         .icon_name("list-add-symbolic")
-        .tooltip_text("New variable")
+        .tooltip_text(tr("New variable"))
         .css_classes(["flat"])
         .valign(gtk::Align::Center)
         .build();
 
     let group = adw::PreferencesGroup::builder()
-        .title("Environment variables")
-        .description("Handed to Rosemary at launch. Type them as NAME=value.")
+        .title(tr("Environment variables"))
+        .description(tr("Handed to Rosemary at launch. Type them as NAME=value."))
         .header_suffix(&add_button)
         .build();
 
@@ -65,12 +66,12 @@ fn add_variable_row(
 ) -> adw::EntryRow {
     let enabled_switch = gtk::Switch::builder()
         .active(variable.enabled)
-        .tooltip_text("Use this variable")
+        .tooltip_text(tr("Use this variable"))
         .valign(gtk::Align::Center)
         .build();
     let remove_button = gtk::Button::builder()
         .icon_name("user-trash-symbolic")
-        .tooltip_text("Delete variable")
+        .tooltip_text(tr("Delete variable"))
         .css_classes(["flat"])
         .valign(gtk::Align::Center)
         .build();

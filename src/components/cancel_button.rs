@@ -1,4 +1,5 @@
 use crate::backend;
+use crate::localization::tr;
 use crate::state::AppState;
 use gtk::glib;
 use gtk::prelude::*;
@@ -16,7 +17,7 @@ fn is_opening(state: &AppState) -> bool {
 
 pub fn cancel_button(state: &AppState) -> gtk::Button {
     let button = gtk::Button::builder()
-        .label("Cancel")
+        .label(tr("Cancel"))
         .css_classes(["flat"])
         .halign(gtk::Align::Center)
         .build();

@@ -1,4 +1,5 @@
 use crate::backend;
+use crate::localization::tr;
 use crate::state::{AppState, LONGEST_LOG};
 use adw::prelude::*;
 use gtk::glib;
@@ -50,8 +51,8 @@ impl LiveLog {
 
         let empty_page = adw::StatusPage::builder()
             .icon_name("utilities-terminal-symbolic")
-            .title("Nothing Here Yet")
-            .description("Start Roblox and its output appears here.")
+            .title(tr("Nothing Here Yet"))
+            .description(tr("Start Roblox and its output appears here."))
             .build();
 
         let pages = gtk::Stack::new();
@@ -166,7 +167,7 @@ impl LiveLog {
 fn copy_button(state: &AppState, live_log: &LiveLog, toasts: &adw::ToastOverlay) -> gtk::Button {
     let button = gtk::Button::builder()
         .icon_name("edit-copy-symbolic")
-        .tooltip_text("Copy everything, without cookies and join tickets")
+        .tooltip_text(tr("Copy everything, without cookies and join tickets"))
         .build();
     button.connect_clicked(glib::clone!(
         #[weak]
@@ -177,7 +178,7 @@ fn copy_button(state: &AppState, live_log: &LiveLog, toasts: &adw::ToastOverlay)
             button
                 .clipboard()
                 .set_text(&backend::log_without_secrets(&state));
-            toasts.add_toast(adw::Toast::new("Logs copied"));
+            toasts.add_toast(adw::Toast::new(tr("Logs copied")));
         }
     ));
     live_log.only_with_output(&button);
@@ -186,7 +187,7 @@ fn copy_button(state: &AppState, live_log: &LiveLog, toasts: &adw::ToastOverlay)
 
 fn search_bar(live_log: &LiveLog, dialog: &adw::Dialog) -> gtk::SearchBar {
     let entry = gtk::SearchEntry::builder()
-        .placeholder_text("Find in the logs")
+        .placeholder_text(tr("Find in the logs"))
         .hexpand(true)
         .build();
     let search_bar = gtk::SearchBar::builder().child(&entry).build();
@@ -242,7 +243,7 @@ fn find_shortcut(live_log: &LiveLog, search_bar: &gtk::SearchBar) -> gtk::Shortc
 fn search_button(live_log: &LiveLog, search_bar: &gtk::SearchBar) -> gtk::ToggleButton {
     let button = gtk::ToggleButton::builder()
         .icon_name("edit-find-symbolic")
-        .tooltip_text("Find (Ctrl+F)")
+        .tooltip_text(tr("Find (Ctrl+F)"))
         .build();
     button
         .bind_property("active", search_bar, "search-mode-enabled")
@@ -273,7 +274,7 @@ pub fn logs_dialog(state: &AppState) -> adw::Dialog {
     toolbar_view.set_content(Some(&toasts));
 
     let dialog = adw::Dialog::builder()
-        .title("Logs")
+        .title(tr("Logs"))
         .content_width(720)
         .content_height(480)
         .child(&toolbar_view)

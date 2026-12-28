@@ -85,6 +85,7 @@ pub use updates::{check as check_for_updates, open_release_page as install_updat
 pub const ROVALRA_IS_ENABLED: bool = false;
 pub const ROBLOX_ENDS_WITH_XYLARBLOX: bool = false;
 
+use crate::localization::{tr, tr_format};
 use crate::state::{AppState, Client};
 use background::run_task;
 use notifications::notify;
@@ -209,10 +210,10 @@ fn start(state: &AppState, client: Client, arguments: Vec<OsString>) {
     run_task(
         state,
         move |progress| {
-            progress.step(format!("Preparing {}", client.name()));
+            progress.step(tr_format!("Preparing {app}", app = client.name()));
             let mut prepared = tuning.apply();
             if client == Client::Player {
-                progress.step("Putting mods in place");
+                progress.step(tr("Putting mods in place"));
                 prepared = prepared.and(mods::prepare(&mod_settings));
             }
             roblox::start(client, &arguments, priority)?;

@@ -1,6 +1,7 @@
 use super::background::{run_quietly, run_task};
 use super::file_removal::{entries_of, is_older_than, remove_all};
 use super::{launch, prefix};
+use crate::localization::tr;
 use crate::state::AppState;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -29,18 +30,20 @@ pub fn clear(state: &AppState, when_finished: impl FnOnce(u64) + 'static) {
         return;
     }
     if state.running() {
-        state.report_error("Quit Roblox before you clear its cache.");
+        state.report_error(tr("Quit Roblox before you clear its cache."));
         return;
     }
     let Some(prefix_directory) = prefix::directory_for(&state.prefix()) else {
-        state.report_error("Only the cache of the prefix XylarBlox manages can be cleared.");
+        state.report_error(tr(
+            "Only the cache of the prefix XylarBlox manages can be cleared.",
+        ));
         return;
     };
 
     run_task(
         state,
         move |progress| {
-            progress.step("Emptying the Roblox cache");
+            progress.step(tr("Emptying the Roblox cache"));
             remove_cached(&prefix_directory)
         },
         move |_, freed| when_finished(freed),

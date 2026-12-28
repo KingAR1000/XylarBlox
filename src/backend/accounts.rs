@@ -1,5 +1,6 @@
 use super::account::{self, COOKIES_INSIDE_USER, USERS_INSIDE_PREFIX};
 use super::{paths, prefix, session_vault, web_window};
+use crate::localization::tr;
 use crate::state::{AppState, MAIN_ACCOUNT};
 use anyhow::Context;
 use gtk::prelude::*;
@@ -103,11 +104,11 @@ pub fn session_directories(state: &AppState) -> Vec<PathBuf> {
 
 fn can_change(state: &AppState) -> bool {
     if state.running() || state.busy() {
-        state.report_error("Quit Roblox before you change accounts.");
+        state.report_error(tr("Quit Roblox before you change accounts."));
         return false;
     }
     if prefix::directory_for(&state.prefix()).is_none() {
-        state.report_error("Accounts only work with the prefix XylarBlox manages.");
+        state.report_error(tr("Accounts only work with the prefix XylarBlox manages."));
         return false;
     }
     true

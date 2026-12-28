@@ -1,4 +1,5 @@
 use super::{paths, rosemary_features, steamvr};
+use crate::localization::{tr, tr_format};
 use crate::state::{AppState, FastFlagValue, FastFlags, VrRefreshRate};
 use crate::utils::is_running_in_flatpak;
 use serde::Deserialize;
@@ -193,12 +194,12 @@ pub fn prepare(settings: VrSettings, rosemary: &Path) -> Result<VrSession, Strin
 
 pub fn status(rosemary: Option<&Path>) -> String {
     let Some(rosemary) = rosemary else {
-        return "Choose an installed Rosemary to use VR.".to_owned();
+        return tr("Choose an installed Rosemary to use VR.").to_owned();
     };
     match check_requirements(rosemary) {
-        Ok(runtime) => format!(
-            "Uses {}. Start it and connect the headset before playing.",
-            runtime.name
+        Ok(runtime) => tr_format!(
+            "Uses {runtime}. Start it and connect the headset before playing.",
+            runtime = runtime.name
         ),
         Err(reason) => reason,
     }
@@ -207,23 +208,22 @@ pub fn status(rosemary: Option<&Path>) -> String {
 fn check_requirements(rosemary: &Path) -> Result<OpenXrRuntime, String> {
     if VR_LIBRARY.is_empty() {
         return Err(
-            "This build of XylarBlox has no VR library. It's built when clang and lld are installed."
-                .to_owned(),
+            tr("This build of XylarBlox has no VR library. It's built when clang and lld are installed.").to_owned(),
         );
     }
     if !rosemary_features::understands(rosemary, INSERT_FORCE_MARKER) {
         return Err(
-            "The selected Rosemary can't load VR into Roblox yet. Update it, or choose another one under Runtime."
-                .to_owned(),
+            tr("The selected Rosemary can't load VR into Roblox yet. Update it, or choose another one under Runtime.").to_owned(),
         );
     }
     if !openxr_loader_is_installed() {
         return Err(
-            "The OpenXR loader isn't installed (package openxr or libopenxr-loader1).".to_owned(),
+            tr("The OpenXR loader isn't installed (package openxr or libopenxr-loader1).")
+                .to_owned(),
         );
     }
     active_runtime()
-        .ok_or_else(|| "No VR runtime found. Install SteamVR, WiVRn or Monado.".to_owned())
+        .ok_or_else(|| tr("No VR runtime found. Install SteamVR, WiVRn or Monado.").to_owned())
 }
 
 fn write_library() -> std::io::Result<PathBuf> {

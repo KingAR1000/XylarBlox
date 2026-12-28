@@ -2,6 +2,7 @@ mod installed_settings;
 
 pub use installed_settings::{change_roblox_setting, reload_roblox_settings};
 
+use crate::localization::tr;
 use crate::state::{AppState, Client};
 use gtk::{gio, glib};
 use std::path::PathBuf;
@@ -87,7 +88,7 @@ pub fn rejoin_server(state: &AppState, place_id: u64, job_id: &str) {
         .bytes()
         .all(|c| c.is_ascii_alphanumeric() || c == b'-')
     {
-        state.report_error("Invalid server identifier");
+        state.report_error(tr("Invalid server identifier"));
         return;
     }
     launch_uri(

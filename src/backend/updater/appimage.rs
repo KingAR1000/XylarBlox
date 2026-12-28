@@ -1,6 +1,7 @@
 use super::release::{self, AvailableUpdate};
 use crate::backend::background::Progress;
 use crate::backend::download::{checksum_listed_for, download_file, sha256_of_file};
+use crate::localization::{tr, tr_format};
 use anyhow::{Context, bail, ensure};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -27,10 +28,13 @@ pub fn replace(
         .context("This release was published without checksums, so it was skipped.")?;
 
     let staged = staged_path(running_appimage);
-    progress.step(format!("Fetching XylarBlox {}", update.version));
+    progress.step(tr_format!(
+        "Fetching XylarBlox {version}",
+        version = update.version
+    ));
     let installed = download_file(&update.url, &staged, progress)
         .and_then(|()| {
-            progress.step("Verifying the download");
+            progress.step(tr("Verifying the download"));
             release::download_checksums(checksums_url)
         })
         .and_then(|checksums| {

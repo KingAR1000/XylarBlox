@@ -1,3 +1,4 @@
+use crate::localization::{tr, tr_format};
 use crate::state::{AppState, Client, NO_PLACE};
 
 pub const PROPERTIES_THAT_DECIDE_STATUS: [&str; 13] = [
@@ -22,16 +23,20 @@ pub fn status_text(state: &AppState, client: Client) -> String {
     #[cfg(target_os = "macos")]
     if !state.busy() {
         return if state.is_running(client) {
-            format!("{} is running", client.name())
+            tr_format!("{app} is running", app = client.name())
         } else {
-            format!("Open the installed {} application", client.name())
+            tr_format!("Open the installed {app} application", app = client.name())
         };
     }
     let is_opening = state.is_running(client) && !state.roblox_graphics_started();
 
     if state.busy() {
         let desc = state.task_description();
-        let desc = if desc.is_empty() { "Starting" } else { &desc };
+        let desc = if desc.is_empty() {
+            tr("Starting")
+        } else {
+            &desc
+        };
         let percent = (state.task_progress() * 100.0).round();
         if percent > 0.0 {
             format!("{} ({percent}%)", desc)
@@ -39,11 +44,11 @@ pub fn status_text(state: &AppState, client: Client) -> String {
             format!("{}…", desc)
         }
     } else if is_opening {
-        format!("Opening {}…", client.name())
+        tr_format!("Opening {app}…", app = client.name())
     } else if state.is_running(client) && state.current_place() != NO_PLACE {
         match state.server_history().name_of(state.current_place()) {
-            Some(game) => format!("Playing {game}"),
-            None => "Playing a game".to_owned(),
+            Some(game) => tr_format!("Playing {game}", game = game),
+            None => tr("Playing a game").to_owned(),
         }
     } else if state.is_installed(client) {
         format!(
@@ -53,6 +58,6 @@ pub fn status_text(state: &AppState, client: Client) -> String {
             XYLARBLOX_VERSION
         )
     } else {
-        format!("{} isn't on this computer yet", client.name())
+        tr_format!("{app} isn't on this computer yet", app = client.name())
     }
 }

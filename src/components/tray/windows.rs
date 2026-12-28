@@ -1,6 +1,7 @@
 use super::{TrayRequest, TrayStatus, properties_that_decide_tray_status};
 use crate::backend::notify_icon::{HiddenWindow, ICON_CLICKED, NotifyIcon};
 use crate::backend::text::null_terminated;
+use crate::localization::tr;
 use crate::state::AppState;
 use gtk::glib;
 use gtk::prelude::*;
@@ -177,10 +178,10 @@ impl Menu {
             unsafe { AppendMenuW(top, MF_POPUP | availability, games as usize, title.as_ptr()) };
         }
         menu.add_separator();
-        menu.add(top, "Show the launcher", TrayRequest::OpenHome, true);
-        menu.add(top, "Settings", TrayRequest::OpenSettings, true);
+        menu.add(top, tr("Show the launcher"), TrayRequest::OpenHome, true);
+        menu.add(top, tr("Settings"), TrayRequest::OpenSettings, true);
         menu.add_separator();
-        menu.add(top, "Quit", TrayRequest::Quit, true);
+        menu.add(top, tr("Quit"), TrayRequest::Quit, true);
         menu
     }
 

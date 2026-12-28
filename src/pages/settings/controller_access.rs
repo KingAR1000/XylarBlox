@@ -1,5 +1,6 @@
 use crate::backend;
 use crate::components::command_dialog::show_command_dialog;
+use crate::localization::tr;
 use crate::utils::is_running_in_flatpak;
 
 pub fn controller_access_row() -> Option<adw::SwitchRow> {
@@ -8,8 +9,8 @@ pub fn controller_access_row() -> Option<adw::SwitchRow> {
     }
 
     let row = adw::SwitchRow::builder()
-        .title("Controllers")
-        .subtitle("Flatpak hides controllers until you grant access.")
+        .title(tr("Controllers"))
+        .subtitle(tr("Flatpak hides controllers until you grant access."))
         .active(backend::controller_access_is_granted())
         .build();
 
@@ -25,13 +26,13 @@ pub fn controller_access_row() -> Option<adw::SwitchRow> {
 fn show_controller_access_dialog(row: &adw::SwitchRow, allow_controllers: bool, command: &str) {
     let (heading, body) = if allow_controllers {
         (
-            "Grant access to controllers",
-            "Paste this into a terminal, then reopen XylarBlox to play with a controller:",
+            tr("Grant access to controllers"),
+            tr("Paste this into a terminal, then reopen XylarBlox to play with a controller:"),
         )
     } else {
         (
-            "Revoke access to controllers",
-            "Paste this into a terminal to hide your devices again, then reopen XylarBlox:",
+            tr("Revoke access to controllers"),
+            tr("Paste this into a terminal to hide your devices again, then reopen XylarBlox:"),
         )
     };
 

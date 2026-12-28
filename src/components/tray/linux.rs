@@ -1,5 +1,6 @@
 use super::{TrayRequest, TrayStatus, properties_that_decide_tray_status};
 use crate::components::icon::app_icon_texture;
+use crate::localization::tr;
 use crate::state::{AppState, Client};
 use crate::utils::is_running_in_flatpak;
 use gtk::gdk;
@@ -46,7 +47,7 @@ impl XylarBloxTray {
         });
         Some(
             SubMenu {
-                label: "Recent games".to_owned(),
+                label: tr("Recent games").to_owned(),
                 enabled: self.status.can_join_games,
                 submenu: games.collect(),
                 ..Default::default()
@@ -93,10 +94,10 @@ impl ksni::Tray for XylarBloxTray {
         menu.extend(self.recent_games_menu());
         menu.extend([
             MenuItem::Separator,
-            Self::menu_item("Show the launcher", TrayRequest::OpenHome),
-            Self::menu_item("Settings", TrayRequest::OpenSettings),
+            Self::menu_item(tr("Show the launcher"), TrayRequest::OpenHome),
+            Self::menu_item(tr("Settings"), TrayRequest::OpenSettings),
             MenuItem::Separator,
-            Self::menu_item("Quit", TrayRequest::Quit),
+            Self::menu_item(tr("Quit"), TrayRequest::Quit),
         ]);
         menu
     }

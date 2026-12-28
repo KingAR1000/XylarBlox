@@ -1,5 +1,6 @@
 use super::desktop_entries::{DesktopEntry, Opens};
 use super::{mime_defaults, paths};
+use crate::localization::tr;
 use crate::state::Client;
 use anyhow::{Context, ensure};
 use std::fs;
@@ -21,19 +22,21 @@ impl Handler {
 
     pub fn title(self) -> &'static str {
         match self {
-            Self::RobloxLinks => "Handle Roblox links",
-            Self::StudioLinks => "Handle Roblox Studio links",
-            Self::StudioPlaces => "Handle place files",
+            Self::RobloxLinks => tr("Handle Roblox links"),
+            Self::StudioLinks => tr("Handle Roblox Studio links"),
+            Self::StudioPlaces => tr("Handle place files"),
         }
     }
 
     pub fn description(self) -> &'static str {
         match self {
-            Self::RobloxLinks => "The Play button on roblox.com (roblox:// and roblox-player:)",
+            Self::RobloxLinks => tr("The Play button on roblox.com (roblox:// and roblox-player:)"),
             Self::StudioLinks => {
-                "Edit in Studio and Studio sign-in (roblox-studio: and roblox-studio-auth:)"
+                tr("Edit in Studio and Studio sign-in (roblox-studio: and roblox-studio-auth:)")
             }
-            Self::StudioPlaces => "Double-clicking an .rbxl or .rbxlx file starts Roblox Studio",
+            Self::StudioPlaces => {
+                tr("Double-clicking an .rbxl or .rbxlx file starts Roblox Studio")
+            }
         }
     }
 
@@ -43,7 +46,7 @@ impl Handler {
                 file_name: "org.xylarblox.XylarBlox.RobloxLinks.desktop".into(),
                 client: Client::Player,
                 name: "Roblox".into(),
-                description: "Sends Roblox links to XylarBlox".into(),
+                description: tr("Sends Roblox links to XylarBlox").into(),
                 command_line_option: Some("--roblox"),
                 opens: Opens::Link,
                 mime_types: &["x-scheme-handler/roblox", "x-scheme-handler/roblox-player"],

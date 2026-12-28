@@ -1,5 +1,6 @@
 use super::registry::{self, HKEY_CURRENT_USER};
 use super::{installations, roblox};
+use crate::localization::tr;
 use crate::state::Client;
 use anyhow::Context;
 use std::path::Path;
@@ -17,15 +18,17 @@ impl Handler {
 
     pub fn title(self) -> &'static str {
         match self {
-            Self::RobloxLinks => "Handle Roblox links",
-            Self::StudioLinks => "Handle Roblox Studio links",
+            Self::RobloxLinks => tr("Handle Roblox links"),
+            Self::StudioLinks => tr("Handle Roblox Studio links"),
         }
     }
 
     pub fn description(self) -> &'static str {
         match self {
-            Self::RobloxLinks => "The Play button on roblox.com then uses your mods and settings",
-            Self::StudioLinks => "Edit in Studio and Studio sign-in",
+            Self::RobloxLinks => {
+                tr("The Play button on roblox.com then uses your mods and settings")
+            }
+            Self::StudioLinks => tr("Edit in Studio and Studio sign-in"),
         }
     }
 

@@ -1,5 +1,6 @@
 use super::download::remove_directory_if_present;
 use super::{prefix, session_vault, web_window};
+use crate::localization::tr;
 use crate::state::AppState;
 use std::fs::{self, Permissions};
 use std::io;
@@ -29,11 +30,15 @@ pub fn refresh(state: &AppState) {
 
 pub fn sign_out(state: &AppState) {
     if state.running() {
-        state.report_error("Quit Roblox first. While it's open it would write the session back.");
+        state.report_error(tr(
+            "Quit Roblox first. While it's open it would write the session back.",
+        ));
         return;
     }
     let Some(prefix_directory) = prefix::directory_for(&state.prefix()) else {
-        state.report_error("Signing out only works for the prefix XylarBlox manages.");
+        state.report_error(tr(
+            "Signing out only works for the prefix XylarBlox manages.",
+        ));
         return;
     };
 

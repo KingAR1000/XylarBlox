@@ -35,6 +35,9 @@ jobs:
       - name: Check formatting
         run: cargo fmt --check
 
+      - name: Check the translation template
+        run: python3 build/localization.py --check
+
       - name: Lint
         run: cargo clippy --all-targets --locked -- -D warnings
 

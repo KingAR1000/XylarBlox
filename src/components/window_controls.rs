@@ -1,3 +1,4 @@
+use crate::localization::tr;
 use adw::prelude::*;
 use gtk::glib;
 
@@ -81,11 +82,15 @@ pub fn controls() -> gtk::Box {
         .margin_end(10)
         .css_classes(["window-traffic"])
         .build();
-    controls.append(&button(Action::Close, "Close", "traffic-close"));
-    controls.append(&button(Action::Minimize, "Minimize", "traffic-minimize"));
+    controls.append(&button(Action::Close, tr("Close"), "traffic-close"));
+    controls.append(&button(
+        Action::Minimize,
+        tr("Minimize"),
+        "traffic-minimize",
+    ));
     controls.append(&button(
         Action::Maximize,
-        "Maximize or restore",
+        tr("Maximize or restore"),
         "traffic-maximize",
     ));
     controls

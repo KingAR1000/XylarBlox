@@ -1,3 +1,4 @@
+use crate::localization::tr;
 use crate::state::{AppState, GamescopePreset, GamescopePresets, GamescopeValues};
 use adw::prelude::*;
 use gtk::glib;
@@ -6,7 +7,7 @@ use std::rc::Rc;
 
 pub fn gamescope_presets_row(state: &AppState) -> adw::ExpanderRow {
     let expander = adw::ExpanderRow::builder()
-        .title("My presets")
+        .title(tr("My presets"))
         .expanded(true)
         .build();
     expander.add_row(&save_row(state));
@@ -25,9 +26,9 @@ pub fn gamescope_presets_row(state: &AppState) -> adw::ExpanderRow {
                 }
                 let GamescopePresets(presets) = state.gamescope_presets();
                 expander.set_subtitle(if presets.is_empty() {
-                    "Name the settings below to bring them back in one click"
+                    tr("Name the settings below to bring them back in one click")
                 } else {
-                    "Click one to use it"
+                    tr("Click one to use it")
                 });
                 let rows: Vec<PresetRow> = presets
                     .into_iter()
@@ -54,10 +55,10 @@ struct PresetRow {
 impl PresetRow {
     fn new(state: &AppState, GamescopePreset { name, values }: GamescopePreset) -> Self {
         let in_use = gtk::Image::from_icon_name("object-select-symbolic");
-        in_use.set_tooltip_text(Some("In use"));
+        in_use.set_tooltip_text(Some(tr("In use")));
         let remove_button = gtk::Button::builder()
             .icon_name("user-trash-symbolic")
-            .tooltip_text("Remove this preset")
+            .tooltip_text(tr("Remove this preset"))
             .valign(gtk::Align::Center)
             .css_classes(["flat"])
             .build();
@@ -101,7 +102,7 @@ fn mark_the_one_in_use(rows: &[PresetRow], state: &AppState) {
 
 fn save_row(state: &AppState) -> adw::EntryRow {
     let row = adw::EntryRow::builder()
-        .title("Save the current settings as")
+        .title(tr("Save the current settings as"))
         .show_apply_button(true)
         .build();
     row.connect_apply(glib::clone!(

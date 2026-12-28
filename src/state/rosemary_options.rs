@@ -1,4 +1,5 @@
 use super::Choice;
+use crate::localization::tr;
 use gtk::glib;
 use serde::{Deserialize, Serialize};
 
@@ -19,8 +20,8 @@ impl Choice for Renderer {
 
     fn label(self) -> &'static str {
         match self {
-            Self::Automatic => "Automatic",
-            Self::Metal => "Metal (via Vulkan)",
+            Self::Automatic => tr("Automatic"),
+            Self::Metal => tr("Metal (via Vulkan)"),
             Self::OpenGl => "OpenGL",
         }
     }
@@ -49,10 +50,10 @@ impl Choice for PresentationMode {
 
     fn label(self) -> &'static str {
         match self {
-            Self::Default => "Default",
-            Self::Immediate => "Immediate (no V-Sync)",
-            Self::Fifo => "FIFO (V-Sync)",
-            Self::FifoRelaxed => "FIFO relaxed (adaptive V-Sync)",
+            Self::Default => tr("Default"),
+            Self::Immediate => tr("Immediate (no V-Sync)"),
+            Self::Fifo => tr("FIFO (V-Sync)"),
+            Self::FifoRelaxed => tr("FIFO relaxed (adaptive V-Sync)"),
             Self::Mailbox => "Mailbox",
         }
     }
@@ -79,10 +80,10 @@ impl Choice for SwapInterval {
 
     fn label(self) -> &'static str {
         match self {
-            Self::Default => "Default",
-            Self::Immediate => "Immediate (no V-Sync)",
+            Self::Default => tr("Default"),
+            Self::Immediate => tr("Immediate (no V-Sync)"),
             Self::VSync => "V-Sync",
-            Self::AdaptiveVSync => "Adaptive V-Sync",
+            Self::AdaptiveVSync => tr("Adaptive V-Sync"),
         }
     }
 }
@@ -125,7 +126,7 @@ impl Choice for VrRefreshRate {
 
     fn label(self) -> &'static str {
         match self {
-            Self::HeadsetDecides => "Leave it to the headset",
+            Self::HeadsetDecides => tr("Leave it to the headset"),
             Self::Hz72 => "72 Hz",
             Self::Hz80 => "80 Hz",
             Self::Hz90 => "90 Hz",
@@ -149,8 +150,8 @@ impl Choice for TitleBar {
 
     fn label(self) -> &'static str {
         match self {
-            Self::MacStyle => "Mac-style",
-            Self::System => "System",
+            Self::MacStyle => tr("Mac-style"),
+            Self::System => tr("System"),
         }
     }
 }

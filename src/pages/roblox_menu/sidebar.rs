@@ -4,6 +4,7 @@ use crate::components::custom_ui::person_details::show_details;
 use crate::components::custom_ui::remote_picture::remote_picture;
 use crate::components::custom_ui::{clear, follow_while_alive, icon_button, label};
 use crate::components::icon::app_icon;
+use crate::localization::tr;
 use crate::state::{AppState, Client, Person, Presence};
 use adw::prelude::*;
 use gtk::glib;
@@ -83,7 +84,7 @@ fn brand(state: &AppState) -> gtk::Box {
     let collapse = icon_button(
         Icon::Collapse,
         UNITS.px(8.5),
-        "Show or hide the names",
+        tr("Show or hide the names"),
         "collapse",
     );
     collapse.connect_clicked(glib::clone!(
@@ -126,7 +127,7 @@ fn account(state: &AppState) -> gtk::Box {
                 let balance = gtk::Box::new(gtk::Orientation::Horizontal, UNITS.px(3.0));
                 balance.append(&path_icon(Icon::Robux, UNITS.px(8.0)));
                 balance.append(&label(&with_thousands(robux), "robux"));
-                balance.set_tooltip_text(Some("Your Robux"));
+                balance.set_tooltip_text(Some(tr("Your Robux")));
                 words.append(&balance);
             }
             account.append(&words);
@@ -178,7 +179,7 @@ fn online_friends(state: &AppState) -> gtk::Box {
     let rows = gtk::Box::builder()
         .orientation(gtk::Orientation::Vertical)
         .build();
-    let caption = label("Friends online", "caption-label");
+    let caption = label(tr("Friends online"), "caption-label");
     let list = gtk::Box::builder()
         .orientation(gtk::Orientation::Vertical)
         .vexpand(true)

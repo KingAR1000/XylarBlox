@@ -1,4 +1,5 @@
 use super::Choice;
+use crate::localization::tr;
 use gtk::glib;
 use serde::{Deserialize, Serialize};
 
@@ -17,9 +18,9 @@ impl Choice for ProcessPriority {
 
     fn label(self) -> &'static str {
         match self {
-            Self::Normal => "Normal",
-            Self::AboveNormal => "Above normal",
-            Self::High => "High",
+            Self::Normal => tr("Normal"),
+            Self::AboveNormal => tr("Above normal"),
+            Self::High => tr("High"),
         }
     }
 }

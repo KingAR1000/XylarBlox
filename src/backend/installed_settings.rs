@@ -1,3 +1,4 @@
+use crate::localization::tr;
 use crate::state::{AppState, RobloxSetting, RobloxSettings, SettingValue};
 use gtk::{gio, glib};
 use std::cell::Cell;
@@ -86,7 +87,7 @@ pub fn change_roblox_setting(state: &AppState, setting: RobloxSetting, value: Se
             }
             Err(_) => {
                 reload_roblox_settings(&state);
-                state.report_error("Settings worker stopped unexpectedly");
+                state.report_error(tr("Settings worker stopped unexpectedly"));
             }
         }
     });

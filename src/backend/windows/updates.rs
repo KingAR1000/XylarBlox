@@ -5,6 +5,7 @@ mod version;
 
 use super::background::run_quietly;
 use super::shell;
+use crate::localization::{tr, tr_format};
 use crate::state::AppState;
 use std::cell::Cell;
 
@@ -18,23 +19,26 @@ pub fn check(state: &AppState) {
     if CHECKING.replace(true) {
         return;
     }
-    state.set_update_status("Looking for updates…");
+    state.set_update_status(tr("Looking for updates…"));
     let state = state.clone();
     run_quietly(
         || release::newest_after(env!("CARGO_PKG_VERSION")),
         move |newest| {
             match newest {
                 Ok(Some(update)) => {
-                    state.set_update_status(format!("{} is out", update.version));
+                    state.set_update_status(tr_format!(
+                        "{version} is out",
+                        version = update.version
+                    ));
                     state.set_available_update(update.version);
                 }
                 Ok(None) => {
-                    state.set_update_status("You have the newest version");
+                    state.set_update_status(tr("You have the newest version"));
                     state.set_available_update("");
                 }
                 Err(error) => {
                     eprintln!("{error:#}");
-                    state.set_update_status("The update check failed");
+                    state.set_update_status(tr("The update check failed"));
                 }
             }
             CHECKING.set(false);

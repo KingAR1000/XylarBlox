@@ -1,4 +1,5 @@
 use super::logs_dialog::logs_dialog;
+use crate::localization::{tr, tr_format};
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
@@ -12,7 +13,7 @@ pub fn show_errors_from(state: &AppState, window: &adw::ApplicationWindow) {
         window,
         move |state| {
             window.present();
-            dialog("That didn't work", &state.error_message()).present(Some(&window));
+            dialog(tr("That didn't work"), &state.error_message()).present(Some(&window));
         }
     ));
     state.connect_launch_problem_notify(glib::clone!(
@@ -27,17 +28,17 @@ pub fn show_errors_from(state: &AppState, window: &adw::ApplicationWindow) {
 
 fn dialog(heading: &str, body: &str) -> adw::AlertDialog {
     let dialog = adw::AlertDialog::new(Some(heading), Some(body));
-    dialog.add_response(CLOSE_RESPONSE, "Close");
+    dialog.add_response(CLOSE_RESPONSE, tr("Close"));
     dialog.set_close_response(CLOSE_RESPONSE);
     dialog
 }
 
 fn launch_problem_dialog(state: &AppState, window: &adw::ApplicationWindow) -> adw::AlertDialog {
     let dialog = dialog(
-        &format!("{} didn't open", state.running_client().name()),
+        &tr_format!("{app} didn't open", app = state.running_client().name()),
         &state.launch_problem(),
     );
-    dialog.add_response(LOGS_RESPONSE, "Show logs");
+    dialog.add_response(LOGS_RESPONSE, tr("Show logs"));
     dialog.set_response_appearance(LOGS_RESPONSE, adw::ResponseAppearance::Suggested);
     dialog.connect_response(
         Some(LOGS_RESPONSE),

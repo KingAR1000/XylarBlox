@@ -7,13 +7,18 @@ use crate::components::custom_ui::person_details::{action, friendship_button, sh
 use crate::components::custom_ui::remote_picture::remote_picture;
 use crate::components::custom_ui::sign_in_prompt::sign_in_prompt;
 use crate::components::custom_ui::{follow_while_alive, label, message, say};
+use crate::localization::{tr, translatable};
 use crate::state::{AppState, Friendship, Person};
 use adw::prelude::*;
 use gtk::glib;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-const TABS: [&str; 3] = ["Friends", "Requests", "Find people"];
+const TABS: [&str; 3] = [
+    translatable("Friends"),
+    translatable("Requests"),
+    translatable("Find people"),
+];
 const MY_FRIENDS: usize = 0;
 const REQUESTS: usize = 1;
 
@@ -23,7 +28,7 @@ pub fn friends(state: &AppState) -> gtk::Widget {
     let searched = Rc::new(RefCell::new(String::new()));
 
     let search = search_entry(
-        "Search by username",
+        tr("Search by username"),
         glib::clone!(
             #[strong]
             state,
@@ -41,7 +46,7 @@ pub fn friends(state: &AppState) -> gtk::Widget {
 
     let content = column();
     content.append(&tab_strip(
-        &TABS,
+        &TABS.map(tr),
         glib::clone!(
             #[strong]
             state,
@@ -91,7 +96,7 @@ fn show_tab(
         return;
     }
     match tab {
-        MY_FRIENDS if people.friends.is_empty() => section.show(&message("No friends yet.")),
+        MY_FRIENDS if people.friends.is_empty() => section.show(&message(tr("No friends yet."))),
         MY_FRIENDS => section.show(&grid(
             people
                 .friends
@@ -99,7 +104,7 @@ fn show_tab(
                 .map(|friend| friend_card(state, friend)),
         )),
         REQUESTS if people.requests.is_empty() => {
-            section.show(&message("No friend requests waiting."));
+            section.show(&message(tr("No friend requests waiting.")));
         }
         REQUESTS => {
             let rows = column();
@@ -120,7 +125,7 @@ fn find_people(section: &Section, state: &AppState, text: &str) {
         return;
     };
     if text.chars().count() < 3 {
-        section.show(&message("Type at least three letters of a username."));
+        section.show(&message(tr("Type at least three letters of a username.")));
         return;
     }
     let my_id = state.roblox_people().me.id;
@@ -130,7 +135,7 @@ fn find_people(section: &Section, state: &AppState, text: &str) {
         move || people::search(&session, my_id, &text),
         move |content, found| {
             if found.is_empty() {
-                content.append(&message("Nobody found."));
+                content.append(&message(tr("Nobody found.")));
             }
             for person in &found {
                 content.append(&person_row(&state, person));
@@ -180,7 +185,7 @@ fn person_row(state: &AppState, person: &Person) -> gtk::Box {
 }
 
 fn decline_button(state: &AppState, person_id: u64) -> gtk::Button {
-    let decline = action("Decline");
+    let decline = action(tr("Decline"));
     decline.add_css_class("quiet");
     decline.set_valign(gtk::Align::Center);
     decline.connect_clicked(glib::clone!(

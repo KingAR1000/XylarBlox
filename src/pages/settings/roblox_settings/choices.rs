@@ -1,7 +1,8 @@
 use super::rows::Choices;
+use crate::localization::translatable;
 
 pub const FRAME_RATES: Choices = &[
-    (-1, "Default"),
+    (-1, translatable("Default")),
     (30, "30"),
     (60, "60"),
     (75, "75"),
@@ -14,7 +15,7 @@ pub const FRAME_RATES: Choices = &[
 ];
 
 pub const SAVED_QUALITY_LEVELS: Choices = &[
-    (0, "Automatic"),
+    (0, translatable("Automatic")),
     (1, "1"),
     (2, "2"),
     (3, "3"),
@@ -27,29 +28,49 @@ pub const SAVED_QUALITY_LEVELS: Choices = &[
     (10, "10"),
 ];
 
-pub const OPTIMIZATION_MODES: Choices = &[(0, "Performance"), (1, "Balanced"), (2, "Quality")];
+pub const OPTIMIZATION_MODES: Choices = &[
+    (0, translatable("Performance")),
+    (1, translatable("Balanced")),
+    (2, translatable("Quality")),
+];
 
 pub const CAMERA_MOVEMENT_MODES: Choices = &[
-    (0, "Default"),
-    (1, "Classic"),
-    (2, "Follow"),
-    (3, "Orbital"),
-    (4, "Camera toggle"),
+    (0, translatable("Default")),
+    (1, translatable("Classic")),
+    (2, translatable("Follow")),
+    (3, translatable("Orbital")),
+    (4, translatable("Camera toggle")),
 ];
 
-pub const CUSTOM_CAMERA_MODES: Choices = &[(0, "Default"), (1, "Classic"), (2, "Follow")];
+pub const CUSTOM_CAMERA_MODES: Choices = &[
+    (0, translatable("Default")),
+    (1, translatable("Classic")),
+    (2, translatable("Follow")),
+];
 
 pub const MOVEMENT_MODES: Choices = &[
-    (0, "Default"),
-    (1, "Keyboard and mouse"),
-    (2, "Click to move"),
+    (0, translatable("Default")),
+    (1, translatable("Keyboard and mouse")),
+    (2, translatable("Click to move")),
 ];
 
-pub const CONTROL_MODES: Choices = &[(0, "Classic"), (1, "Mouse lock switch")];
+pub const CONTROL_MODES: Choices = &[
+    (0, translatable("Classic")),
+    (1, translatable("Mouse lock switch")),
+];
 
-pub const PEOPLE_PAGE_LAYOUTS: Choices = &[(0, "Card"), (1, "List")];
+pub const PEOPLE_PAGE_LAYOUTS: Choices = &[(0, translatable("Card")), (1, translatable("List"))];
 
-pub const TEXT_SIZES: Choices = &[(1, "Medium"), (2, "Large"), (3, "Larger"), (4, "Largest")];
+pub const TEXT_SIZES: Choices = &[
+    (1, translatable("Medium")),
+    (2, translatable("Large")),
+    (3, translatable("Larger")),
+    (4, translatable("Largest")),
+];
 
-pub const VR_COMFORT_PRESETS: Choices =
-    &[(0, "Comfort"), (1, "Normal"), (2, "Expert"), (3, "Custom")];
+pub const VR_COMFORT_PRESETS: Choices = &[
+    (0, translatable("Comfort")),
+    (1, translatable("Normal")),
+    (2, translatable("Expert")),
+    (3, translatable("Custom")),
+];

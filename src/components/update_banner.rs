@@ -1,10 +1,11 @@
 use crate::backend;
+use crate::localization::{tr, tr_format};
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
 
 pub fn update_banner(state: &AppState) -> adw::Banner {
-    let banner = adw::Banner::builder().button_label("Update").build();
+    let banner = adw::Banner::builder().button_label(tr("Update")).build();
     banner.connect_button_clicked(glib::clone!(
         #[strong]
         state,
@@ -25,7 +26,7 @@ pub fn update_banner(state: &AppState) -> adw::Banner {
 
 fn show_update(banner: &adw::Banner, state: &AppState) {
     let version = state.available_update();
-    banner.set_title(&format!("XylarBlox {version} is out"));
+    banner.set_title(&tr_format!("XylarBlox {version} is out", version = version));
     banner.set_revealed(!version.is_empty());
     banner.set_sensitive(!state.busy());
 }

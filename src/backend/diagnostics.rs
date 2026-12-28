@@ -1,5 +1,6 @@
 mod archive;
 mod redaction;
+use crate::localization::tr;
 #[cfg_attr(windows, path = "windows/system_report.rs")]
 mod system_report;
 
@@ -39,7 +40,7 @@ pub fn collect_in_background(state: &AppState) {
     run_task(
         state,
         move |progress| {
-            progress.step("Gathering diagnostics");
+            progress.step(tr("Gathering diagnostics"));
             collect(&summary, &directory)
         },
         |_, archive| {

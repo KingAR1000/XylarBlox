@@ -1,10 +1,15 @@
 use crate::backend::{self, roblox_web};
+use crate::localization::{tr, translatable};
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
 
-const SIGN_IN_FIRST: &str = "Your games, friends and avatar come from your Roblox account, so this menu needs you to sign in first. Roblox's own sign-in page opens, and this menu comes back when you're done. XylarBlox never sees your password, and your session is only sent to roblox.com.";
-const ALLOW_THE_SAVED_SESSION: &str = "You're already signed in to Roblox on this computer. This menu needs that session to show your games, friends and avatar. It's only ever sent to roblox.com.";
+const SIGN_IN_FIRST: &str = translatable(
+    "Your games, friends and avatar come from your Roblox account, so this menu needs you to sign in first. Roblox's own sign-in page opens, and this menu comes back when you're done. XylarBlox never sees your password, and your session is only sent to roblox.com.",
+);
+const ALLOW_THE_SAVED_SESSION: &str = translatable(
+    "You're already signed in to Roblox on this computer. This menu needs that session to show your games, friends and avatar. It's only ever sent to roblox.com.",
+);
 
 pub fn sign_in_prompt(state: &AppState) -> gtk::Box {
     let text = super::message("");
@@ -25,7 +30,7 @@ pub fn sign_in_prompt(state: &AppState) -> gtk::Box {
     ));
     let sign_in_again = button("primary");
     sign_in_again.add_css_class("quiet");
-    sign_in_again.set_label("Sign in again");
+    sign_in_again.set_label(tr("Sign in again"));
     sign_in_again.connect_clicked(glib::clone!(
         #[strong]
         state,
@@ -58,18 +63,18 @@ pub fn sign_in_prompt(state: &AppState) -> gtk::Box {
             move |_, state| {
                 let problem = state.roblox_people_problem();
                 let (message, action) = if !state.signed_in() {
-                    (SIGN_IN_FIRST, "Sign in to Roblox")
+                    (tr(SIGN_IN_FIRST), tr("Sign in to Roblox"))
                 } else if !state.custom_ui_sign_in() {
-                    (ALLOW_THE_SAVED_SESSION, "Continue")
+                    (tr(ALLOW_THE_SAVED_SESSION), tr("Continue"))
                 } else if problem.is_empty() {
-                    ("Asking Roblox…", "")
+                    (tr("Asking Roblox…"), "")
                 } else {
-                    (problem.as_str(), "Try again")
+                    (problem.as_str(), tr("Try again"))
                 };
                 text.set_label(message);
                 main_action.set_label(action);
                 main_action.set_visible(!action.is_empty());
-                sign_in_again.set_visible(action == "Try again");
+                sign_in_again.set_visible(action == tr("Try again"));
             }
         ),
     );

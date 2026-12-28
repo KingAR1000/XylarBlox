@@ -15,6 +15,7 @@ use crate::backend::roblox_web;
 use crate::components::custom_ui::path_icon::Icon;
 use crate::components::custom_ui::units::Units;
 use crate::components::custom_ui::{follow_while_alive, icon_button, label, while_shown};
+use crate::localization::tr;
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
@@ -53,14 +54,14 @@ impl Page {
 
     fn title(self) -> &'static str {
         match self {
-            Self::Home => "Home",
-            Self::Games => "Games",
-            Self::Marketplace => "Marketplace",
-            Self::Avatar => "Avatar",
-            Self::Friends => "Friends",
-            Self::Activity => "Activity",
-            Self::Captures => "Captures",
-            Self::Settings => "Settings",
+            Self::Home => tr("Home"),
+            Self::Games => tr("Games"),
+            Self::Marketplace => tr("Marketplace"),
+            Self::Avatar => tr("Avatar"),
+            Self::Friends => tr("Friends"),
+            Self::Activity => tr("Activity"),
+            Self::Captures => tr("Captures"),
+            Self::Settings => tr("Settings"),
         }
     }
 
@@ -155,11 +156,11 @@ fn title_bar(extras: &[&gtk::Widget]) -> gtk::WindowHandle {
         bar.append(*extra);
     }
     let window_buttons: [WindowButton; 3] = [
-        (Icon::Minimize, "Minimize", |window| window.minimize()),
-        (Icon::Maximize, "Maximize", |window| {
+        (Icon::Minimize, tr("Minimize"), |window| window.minimize()),
+        (Icon::Maximize, tr("Maximize"), |window| {
             window.set_maximized(!window.is_maximized())
         }),
-        (Icon::Close, "Close", |window| window.close()),
+        (Icon::Close, tr("Close"), |window| window.close()),
     ];
     for (icon, tooltip, act) in window_buttons {
         let button = icon_button(icon, UNITS.px(10.0), tooltip, "window");
@@ -176,7 +177,12 @@ fn title_bar(extras: &[&gtk::Widget]) -> gtk::WindowHandle {
 fn menu(state: &AppState) -> gtk::Widget {
     let title = label("", "page-title");
     title.set_hexpand(true);
-    let size = icon_button(Icon::Grid, UNITS.px(10.0), "Change the card size", "window");
+    let size = icon_button(
+        Icon::Grid,
+        UNITS.px(10.0),
+        tr("Change the card size"),
+        "window",
+    );
     size.connect_clicked(glib::clone!(
         #[strong]
         state,

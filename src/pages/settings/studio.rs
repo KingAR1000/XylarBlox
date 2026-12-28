@@ -5,6 +5,7 @@ use super::custom_flags::{FlagsFor, custom_flags_group};
 use super::environment_variables::environment_variables_group;
 #[cfg(target_os = "linux")]
 use super::launch_wrapper::launch_wrapper_group;
+use crate::localization::tr;
 use crate::state::AppState;
 use adw::prelude::*;
 
@@ -29,14 +30,14 @@ fn runner_group(state: &AppState) -> adw::PreferencesGroup {
         state,
         "studio-runner",
         "available-studio-runners",
-        "Runner",
+        tr("Runner"),
         None,
     );
-    runner_row.set_subtitle("Which Rosemary build starts Studio.");
+    runner_row.set_subtitle(tr("Which Rosemary build starts Studio."));
 
     let runner_group = adw::PreferencesGroup::builder()
         .title("Roblox Studio")
-        .description("Only for Studio. All other settings count for both.")
+        .description(tr("Only for Studio. All other settings count for both."))
         .build();
     runner_group.add(&runner_row);
     runner_group

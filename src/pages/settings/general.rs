@@ -6,6 +6,7 @@ use super::displays::display_group;
 use super::game_mode::game_mode_row;
 #[cfg(target_os = "linux")]
 use super::gamescope::gamescope_group;
+use super::language::language_row;
 use super::performance::performance_group;
 #[cfg(target_os = "linux")]
 use super::rosemary_options::{graphics_group, input_group};
@@ -18,24 +19,28 @@ use super::updates::launcher_version_row;
 use super::windows_checkup::windows_checkup_group;
 #[cfg(target_os = "windows")]
 use super::windows_performance::windows_performance_rows;
+use crate::localization::tr;
 use crate::state::{AppFont, AppState, LaunchMode, Theme};
 use adw::prelude::*;
 
 pub fn general_section(state: &AppState) -> gtk::Box {
     let group = adw::PreferencesGroup::builder().title("XylarBlox").build();
-    group.add(&choice_row::<Theme>(state, "theme", "App theme"));
-    let font_row = choice_row::<AppFont>(state, "app-font", "Font");
-    font_row.set_subtitle("Wide stretches titles and buttons. Works with every theme");
+    group.add(&choice_row::<Theme>(state, "theme", tr("App theme")));
+    let font_row = choice_row::<AppFont>(state, "app-font", tr("Font"));
+    font_row.set_subtitle(tr(
+        "Wide stretches titles and buttons. Works with every theme",
+    ));
     group.add(&font_row);
+    group.add(&language_row(state));
 
-    let launch_mode_row = choice_row::<LaunchMode>(state, "launch-mode", "On startup");
-    launch_mode_row.set_subtitle("The tray icon always brings you back here");
+    let launch_mode_row = choice_row::<LaunchMode>(state, "launch-mode", tr("On startup"));
+    launch_mode_row.set_subtitle(tr("The tray icon always brings you back here"));
 
-    let run_in_background_row = switch_row(state, "run-in-background", "Stay in the tray");
-    run_in_background_row.set_subtitle("Closing the window leaves XylarBlox running");
+    let run_in_background_row = switch_row(state, "run-in-background", tr("Stay in the tray"));
+    run_in_background_row.set_subtitle(tr("Closing the window leaves XylarBlox running"));
 
-    let advanced_row = switch_row(state, "advanced-settings-visible", "Expert options");
-    advanced_row.set_subtitle("Reveals settings that can break things.");
+    let advanced_row = switch_row(state, "advanced-settings-visible", tr("Expert options"));
+    advanced_row.set_subtitle(tr("Reveals settings that can break things."));
 
     group.add(&launcher_version_row(state));
     group.add(&launch_mode_row);

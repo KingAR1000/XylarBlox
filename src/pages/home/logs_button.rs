@@ -1,11 +1,12 @@
 use crate::components::logs_dialog::logs_dialog;
+use crate::localization::tr;
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
 
 pub fn logs_button(state: &AppState) -> gtk::Button {
     let content = adw::ButtonContent::builder()
-        .label("Logs")
+        .label(tr("Logs"))
         .icon_name("utilities-terminal-symbolic")
         .build();
 

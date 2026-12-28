@@ -1,4 +1,5 @@
 use crate::backend::{self, StudioTarget};
+use crate::localization::tr;
 use crate::state::{AppState, Client};
 
 pub const PROPERTIES_THAT_DECIDE_PLAY_ACTION: [&str; 11] = [
@@ -53,24 +54,24 @@ impl PlayAction {
     pub fn explanation_when_unavailable(self, state: &AppState) -> Option<&'static str> {
         match self {
             Self::Play(_) if state.running() => match state.running_client() {
-                Client::Player => Some("Roblox is already running."),
-                Client::Studio => Some("Roblox Studio is already running."),
+                Client::Player => Some(tr("Roblox is already running.")),
+                Client::Studio => Some(tr("Roblox Studio is already running.")),
             },
-            Self::Play(client) if !state.can_start(client) => {
-                Some("That runner isn't on this computer. Pick a different one in Settings.")
-            }
+            Self::Play(client) if !state.can_start(client) => Some(tr(
+                "That runner isn't on this computer. Pick a different one in Settings.",
+            )),
             _ => None,
         }
     }
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Install(Client::Player) => "Get Roblox",
-            Self::Install(Client::Studio) => "Get Roblox Studio",
-            Self::Play(_) => "Play",
-            Self::Opening => "Opening…",
-            Self::Stop => "Stop",
-            Self::Stopping => "Stopping…",
+            Self::Install(Client::Player) => tr("Get Roblox"),
+            Self::Install(Client::Studio) => tr("Get Roblox Studio"),
+            Self::Play(_) => tr("Play"),
+            Self::Opening => tr("Opening…"),
+            Self::Stop => tr("Stop"),
+            Self::Stopping => tr("Stopping…"),
         }
     }
 

@@ -1,29 +1,18 @@
+mod languages;
+
 use gtk::glib;
+use languages::LANGUAGES;
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
 pub const SYSTEM_LANGUAGE: &str = translatable("System language");
-const SOURCE_LANGUAGE_CODE: &str = "en";
 
 struct Language {
     code: &'static str,
     name: &'static str,
     translations: &'static str,
 }
-
-const LANGUAGES: &[Language] = &[
-    Language {
-        code: SOURCE_LANGUAGE_CODE,
-        name: "English",
-        translations: "",
-    },
-    Language {
-        code: "it_IT",
-        name: "Italiano",
-        translations: include_str!("../data/localization/it_IT.po"),
-    },
-];
 
 type Catalog = HashMap<Cow<'static, str>, Cow<'static, str>>;
 
@@ -96,15 +85,15 @@ pub fn use_language(chosen_name: &str) {
 }
 
 fn language_for(system_code: &str) -> Option<&'static Language> {
-    let system_code = system_code.split(['.', '@']).next()?;
-    let language_of = |code: &str| code.split('_').next().map(str::to_owned);
+    let system_code = system_code.split(['.', '@']).next()?.replace('_', "-");
+    let language_of = |code: &str| code.split('-').next().map(str::to_owned);
     LANGUAGES
         .iter()
         .find(|language| language.code == system_code)
         .or_else(|| {
             LANGUAGES
                 .iter()
-                .find(|language| language_of(language.code) == language_of(system_code))
+                .find(|language| language_of(language.code) == language_of(&system_code))
         })
 }
 
@@ -190,9 +179,9 @@ mod tests {
 
     #[test]
     fn system_codes_find_the_closest_language() {
-        assert_eq!(language_for("it_IT.UTF-8").unwrap().code, "it_IT");
-        assert_eq!(language_for("it_CH").unwrap().code, "it_IT");
-        assert_eq!(language_for("en_GB").unwrap().code, SOURCE_LANGUAGE_CODE);
+        assert_eq!(language_for("it_IT.UTF-8").unwrap().code, "it-IT");
+        assert_eq!(language_for("it_CH").unwrap().code, "it-IT");
+        assert_eq!(language_for("en_GB").unwrap().code, "en-US");
         assert!(language_for("C").is_none());
     }
 

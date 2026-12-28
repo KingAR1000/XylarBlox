@@ -48,7 +48,10 @@
         <ul>
           <li>Shift lock on Wayland puts the pointer in the middle again and no longer jerks the camera</li>
           <li>XylarBlox can be translated. Italian is the first language, under Settings, General, Language</li>
+          <li>The first letter typed in the chat follows your keyboard layout, such as Russian or Ukrainian</li>
+          <li>Signing in to Roblox Studio through the browser comes back to Studio, and Studio counts its open windows right</li>
           <li>Settings have a search that finds any option</li>
+          <li>Choose the region of your servers, with the help of RoValra</li>
           <li>Servers: pin games, copy their links, see how long you played each one and join private servers from their links</li>
           <li>Play inside Gamescope with FSR upscaling, save your own presets and turn on GameMode</li>
           <li>Privacy options, separate accounts and an encrypted Roblox sign-in. All of it is optional</li>

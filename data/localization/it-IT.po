@@ -1545,6 +1545,14 @@ msgstr "Lingua"
 msgid "Changes the next time XylarBlox starts"
 msgstr "Cambia al prossimo avvio di XylarBlox"
 
+#: src/pages/settings/language.rs
+msgid "XylarBlox reopens in the new language"
+msgstr "XylarBlox si riapre nella nuova lingua"
+
+#: src/backend/updater.rs
+msgid "XylarBlox couldn't restart ({error}). Close it and open it again to see the change."
+msgstr "XylarBlox non è riuscito a riavviarsi ({error}). Chiudilo e riaprilo per vedere il cambiamento."
+
 #: src/pages/settings/launch_wrapper.rs
 msgid "A command placed in front of Rosemary, such as gamemoderun or gamescope -f --. Combine as many as you like."
 msgstr "Un comando messo davanti a Rosemary, come gamemoderun o gamescope -f --. Puoi combinarne quanti ne vuoi."

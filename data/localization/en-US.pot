@@ -182,6 +182,10 @@ msgstr ""
 msgid "Updating has to wait until Roblox is closed and XylarBlox is idle."
 msgstr ""
 
+#: src/backend/updater.rs
+msgid "XylarBlox couldn't restart ({error}). Close it and open it again to see the change."
+msgstr ""
+
 #: src/backend/vpn_guard.rs
 msgid "Your VPN disconnected, so XylarBlox closed Roblox."
 msgstr ""
@@ -1530,6 +1534,10 @@ msgstr ""
 
 #: src/pages/settings/language.rs
 msgid "Changes the next time XylarBlox starts"
+msgstr ""
+
+#: src/pages/settings/language.rs
+msgid "XylarBlox reopens in the new language"
 msgstr ""
 
 #: src/pages/settings/launch_wrapper.rs

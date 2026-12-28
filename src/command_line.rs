@@ -5,6 +5,7 @@ use gtk::{gio, glib};
 const ROBLOX_OPTION: &str = "roblox";
 const STUDIO_OPTION: &str = "studio";
 const STUDIO_LINK_SCHEME_PREFIX: &str = "roblox-studio";
+const SETTINGS_OPTION: &str = "settings";
 const HARDWARE_REPORT_OPTION: &str = "hardware-report";
 const COLLECT_DIAGNOSTICS_OPTION: &str = "collect-diagnostics";
 
@@ -19,6 +20,7 @@ pub fn add_options(app: &adw::Application) {
         STUDIO_OPTION,
         "Go straight into Roblox Studio, optionally with a link or a place file",
     );
+    add_flag(app, SETTINGS_OPTION, "Open the settings");
     add_flag(
         app,
         HARDWARE_REPORT_OPTION,
@@ -67,6 +69,10 @@ pub fn run_report_if_requested() -> Option<glib::ExitCode> {
             Some(glib::ExitCode::FAILURE)
         }
     }
+}
+
+pub fn asks_for_settings(command_line: &gio::ApplicationCommandLine) -> bool {
+    command_line.options_dict().contains(SETTINGS_OPTION)
 }
 
 pub fn launch_requested_by(command_line: &gio::ApplicationCommandLine) -> Option<LaunchRequest> {

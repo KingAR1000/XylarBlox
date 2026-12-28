@@ -9,6 +9,7 @@ use crate::state::AppState;
 use install_kind::InstallKind;
 use release::AvailableUpdate;
 use std::cell::{Cell, RefCell};
+use std::io;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -97,18 +98,33 @@ pub fn install(state: &AppState) {
     run_task(
         state,
         move |progress| appimage::replace(&update, &running_appimage, progress),
-        move |state, ()| restart(state, &appimage_to_restart),
+        move |state, ()| {
+            let error = replace_this_process(state, &appimage_to_restart, &[]);
+            state.report_error(&format!(
+                "The update is in place, but the restart failed ({error}). Reopen XylarBlox to switch to it."
+            ));
+        },
     );
 }
 
-fn restart(state: &AppState, appimage: &Path) {
+pub fn restart_into_settings(state: &AppState) {
+    let executable = running_appimage().map_or_else(std::env::current_exe, Ok);
+    let error = match executable {
+        Ok(executable) => replace_this_process(state, &executable, &["--settings"]),
+        Err(error) => error,
+    };
+    state.report_error(&tr_format!(
+        "XylarBlox couldn't restart ({error}). Close it and open it again to see the change.",
+        error = error
+    ));
+}
+
+fn replace_this_process(state: &AppState, executable: &Path, arguments: &[&str]) -> io::Error {
     state.save_pending_changes();
-    let mut command = Command::new(appimage);
+    let mut command = Command::new(executable);
+    command.args(arguments);
     for variable in VARIABLES_THE_APPIMAGE_RUNTIME_SETS {
         command.env_remove(variable);
     }
-    let error = command.exec();
-    state.report_error(&format!(
-        "The update is in place, but the restart failed ({error}). Reopen XylarBlox to switch to it."
-    ));
+    command.exec()
 }

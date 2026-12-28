@@ -49,7 +49,11 @@ pub fn run() -> glib::ExitCode {
     app.connect_command_line(glib::clone!(
         #[strong]
         xylarblox,
-        move |_, command_line| {
+        move |app, command_line| {
+            if command_line::asks_for_settings(command_line) {
+                app.activate_action("show-settings", None);
+                return glib::ExitCode::SUCCESS;
+            }
             if let Some(xylarblox) = xylarblox.get() {
                 match command_line::launch_requested_by(command_line) {
                     Some(request) => xylarblox.launch_directly(request),

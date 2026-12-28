@@ -470,6 +470,10 @@ pub fn can_update_itself() -> bool {
     updater::can_update_itself()
 }
 
+pub fn restart_into_settings(state: &AppState) {
+    updater::restart_into_settings(state);
+}
+
 pub fn sign_out(state: &AppState) {
     account::sign_out(state);
 }
@@ -737,6 +741,7 @@ fn refresh_desktop_entries() {
         .map(Shortcut::entry)
         .into_iter()
         .chain(Handler::ALL.map(Handler::entry))
+        .chain([handlers::studio_sign_in_entry()])
         .chain(
             GameShortcut::all()
                 .into_iter()

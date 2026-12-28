@@ -117,7 +117,7 @@ pub use launch_request::{LaunchRequest, StudioTarget};
 pub use mods::{disabled_units as disabled_mods, enable_unit as enable_mod, folder as mods_folder};
 pub use vr_access::missing as missing_vr_access;
 
-pub const ROVALRA_IS_ENABLED: bool = false;
+pub const ROVALRA_IS_ENABLED: bool = true;
 pub const ROBLOX_ENDS_WITH_XYLARBLOX: bool = true;
 
 use crate::state::{

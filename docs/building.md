@@ -110,3 +110,14 @@ A release is picked up when:
 - it's public, and neither a draft nor a prerelease
 - its tag looks like `v0.6.2-xbhq.1`
 - it has `SHA256SUMS` and `rosemary-steam-tool-<version>-<architecture>.tar.zst` (or `.tar.gz`)
+
+## Translations
+
+The translations live in [XylarBlox.Localization](https://github.com/XylarBloxHQ/XylarBlox.Localization), linked here as `modules/XylarBlox.Localization`. You don't need it to build XylarBlox: the finished languages are already in `data/localization`.
+
+After changing a text in the app, run `build/localization.py`. To bring in new translations from Crowdin:
+
+```bash
+git submodule update --init --remote modules/XylarBlox.Localization
+build/localization.py --sync
+```

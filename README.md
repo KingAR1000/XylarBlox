@@ -113,6 +113,14 @@ Windows builds aren't signed yet. We are applying to the [SignPath Foundation](h
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [AI usage policy](AI_USAGE_POLICY.md) first, then follow [the build guide](docs/building.md).
 
+Want XylarBlox in your language? [Translate it on Crowdin](https://crowdin.com/project/xylarblox), no coding needed.
+
+## Contributors
+
+| | |
+| :---: | :---: |
+| [<img src="https://github.com/mrmariixx.png?size=96" width="64" alt=""><br>**Mrmariix**](https://github.com/mrmariixx) | [<img src="https://github.com/KingAR1000.png?size=96" width="64" alt=""><br>**KingAR1000**](https://github.com/KingAR1000) |
+
 ## Credits
 
 - [Quadra](https://github.com/QuadraHQ/Quadra), the MIT-licensed launcher XylarBlox is based on

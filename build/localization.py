@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CATALOGS = ROOT / "data/localization"
 TEMPLATE = CATALOGS / "en-US.pot"
 LANGUAGES = ROOT / "src/localization/languages.rs"
+SHARED = ROOT / "modules/XylarBlox.Localization/lang"
 READY_SHARE = 0.8
 LANGUAGE_NAME = "Your language's name, as its speakers write it"
 TRANSLATABLE_TEXT = re.compile(
@@ -125,10 +126,11 @@ match sys.argv[1:]:
             or LANGUAGES.read_text(encoding="utf-8") != languages()
         ):
             sys.exit("Run build/localization.py: the translation files are out of date")
-    case ["--sync", repository]:
-        shared = Path(repository) / "lang"
-        import_ready_languages(shared)
+    case ["--sync"]:
+        if not SHARED.is_dir():
+            sys.exit("Run git submodule update --init first")
+        import_ready_languages(SHARED)
         write_generated_files()
-        (shared / TEMPLATE.name).write_text(template(), encoding="utf-8")
+        (SHARED / TEMPLATE.name).write_text(template(), encoding="utf-8")
     case _:
-        sys.exit("Usage: build/localization.py [--check | --sync <XylarBlox.Localization>]")
+        sys.exit("Usage: build/localization.py [--check | --sync]")

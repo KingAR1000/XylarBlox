@@ -76,7 +76,7 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            ca-certificates dbus-x11 imagemagick libegl1 libgl1 libgl1-mesa-dri mesa-vulkan-drivers xdotool xvfb
+            ca-certificates dbus-x11 imagemagick libegl1 libgl1 libgles2 libgl1-mesa-dri mesa-vulkan-drivers xdotool xvfb
 
       - uses: actions/checkout@v7
 

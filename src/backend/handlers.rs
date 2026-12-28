@@ -2,13 +2,19 @@ use super::desktop_entries::{DesktopEntry, Opens};
 use super::{mime_defaults, paths};
 use crate::localization::tr;
 use crate::state::Client;
+use crate::utils::is_running_in_flatpak;
 use anyhow::{Context, ensure};
+use gtk::gio;
+use gtk::prelude::*;
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
 const PLACE_MIME_TYPES_FILE: &str = "org.xylarblox.XylarBlox.xml";
 const PLACE_MIME_TYPES: &str = include_str!("../../data/org.xylarblox.XylarBlox.xml");
+
+const STUDIO_SIGN_IN_SCHEME: &str = "roblox-studio-auth";
+const OWN_DESKTOP_FILE_START: &str = "org.xylarblox.XylarBlox";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Handler {
@@ -77,6 +83,46 @@ impl Handler {
             },
         }
     }
+}
+
+pub fn studio_sign_in_entry() -> DesktopEntry {
+    DesktopEntry {
+        file_name: "org.xylarblox.XylarBlox.StudioSignIn.desktop".into(),
+        client: Client::Studio,
+        name: "Roblox Studio".into(),
+        description: "Brings a Roblox Studio sign-in back from the browser".into(),
+        command_line_option: Some("--studio"),
+        opens: Opens::Link,
+        mime_types: &["x-scheme-handler/roblox-studio-auth"],
+        shown_in_app_menu: false,
+    }
+}
+
+pub enum StudioSignIn {
+    ComesBack,
+    GoesTo { app: String },
+}
+
+pub fn bring_studio_sign_in_back() -> anyhow::Result<StudioSignIn> {
+    if is_running_in_flatpak() {
+        return Ok(StudioSignIn::ComesBack);
+    }
+    if let Some(app) = gio::AppInfo::default_for_uri_scheme(STUDIO_SIGN_IN_SCHEME) {
+        let is_xylarblox = app
+            .id()
+            .is_some_and(|id| id.starts_with(OWN_DESKTOP_FILE_START));
+        return Ok(if is_xylarblox {
+            StudioSignIn::ComesBack
+        } else {
+            StudioSignIn::GoesTo {
+                app: app.display_name().into(),
+            }
+        });
+    }
+    let entry = studio_sign_in_entry();
+    entry.add()?;
+    mime_defaults::make_default(&entry.file_name, entry.mime_types)?;
+    Ok(StudioSignIn::ComesBack)
 }
 
 pub fn is_enabled(handler: Handler) -> bool {

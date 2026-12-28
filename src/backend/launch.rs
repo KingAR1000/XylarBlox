@@ -1,4 +1,5 @@
 use super::after_playing::Cleanup;
+use super::handlers::{self, StudioSignIn};
 use super::launch_request::StudioTarget;
 use super::performance::GraphicsPreset;
 use super::runners::Runner;
@@ -143,7 +144,26 @@ pub fn start_studio(
         .arg(roblox::app_path(Client::Studio))
         .args(studio_arguments(state, target));
 
-    run(state, Client::Studio, runner, command, None, None)
+    run(
+        state,
+        Client::Studio,
+        runner,
+        command,
+        studio_sign_in_problem(),
+        None,
+    )
+}
+
+fn studio_sign_in_problem() -> Option<String> {
+    match handlers::bring_studio_sign_in_back() {
+        Ok(StudioSignIn::ComesBack) => None,
+        Ok(StudioSignIn::GoesTo { app }) => Some(format!(
+            "Signing in to Studio through the browser opens {app}. To bring it back here, turn on \"Handle Roblox Studio links\" in Settings, Integration."
+        )),
+        Err(error) => Some(format!(
+            "Signing in to Studio through the browser may not come back: {error:#}"
+        )),
+    }
 }
 
 fn run(

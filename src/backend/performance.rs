@@ -60,7 +60,6 @@ pub fn low_end_pc_flags() -> FastFlags {
             "DFFlagDebugPauseVoxelizer",
             Some(FastFlagValue::Toggle(true)),
         )
-        .with("FFlagDebugSkyGray", Some(FastFlagValue::Toggle(true)))
 }
 
 pub struct GraphicsPreset {
@@ -289,7 +288,6 @@ mod tests {
             "FIntFRMMinGrassDistance",
             "FIntGrassMovementReducedMotionFactor",
             "DFFlagDebugPauseVoxelizer",
-            "FFlagDebugSkyGray",
         ];
         for name in low_end_pc_flags().0.keys() {
             assert!(
@@ -297,6 +295,11 @@ mod tests {
                 "{name} is not allowlisted"
             );
         }
+    }
+
+    #[test]
+    fn low_end_pc_keeps_the_sky() {
+        assert!(low_end_pc_flags().get("FFlagDebugSkyGray").is_none());
     }
 
     #[test]

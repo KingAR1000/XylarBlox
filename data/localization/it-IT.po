@@ -1677,8 +1677,8 @@ msgid "Low-end PC"
 msgstr "PC poco potente"
 
 #: src/pages/settings/performance.rs
-msgid "For laptops with little memory or built-in graphics: the lowest quality, a plain sky, no shadows and less memory used"
-msgstr "Per portatili con poca memoria o grafica integrata: qualità minima, cielo semplice, niente ombre e meno memoria usata"
+msgid "For laptops with little memory or built-in graphics: the lowest quality, no shadows and less memory used"
+msgstr "Per portatili con poca memoria o grafica integrata: qualità minima, niente ombre e meno memoria usata"
 
 #: src/pages/settings/privacy.rs
 msgid "Roblox normally sees your whole disk. This leaves it only its own folders, so uploads from your PC won't find your files. Not used for Studio or VR"

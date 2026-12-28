@@ -1662,7 +1662,7 @@ msgid "Low-end PC"
 msgstr ""
 
 #: src/pages/settings/performance.rs
-msgid "For laptops with little memory or built-in graphics: the lowest quality, a plain sky, no shadows and less memory used"
+msgid "For laptops with little memory or built-in graphics: the lowest quality, no shadows and less memory used"
 msgstr ""
 
 #: src/pages/settings/privacy.rs

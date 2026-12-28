@@ -33,7 +33,7 @@ pub fn performance_group(state: &AppState) -> adw::PreferencesGroup {
     {
         let low_end_pc_row = switch_row(state, "low-end-pc", tr("Low-end PC"));
         low_end_pc_row.set_subtitle(
-            tr("For laptops with little memory or built-in graphics: the lowest quality, a plain sky, no shadows and less memory used"),
+            tr("For laptops with little memory or built-in graphics: the lowest quality, no shadows and less memory used"),
         );
         only_one_active(&ultra_performance_row, &low_end_pc_row);
         group.add(&low_end_pc_row);

@@ -125,6 +125,7 @@ Want XylarBlox in your language? [Translate it on Crowdin](https://crowdin.com/p
 
 - [Quadra](https://github.com/QuadraHQ/Quadra), the MIT-licensed launcher XylarBlox is based on
 - [Rosemary](https://github.com/microlift/rosemary), which runs macOS apps on Linux
+- [DLSS5VKLayer](https://github.com/bmitch87/DLSS5VKLayer) by bmitch87, the separate AGPL-3.0 project the experimental DLSS 5 option can turn on. XylarBlox doesn't include it, and isn't affiliated with NVIDIA
 - [GTK](https://gtk.org) and [libadwaita](https://gnome.pages.gitlab.gnome.org/libadwaita/)
 
 ## License

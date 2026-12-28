@@ -1443,6 +1443,46 @@ msgid "Needs a screen and a desktop that support it"
 msgstr "Servono uno schermo e un desktop che la supportano"
 
 #: src/pages/settings/gamescope.rs
+#: src/pages/settings/neural_rendering.rs
+msgid "NVIDIA's neural rendering redraws light and materials on the finished picture. It's about looks, not FPS: expect fewer frames and more delay. It works on Gamescope's picture, so nothing inside Roblox is changed."
+msgstr "Il rendering neurale di NVIDIA ridisegna luci e materiali sull'immagine finita. Serve alla grafica, non agli FPS: aspettati meno fotogrammi e più ritardo. Lavora sull'immagine di Gamescope, quindi dentro Roblox non cambia niente."
+
+#: src/pages/settings/neural_rendering.rs
+msgid "DLSS 5 (EXPERIMENTAL)"
+msgstr "DLSS 5 (SPERIMENTALE)"
+
+#: src/pages/settings/neural_rendering.rs
+msgid "Use DLSS 5"
+msgstr "Usa DLSS 5"
+
+#: src/pages/settings/neural_rendering.rs
+msgid "Only for NVIDIA RTX graphics cards"
+msgstr "Solo per schede grafiche NVIDIA RTX"
+
+#: src/pages/settings/neural_rendering.rs
+msgid "Not available in the Flatpak"
+msgstr "Non disponibile nel Flatpak"
+
+#: src/pages/settings/neural_rendering.rs
+msgid "Install DLSS5VKLayer first"
+msgstr "Installa prima DLSS5VKLayer"
+
+#: src/pages/settings/neural_rendering.rs
+msgid "Turn on Play inside Gamescope first"
+msgstr "Attiva prima Gioca dentro Gamescope"
+
+#: src/pages/settings/neural_rendering.rs
+msgid "Start the DLSS5VKLayer helper before you play"
+msgstr "Avvia l'helper di DLSS5VKLayer prima di giocare"
+
+#: src/pages/settings/neural_rendering.rs
+msgid "Get DLSS5VKLayer"
+msgstr "Ottieni DLSS5VKLayer"
+
+#: src/pages/settings/neural_rendering.rs
+msgid "Made by bmitch87, not by XylarBlox or NVIDIA. You also need NVIDIA's own files, which neither project includes"
+msgstr "Fatto da bmitch87, non da XylarBlox o NVIDIA. Servono anche i file di NVIDIA, che nessuno dei due progetti include"
+
 #: src/pages/settings/performance.rs
 #: src/pages/settings/privacy.rs
 msgid "Changes apply the next time Roblox starts."

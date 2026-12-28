@@ -1,4 +1,4 @@
-use super::{launch, touchpad};
+use super::{launch, neural_rendering, touchpad};
 use crate::state::{AUTOMATIC_SIZE, AppState, Client, NO_FPS_LIMIT, SHARPEST};
 use crate::utils::{find_in_path, is_executable_file};
 use anyhow::Context;
@@ -15,7 +15,7 @@ pub const HIDDEN_CURSOR_LETS_IT_LOCK_THE_MOUSE: (&str, &str) =
     ("SDL_MOUSE_RELATIVE_CURSOR_VISIBLE", "0");
 const EXIT_STATUS_FILE: &str = "xylarblox-gamescope-status";
 const BACKEND_OPTION: &str = "--backend";
-const BACKEND_THAT_HEARS_TOUCHPADS: &str = "sdl";
+const BACKEND_WITH_TOUCHPADS_AND_VULKAN_LAYERS: &str = "sdl";
 const SUCCESS: &str = "0";
 const RUN_THEN_LET_GAMESCOPE_CLOSE: &str = r#"status_file=$1
 shift
@@ -50,19 +50,47 @@ pub fn command_words(state: &AppState, rosemary: &Path) -> anyhow::Result<Vec<Os
     let status_file = exit_status_file();
     forget_exit_status(&status_file)?;
 
-    let mut words = vec![program.into_os_string()];
-    if touchpad::is_present() && !state.gamescope_extra_options().contains(BACKEND_OPTION) {
-        words.extend([BACKEND_OPTION, BACKEND_THAT_HEARS_TOUCHPADS].map(Into::into));
+    let neural_rendering = neural_rendering::is_used(state);
+    let mut words = words_starting(program, neural_rendering);
+    let needs_that_backend = neural_rendering || touchpad::is_present();
+    if needs_that_backend && !state.gamescope_extra_options().contains(BACKEND_OPTION) {
+        words.extend([BACKEND_OPTION, BACKEND_WITH_TOUCHPADS_AND_VULKAN_LAYERS].map(Into::into));
     }
     words.extend(
         options(state, current_screen())?
             .into_iter()
             .map(Into::into),
     );
-    words.extend(["--", "sh", "-c", RUN_THEN_LET_GAMESCOPE_CLOSE].map(Into::into));
+    words.push("--".into());
+    words.extend(words_keeping_neural_rendering_out_of_roblox(
+        neural_rendering,
+    ));
+    words.extend(["sh", "-c", RUN_THEN_LET_GAMESCOPE_CLOSE].map(Into::into));
     words.push(rosemary.into());
     words.push(status_file.into());
     Ok(words)
+}
+
+fn words_starting(program: PathBuf, neural_rendering: bool) -> Vec<OsString> {
+    let mut words: Vec<OsString> = Vec::new();
+    if neural_rendering {
+        words.extend([
+            "env".into(),
+            format!("{}=1", neural_rendering::SWITCH_VARIABLE).into(),
+        ]);
+    }
+    words.push(program.into_os_string());
+    words
+}
+
+fn words_keeping_neural_rendering_out_of_roblox(neural_rendering: bool) -> Vec<OsString> {
+    if neural_rendering {
+        ["env", "-u", neural_rendering::SWITCH_VARIABLE]
+            .map(Into::into)
+            .to_vec()
+    } else {
+        Vec::new()
+    }
 }
 
 pub fn limits_fps(state: &AppState, client: Client) -> bool {
@@ -293,6 +321,29 @@ mod tests {
         assert!(is_used(&state, Client::Player));
         state.set_vr(true);
         assert!(!is_used(&state, Client::Player));
+    }
+
+    #[test]
+    fn neural_rendering_reaches_gamescope_but_never_roblox() {
+        let prints_the_variable = [
+            "sh",
+            "-c",
+            r#"printf "${VKLayer_DLSS5-none} "; "$@""#,
+            "gamescope",
+        ];
+        let seen_with = |neural_rendering| {
+            let mut words = words_starting("env".into(), neural_rendering);
+            words.extend(prints_the_variable.map(Into::into));
+            words.extend(words_keeping_neural_rendering_out_of_roblox(
+                neural_rendering,
+            ));
+            words.extend(prints_the_variable.map(Into::into));
+            words.push("true".into());
+            let output = Command::new(&words[0]).args(&words[1..]).output().unwrap();
+            String::from_utf8(output.stdout).unwrap()
+        };
+        assert_eq!(seen_with(true), "1 none ");
+        assert_eq!(seen_with(false), "none none ");
     }
 
     #[test]

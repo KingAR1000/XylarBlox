@@ -1632,6 +1632,46 @@ msgstr ""
 msgid "Game font"
 msgstr ""
 
+#: src/pages/settings/neural_rendering.rs
+msgid "NVIDIA's neural rendering redraws light and materials on the finished picture. It's about looks, not FPS: expect fewer frames and more delay. It works on Gamescope's picture, so nothing inside Roblox is changed."
+msgstr ""
+
+#: src/pages/settings/neural_rendering.rs
+msgid "DLSS 5 (EXPERIMENTAL)"
+msgstr ""
+
+#: src/pages/settings/neural_rendering.rs
+msgid "Use DLSS 5"
+msgstr ""
+
+#: src/pages/settings/neural_rendering.rs
+msgid "Only for NVIDIA RTX graphics cards"
+msgstr ""
+
+#: src/pages/settings/neural_rendering.rs
+msgid "Not available in the Flatpak"
+msgstr ""
+
+#: src/pages/settings/neural_rendering.rs
+msgid "Install DLSS5VKLayer first"
+msgstr ""
+
+#: src/pages/settings/neural_rendering.rs
+msgid "Turn on Play inside Gamescope first"
+msgstr ""
+
+#: src/pages/settings/neural_rendering.rs
+msgid "Start the DLSS5VKLayer helper before you play"
+msgstr ""
+
+#: src/pages/settings/neural_rendering.rs
+msgid "Get DLSS5VKLayer"
+msgstr ""
+
+#: src/pages/settings/neural_rendering.rs
+msgid "Made by bmitch87, not by XylarBlox or NVIDIA. You also need NVIDIA's own files, which neither project includes"
+msgstr ""
+
 #: src/pages/settings/performance.rs
 msgid "Keeps more compiled shaders. With a separate graphics card and six or more cores, also holds the fastest power profile and keeps Roblox's threads ready between frames"
 msgstr ""

@@ -10,6 +10,8 @@ thread_local! {
 
 const OLDER_BUILT_IN_AMD_DRIVERS: [&str; 2] = ["RADV RENOIR", "RADV RAVEN"];
 
+const NVIDIA_VENDOR: &str = "10de:";
+
 struct Gpu {
     label: String,
     is_discrete: bool,
@@ -60,6 +62,13 @@ pub fn are_all_older_built_in_amd(available_gpus: &[String]) -> bool {
         })
 }
 
+pub fn has_nvidia(available_gpus: &[String]) -> bool {
+    available_gpus
+        .iter()
+        .filter_map(|gpu| device_select_value(gpu))
+        .any(|ids| ids.starts_with(NVIDIA_VENDOR))
+}
+
 pub fn device_select_value(gpu: &str) -> Option<&str> {
     gpu.strip_suffix(')')?.rsplit_once(" (").map(|(_, ids)| ids)
 }
@@ -95,7 +104,15 @@ fn gpu_label(properties: &vk::PhysicalDeviceProperties) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{are_all_older_built_in_amd, device_select_value, is_discrete_among};
+    use super::{are_all_older_built_in_amd, device_select_value, has_nvidia, is_discrete_among};
+
+    #[test]
+    fn nvidia_cards_are_told_apart_by_their_vendor() {
+        let amd = "AMD Radeon Graphics (RADV RENOIR) (1002:15e7)".to_owned();
+        let nvidia = "NVIDIA GeForce RTX 5070 (10de:2f04)".to_owned();
+        assert!(!has_nvidia(&["Automatic".to_owned(), amd.clone()]));
+        assert!(has_nvidia(&["Automatic".to_owned(), amd, nvidia]));
+    }
 
     #[test]
     fn knows_whether_the_game_gets_a_card_of_its_own() {

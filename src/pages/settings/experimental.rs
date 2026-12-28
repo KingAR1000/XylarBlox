@@ -1,4 +1,6 @@
 use super::bound_rows::switch_row;
+#[cfg(target_os = "linux")]
+use super::neural_rendering::neural_rendering_group;
 use crate::backend::roblox_web;
 use crate::localization::{tr, translatable};
 use crate::state::AppState;
@@ -16,6 +18,8 @@ pub fn experimental_section(state: &AppState) -> gtk::Box {
     let section = gtk::Box::new(gtk::Orientation::Vertical, 12);
     section.append(&custom_ui_group(state));
     section.append(&undo_group(state));
+    #[cfg(target_os = "linux")]
+    section.append(&neural_rendering_group(state));
     section.set_margin_bottom(12);
     section
 }

@@ -37,6 +37,7 @@ mod log_buffer;
 mod mangohud;
 mod mime_defaults;
 mod mods;
+mod neural_rendering;
 mod paths;
 mod performance;
 mod power_profile;
@@ -115,6 +116,10 @@ pub use handlers::Handler;
 pub use launch::{launch_wrapper_problem, renderer_for};
 pub use launch_request::{LaunchRequest, StudioTarget};
 pub use mods::{disabled_units as disabled_mods, enable_unit as enable_mod, folder as mods_folder};
+pub use neural_rendering::{
+    PROJECT_PAGE as NEURAL_RENDERING_PAGE, Readiness as NeuralRenderingReadiness,
+    readiness as neural_rendering_readiness,
+};
 pub use vr_access::missing as missing_vr_access;
 
 pub const ROVALRA_IS_ENABLED: bool = true;

@@ -42,6 +42,8 @@ mod launch_wrapper;
 mod mangohud;
 #[cfg(not(target_os = "macos"))]
 mod mods;
+#[cfg(target_os = "linux")]
+mod neural_rendering;
 #[cfg(not(target_os = "macos"))]
 mod performance;
 #[cfg(not(target_os = "macos"))]

@@ -43,6 +43,21 @@
     <display_length compare="ge">768</display_length>
   </supports>
   <releases>
+    <release version="0.54.4" date="2026-12-28">
+      <description>
+        <ul>
+          <li>Shift lock on Wayland puts the pointer in the middle again and no longer jerks the camera</li>
+          <li>XylarBlox can be translated. Italian is the first language, under Settings, General, Language</li>
+          <li>Settings have a search that finds any option</li>
+          <li>Servers: pin games, copy their links, see how long you played each one and join private servers from their links</li>
+          <li>Play inside Gamescope with FSR upscaling, save your own presets and turn on GameMode</li>
+          <li>Privacy options, separate accounts and an encrypted Roblox sign-in. All of it is optional</li>
+          <li>Add single games to the app menu and join recent games from the tray</li>
+          <li>Cancel downloads and launches, and search or copy the log</li>
+          <li>Downloads that stall no longer hang, and settings that can't be read are kept</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.54.3" date="2026-12-27">
       <description>
         <ul>

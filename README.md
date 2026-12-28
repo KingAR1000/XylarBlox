@@ -9,7 +9,7 @@
 
 **Roblox and Roblox Studio on Linux and Windows, with a launcher you'll want to look at.**
 
-[![Release](https://img.shields.io/github/v/release/XylarBloxHQ/XylarBlox?style=for-the-badge&color=111111)](https://github.com/XylarBloxHQ/XylarBlox/releases/latest)
+[![Release](https://img.shields.io/badge/release-latest-111111?style=for-the-badge)](https://github.com/XylarBloxHQ/XylarBlox/releases/latest)
 [![License](https://img.shields.io/badge/license-GPL--3.0-111111?style=for-the-badge)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows-111111?style=for-the-badge)](#install)
 [![Performance](https://img.shields.io/badge/performance-benchmarks-111111?style=for-the-badge)](docs/performance.md)

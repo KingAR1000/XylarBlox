@@ -361,14 +361,10 @@ pub fn install_rosemary(state: &AppState) {
 }
 
 fn update_xylarblox_rosemary_before_launch(runner: &Runner, progress: &Progress) {
-    let Some(release) = runner
-        .is_xylarblox()
-        .then(xylarblox_rosemary::available_update)
-        .flatten()
-    else {
+    if !runner.is_xylarblox() {
         return;
-    };
-    if let Err(error) = xylarblox_rosemary::update(&release, progress) {
+    }
+    if let Err(error) = xylarblox_rosemary::update_before_launch(progress) {
         eprintln!("Couldn't update Rosemary, launching with the current one: {error:#}");
     }
 }

@@ -14,19 +14,22 @@ use crate::utils::is_executable_file;
 use anyhow::{Context, bail, ensure};
 use flate2::read::GzDecoder;
 use release::RosemaryRelease;
-use std::cell::RefCell;
 use std::fs::{self, File};
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 const SUPPORTED_ARCHITECTURES: [&str; 2] = ["x86_64", "aarch64"];
 const ZSTD_EXTENSION: &str = "zst";
 const COMPILED_ON_THIS_COMPUTER: &str = "/usr/libexec/xylarblox/rosemary";
 const EXECUTABLE_INSIDE_ARCHIVE: &str = "Rosemary/bin/rosemary";
 
-thread_local! {
-    static AVAILABLE_UPDATE: RefCell<Option<RosemaryRelease>> = const { RefCell::new(None) };
+enum Lookup {
+    NotFinished,
+    Finished(Option<RosemaryRelease>),
 }
+
+static LOOKUP: Mutex<Lookup> = Mutex::new(Lookup::NotFinished);
 
 struct Archive<'a> {
     version: &'a str,
@@ -92,22 +95,55 @@ pub fn look_for_update(state: &AppState) {
                         .map(|release| release.version.clone())
                         .unwrap_or_default(),
                 );
-                AVAILABLE_UPDATE.replace(newest);
+                remember(newest);
             }
-            Err(error) => eprintln!("Couldn't check for a newer Rosemary: {error:#}"),
+            Err(error) => {
+                eprintln!("Couldn't check for a newer Rosemary: {error:#}");
+                remember(None);
+            }
         },
     );
 }
 
+fn lookup() -> MutexGuard<'static, Lookup> {
+    LOOKUP.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn remember(newest: Option<RosemaryRelease>) {
+    *lookup() = Lookup::Finished(newest);
+}
+
 pub fn available_update() -> Option<RosemaryRelease> {
-    AVAILABLE_UPDATE.with_borrow(Clone::clone)
+    match &*lookup() {
+        Lookup::Finished(newest) => newest.clone(),
+        Lookup::NotFinished => None,
+    }
+}
+
+pub fn update_before_launch(progress: &Progress) -> anyhow::Result<()> {
+    if is_compiled_on_this_computer() {
+        return Ok(());
+    }
+    let Some(installed) = installed_version() else {
+        return Ok(());
+    };
+    let is_still_looking = matches!(*lookup(), Lookup::NotFinished);
+    let newest = if is_still_looking {
+        release::newest_after(&installed)?
+    } else {
+        available_update()
+    };
+    match newest {
+        Some(newest) if newest.version != installed => update(&newest, progress),
+        _ => Ok(()),
+    }
 }
 
 pub fn forget_installed_update(state: &AppState) {
     let newer = state.newer_xylarblox_rosemary();
     if !newer.is_empty() && installed_version().as_deref() == Some(newer.as_str()) {
         state.set_newer_xylarblox_rosemary("");
-        AVAILABLE_UPDATE.replace(None);
+        remember(None);
     }
 }
 
@@ -268,6 +304,20 @@ mod tests {
         let mut encoder = GzEncoder::new(Vec::new(), Compression::fast());
         std::io::Write::write_all(&mut encoder, tar).unwrap();
         encoder.finish().unwrap()
+    }
+
+    #[test]
+    fn an_update_found_by_the_window_reaches_the_launch() {
+        let newest = RosemaryRelease {
+            version: "v0.6.2-xbhq.9".to_owned(),
+            archive_name: String::new(),
+            archive_url: String::new(),
+            checksums_url: String::new(),
+        };
+        remember(Some(newest.clone()));
+        let seen_by_the_launch = std::thread::spawn(available_update).join().unwrap();
+        remember(None);
+        assert_eq!(seen_by_the_launch, Some(newest));
     }
 
     #[test]

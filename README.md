@@ -59,7 +59,7 @@ Seven drawn looks everywhere, plus 13 video themes on Linux. The motion pauses w
 | **White Sakura** | A white tree over misty water, with falling petals |
 | **Event Horizon** | A black hole and its spinning disk |
 | **Paper Tide** | Layers of gray paper moving like waves |
-| **9 video themes** (*Linux*) | Moving 4K wallpapers: Femme Soule, Marin Kitagawa, Weathering with You, 5 Centimeters per Second, Kyojuro Rengoku, Son Goku, Raphtalia, Doctor Doom and Mercedes SL65. The first time, XylarBlox opens the video's page on MoeWalls and picks up your download |
+| **9 video themes** (*Linux*) | Moving 4K wallpapers: Femme Soule, Marin Kitagawa, Weathering with You, 5 Centimeters per Second, Kyojuro Rengoku, Son Goku, Raphtalia, Doctor Doom and Mercedes SL65. The first time, XylarBlox opens the video's page on https://github.com/XylarBloxHQ/Community-Themes and picks up your download |
 | **Your own video** (*Linux*) | Any MP4, WebM or MKV |
 
 Pick yours in **Settings → General → App theme**. Right below it, **Font → Wide** gives titles and buttons a broader look.

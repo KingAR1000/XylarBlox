@@ -1,4 +1,4 @@
-use super::{launch, neural_rendering, session_vault, touchpad};
+use super::{launch, neural_rendering, session_vault, touchpad, touchpad_scroll};
 use crate::state::{AUTOMATIC_SIZE, AppState, Client, NO_FPS_LIMIT, SHARPEST};
 use crate::utils::{find_in_path, is_executable_file};
 use anyhow::Context;
@@ -30,6 +30,7 @@ shift
 status=$?
 echo "$status" > "$status_file"
 exit "$status""#;
+const PRELOAD_VARIABLE: &str = "LD_PRELOAD";
 const PERFORMANCE_OVERLAY: &str = "mangoapp";
 
 #[derive(Clone, Copy)]
@@ -41,6 +42,11 @@ struct Screen {
 
 pub fn is_installed() -> bool {
     program().is_some()
+}
+
+pub fn needs_the_tearing_backend_to_scroll() -> bool {
+    touchpad::is_present()
+        && program().is_some_and(|program| !touchpad_scroll::works_with(&program))
 }
 
 pub fn is_used(state: &AppState, client: Client) -> bool {
@@ -88,12 +94,25 @@ fn words_running(
     forget_exit_status(&status_file)?;
 
     let neural_rendering = neural_rendering::is_used(state);
-    let mut words = words_starting(program, neural_rendering);
-    words.extend(
-        backend_words(state, neural_rendering, touchpad::is_present())
-            .iter()
-            .map(Into::into),
+    let backend = backend_words(
+        state,
+        neural_rendering,
+        needs_the_tearing_backend_to_scroll(),
     );
+    let (mut words, before_roblox) = if backend.is_empty() && touchpad_scroll::works_with(&program)
+    {
+        match touchpad_scroll::preload(preloaded_by_user(state)) {
+            Ok(preload) => (preload.before_gamescope, preload.before_roblox),
+            Err(error) => {
+                eprintln!("Touchpads can't scroll inside Gamescope: {error:#}");
+                Default::default()
+            }
+        }
+    } else {
+        Default::default()
+    };
+    words.extend(words_starting(program, neural_rendering));
+    words.extend(backend.iter().map(Into::into));
     words.extend(
         options(state, current_screen())?
             .into_iter()
@@ -101,6 +120,7 @@ fn words_running(
     );
     words.extend(more_options.iter().map(Into::into));
     words.push("--".into());
+    words.extend(before_roblox);
     words.extend(words_keeping_neural_rendering_out_of_roblox(
         neural_rendering,
     ));
@@ -110,12 +130,20 @@ fn words_running(
     Ok(words)
 }
 
+fn preloaded_by_user(state: &AppState) -> Option<String> {
+    state
+        .environment_variables()
+        .enabled()
+        .find(|variable| variable.name == PRELOAD_VARIABLE)
+        .map(|variable| variable.value.clone())
+}
+
 fn backend_words(
     state: &AppState,
     neural_rendering: bool,
-    has_touchpad: bool,
+    needed_to_scroll: bool,
 ) -> &'static [&'static str] {
-    let scrolls_with_touchpad = has_touchpad && state.gamescope_scrolls_with_touchpad();
+    let scrolls_with_touchpad = needed_to_scroll && state.gamescope_scrolls_with_touchpad();
     if (neural_rendering || scrolls_with_touchpad)
         && !state.gamescope_extra_options().contains(BACKEND_OPTION)
     {

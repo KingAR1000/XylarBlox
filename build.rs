@@ -12,6 +12,9 @@ const CHECK_AGAIN_NEXT_BUILD: &str = "vr-toolchain-missing";
 const MACH_O_LINKER: &str = "ld64.lld";
 const RUST_LINKER: &str = "rust-lld";
 
+const TOUCHPAD_SOURCE: &str = "gamescope/touchpad_scroll.rs";
+const TOUCHPAD_LIBRARY: &str = "libxylarblox_touchpad_scroll.so";
+
 const WINDOWS_ICON: &str = "data/icons/hicolor/256x256/apps/org.xylarblox.XylarBlox.png";
 const WINDOWS_MANIFEST: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
@@ -46,6 +49,7 @@ fn main() {
     println!("cargo:rerun-if-env-changed={COMPILER_ENV}");
 
     let out_directory = PathBuf::from(env::var("OUT_DIR").expect("cargo sets OUT_DIR"));
+    build_touchpad_library(&out_directory.join(TOUCHPAD_LIBRARY));
 
     let library = out_directory.join(VR_LIBRARY);
 
@@ -56,6 +60,29 @@ fn main() {
             out_directory.join(CHECK_AGAIN_NEXT_BUILD).display()
         );
         fs::write(&library, []).expect("OUT_DIR is writable");
+    }
+}
+
+fn build_touchpad_library(library: &Path) {
+    println!("cargo:rerun-if-changed={TOUCHPAD_SOURCE}");
+    let mut compiler = Command::new(env::var_os("RUSTC").expect("cargo sets RUSTC"));
+    compiler
+        .args(["--edition", "2024", "--crate-type", "cdylib"])
+        .args(["--crate-name", "xylarblox_touchpad_scroll"])
+        .args(["-O", "-C", "panic=abort", "-C", "strip=symbols"])
+        .arg("--target")
+        .arg(env::var("TARGET").expect("cargo sets TARGET"))
+        .arg("-o")
+        .arg(library)
+        .arg(TOUCHPAD_SOURCE);
+    if let Some(linker) = env::var_os("RUSTC_LINKER") {
+        compiler
+            .arg("-C")
+            .arg(format!("linker={}", Path::new(&linker).display()));
+    }
+    if let Err(reason) = run(&mut compiler) {
+        println!("cargo:warning=Touchpads can't scroll inside Gamescope in this build: {reason}");
+        fs::write(library, []).expect("OUT_DIR is writable");
     }
 }
 

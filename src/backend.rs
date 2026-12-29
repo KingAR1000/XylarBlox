@@ -67,6 +67,7 @@ mod sign_in_watch;
 mod steamvr;
 mod studio_mcp;
 mod touchpad;
+mod touchpad_scroll;
 pub mod transfer;
 mod unpack;
 mod updater;
@@ -130,6 +131,7 @@ pub use game_mode::{
 };
 pub use gamescope::{
     extra_options_problem as gamescope_options_problem, is_installed as gamescope_is_installed,
+    needs_the_tearing_backend_to_scroll as gamescope_needs_the_tearing_backend_to_scroll,
     screen_size,
 };
 pub use handlers::Handler;
@@ -146,7 +148,6 @@ pub use studio_mcp::{
     become_the_server as serve_studio_mcp, readiness as studio_mcp_readiness,
     settings_for_other_tools as studio_mcp_settings,
 };
-pub use touchpad::is_present as has_touchpad;
 pub use vkbasalt::{
     is_installed as vkbasalt_is_installed, own_configuration_file as vkbasalt_configuration_file,
 };

@@ -128,7 +128,7 @@ pub fn gamescope_group(state: &AppState) -> adw::PreferencesGroup {
         tr("Scroll with the touchpad"),
     );
     touchpad_row.set_subtitle(tr("The picture can tear while the camera moves"));
-    let has_touchpad = backend::has_touchpad();
+    let must_choose_scrolling = backend::gamescope_needs_the_tearing_backend_to_scroll();
     let extra_options_row = extra_options_row(state);
 
     let group = adw::PreferencesGroup::builder()
@@ -189,7 +189,7 @@ pub fn gamescope_group(state: &AppState) -> adw::PreferencesGroup {
             let upscales = on && state.gamescope_upscaling();
             let limits = on && state.gamescope_limits_fps();
             always.iter().for_each(|row| row.set_visible(on));
-            touchpad_row.set_visible(on && has_touchpad);
+            touchpad_row.set_visible(on && must_choose_scrolling);
             upscaling.iter().for_each(|row| row.set_visible(upscales));
             sharpness_row.set_visible(upscales && state.gamescope_upscaler().can_sharpen());
             limiter.iter().for_each(|row| row.set_visible(limits));

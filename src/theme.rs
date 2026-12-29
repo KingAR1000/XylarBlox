@@ -221,12 +221,7 @@ pub fn apply(provider: &ThemeProvider, theme: Theme, font: AppFont, wallpaper_ac
 }
 
 fn load(provider: &ThemeProvider, selection: &Selection) {
-    let Selection {
-        theme,
-        font,
-        wallpaper_accent,
-    } = selection;
-    let (theme, font) = (*theme, *font);
+    let (theme, font) = (selection.theme, selection.font);
     adw::StyleManager::default().set_color_scheme(if theme == Theme::MacTahoe {
         adw::ColorScheme::ForceLight
     } else {
@@ -243,8 +238,8 @@ fn load(provider: &ThemeProvider, selection: &Selection) {
         css.push_str(include_str!("styles/scenery.css"));
     }
     #[cfg(target_os = "linux")]
-    if theme.is_video() && !wallpaper_accent.is_empty() {
-        css.push_str(&video_accent::css(wallpaper_accent));
+    if theme.is_video() && !selection.wallpaper_accent.is_empty() {
+        css.push_str(&video_accent::css(&selection.wallpaper_accent));
     }
     if font == AppFont::Wide {
         css.push_str(include_str!("styles/wide_font.css"));

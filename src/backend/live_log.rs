@@ -1,4 +1,5 @@
-use super::android;
+#[cfg(target_os = "linux")]
+use super::android::game_log_named_in;
 use super::log_buffer::{into_text, take_complete_lines};
 use crate::state::{AppState, Client};
 use gtk::glib;
@@ -11,6 +12,11 @@ use std::time::Duration;
 
 const CHECK_FOR_NEW_OUTPUT_EVERY: Duration = Duration::from_millis(200);
 const READ_CHUNK_SIZE: usize = 8192;
+
+#[cfg(not(target_os = "linux"))]
+fn game_log_named_in(_: &str) -> Option<PathBuf> {
+    None
+}
 
 fn started_marker(client: Client) -> &'static str {
     match client {
@@ -25,7 +31,7 @@ pub fn follow(state: &AppState, log: File, writer_finished: Arc<AtomicBool>) {
     let (output_sender, output_receiver) = async_channel::bounded(32);
     std::thread::spawn(move || {
         read_until_writer_finishes(log, &writer_finished, &output_sender, &mut |output| {
-            if let Some(game_log) = android::game_log_named_in(output) {
+            if let Some(game_log) = game_log_named_in(output) {
                 follow_beside(game_log, writer_finished.clone(), output_sender.clone());
             }
         })

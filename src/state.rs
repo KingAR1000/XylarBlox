@@ -1,3 +1,5 @@
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+mod android_options;
 mod app_font;
 mod choice;
 mod client;
@@ -13,8 +15,12 @@ mod regions;
 mod roblox_people;
 mod roblox_settings;
 mod rosemary_options;
+mod runtime;
 mod server_history;
 
+pub use android_options::{
+    AndroidBackground, AndroidFramePacing, AndroidGraphics, AndroidSoundDelay, AndroidTitleBar,
+};
 pub use app_font::AppFont;
 pub use choice::Choice;
 pub use client::Client;
@@ -32,6 +38,7 @@ pub use roblox_settings::{RobloxSetting, RobloxSettings, SettingKind, SettingVal
 pub use rosemary_options::{
     CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar, VrRefreshRate,
 };
+pub use runtime::Runtime;
 pub use server_history::{JoinedServer, PlayedGame, ServerHistory};
 
 use crate::localization::{
@@ -63,11 +70,12 @@ pub const SAME_RUNNER_AS_PLAYER: &str = translatable("Same as Player");
 pub const AUTOMATIC_GPU: &str = translatable("Automatic");
 
 const SAVE_DELAY_AFTER_LAST_CHANGE: Duration = Duration::from_millis(500);
-const PROPERTIES_THAT_DECIDE_CAN_PLAY: [&str; 4] = [
+const PROPERTIES_THAT_DECIDE_CAN_PLAY: [&str; 5] = [
     "roblox-installed",
     "studio-installed",
     "rosemary-installed",
     "runner",
+    "runtime",
 ];
 
 pub use crate::theme::Theme;
@@ -172,6 +180,12 @@ mod imp {
             theme: Theme,
             app_font: AppFont,
             launch_mode: LaunchMode,
+            runtime: Runtime,
+            android_graphics: AndroidGraphics,
+            android_frame_pacing: AndroidFramePacing,
+            android_sound_delay: AndroidSoundDelay,
+            android_title_bar: AndroidTitleBar,
+            android_background: AndroidBackground,
             renderer: Renderer,
             presentation_mode: PresentationMode,
             opengl_swap_interval: SwapInterval,
@@ -209,6 +223,7 @@ mod imp {
             gamescope_unfocused_fps_limit: u32 = NO_FPS_LIMIT,
             gamescope_frees_mouse: bool,
             gamescope_adaptive_sync: bool,
+            gamescope_scrolls_with_touchpad: bool,
             neural_rendering: bool,
             #[serde(skip_serializing_if = "String::is_empty")]
             gamescope_extra_options: String,
@@ -222,6 +237,14 @@ mod imp {
             #[serde(skip_serializing_if = "String::is_empty")]
             launch_wrapper: String,
             fast_flags: FastFlags,
+            android_fast_flags: FastFlags,
+            android_render_scale: u32 = 100,
+            android_edge_smoothing: bool = true,
+            android_gamepad: bool = true,
+            android_mangohud: bool,
+            android_low_delay: bool,
+            android_lighter_graphics: bool,
+            android_even_frames: bool,
             studio_runner: String = SAME_RUNNER_AS_PLAYER.to_owned(),
             studio_environment_variables: EnvironmentVariables,
             studio_launch_wrapper: String,
@@ -298,7 +321,6 @@ mod imp {
             theme_video: String,
             wallpaper_accent: String,
             page_position: f64,
-            theme_video_awaited: bool,
             video_theme_problem: String,
             available_languages: Vec<String>,
             available_runners: Vec<String>,
@@ -312,6 +334,7 @@ mod imp {
             roblox_settings: RobloxSettings,
             server_history: ServerHistory,
             signed_in: bool,
+            signed_in_on_android: bool,
             microphone_in_use: bool,
             refused_hosts: Vec<String>,
             roblox_people: RobloxPeople,
@@ -322,6 +345,9 @@ mod imp {
             vr_status: String,
             first_launch: bool,
             roblox_version: String,
+            android_engine_version: String,
+            android_update_status: String,
+            android_update_ready: bool,
             studio_version: String,
             selected_client: Client = Client::default(),
             running_client: Client = Client::default(),
@@ -377,6 +403,11 @@ glib::wrapper! {
 }
 
 impl AppState {
+    pub fn supports_even_frames(&self) -> bool {
+        self.android_graphics() == AndroidGraphics::Vulkan
+            && self.android_frame_pacing() == AndroidFramePacing::Automatic
+    }
+
     pub fn load() -> Self {
         let LoadedSettings {
             mut settings,
@@ -574,7 +605,8 @@ impl AppState {
         let runner_will_be_installed_on_play = self.runner() == XYLARBLOX_RUNNER;
         let runner_is_ready = self.rosemary_installed() || runner_will_be_installed_on_play;
 
-        let can_play = self.roblox_installed() && runner_is_ready;
+        let can_play =
+            self.roblox_installed() && (runner_is_ready || self.runtime() == Runtime::Android);
         let could_play = self.imp().can_play.replace(can_play);
         if could_play != can_play {
             self.notify_can_play();

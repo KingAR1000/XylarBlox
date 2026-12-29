@@ -49,16 +49,21 @@ impl Surroundings {
 #[derive(Default)]
 struct Projector {
     video: RefCell<Option<(String, gtk::MediaFile)>>,
+    window_is_drawn: Cell<bool>,
 }
 
 impl Projector {
     fn update(&self, backdrop: &gtk::Picture, state: &AppState) {
+        if !self.window_is_drawn.get() {
+            return;
+        }
         let file = state.theme_video();
         let chosen = !file.is_empty();
         let playback = Surroundings {
             chosen,
             roblox_running: state.running(),
-            window_active: window_of(backdrop).is_some_and(|window| window.is_active()),
+            window_active: backdrop.is_mapped()
+                && window_of(backdrop).is_some_and(|window| window.is_active()),
             animations: gtk::Settings::default()
                 .is_none_or(|settings| settings.is_gtk_enable_animations()),
         }
@@ -105,15 +110,7 @@ impl Projector {
                 }
             }
         ));
-        video.connect_ended_notify(|video| {
-            if video.is_ended() {
-                let video = video.clone();
-                glib::idle_add_local_once(move || {
-                    video.seek(0);
-                    video.play();
-                });
-            }
-        });
+        video.set_loop(true);
         adapt_to_the_first_picture(&video, backdrop, state);
         backdrop.set_paintable(Some(&video));
         self.video.replace(Some((file.to_owned(), video.clone())));
@@ -128,30 +125,50 @@ impl Projector {
 }
 
 fn adapt_to_the_first_picture(video: &gtk::MediaFile, backdrop: &gtk::Picture, state: &AppState) {
-    let is_adapted = Rc::new(Cell::new(false));
-    video.connect_invalidate_contents(glib::clone!(
+    let handler = Rc::new(Cell::new(None));
+    let pending = Rc::new(Cell::new(false));
+    let attempts = Rc::new(Cell::new(0u8));
+    let id = video.connect_invalidate_contents(glib::clone!(
+        #[strong]
+        handler,
         #[weak]
         backdrop,
         #[weak]
         state,
         move |video| {
-            if is_adapted.get() {
+            if pending.replace(true) {
                 return;
             }
-            let picture = video.current_image();
-            let is_adapted = is_adapted.clone();
+            let source = video.clone();
+            let pending = pending.clone();
+            let attempts = attempts.clone();
+            let handler = handler.clone();
             glib::idle_add_local_once(move || {
-                if is_adapted.get() {
+                if backdrop.paintable().as_ref() != Some(source.upcast_ref::<gdk::Paintable>()) {
+                    pending.set(false);
                     return;
                 }
-                if let Some(look) = sample(&picture, &backdrop).as_deref().and_then(look_of) {
-                    is_adapted.set(true);
+                attempts.set(attempts.get() + 1);
+                if let Some(look) = sample(&source.current_image(), &backdrop)
+                    .as_deref()
+                    .and_then(look_of)
+                {
                     backdrop.set_opacity(look.opacity);
                     state.set_wallpaper_accent(look.accent);
+                } else if attempts.get() < 12 {
+                    glib::timeout_add_local_once(
+                        std::time::Duration::from_millis(180),
+                        move || pending.set(false),
+                    );
+                    return;
+                }
+                if let Some(id) = handler.take() {
+                    source.disconnect(id);
                 }
             });
         }
     ));
+    handler.set(Some(id));
 }
 
 fn sample(picture: &gdk::Paintable, backdrop: &gtk::Picture) -> Option<Vec<u8>> {
@@ -189,6 +206,26 @@ pub fn video_backdrop(state: &AppState) -> gtk::Picture {
         move || projector.update(&backdrop, &state)
     );
 
+    backdrop.connect_map({
+        let update = update.clone();
+        move |backdrop| {
+            if projector.window_is_drawn.get() {
+                update();
+                return;
+            }
+            once_the_window_is_drawn(backdrop, {
+                let (projector, update) = (projector.clone(), update.clone());
+                move || {
+                    projector.window_is_drawn.set(true);
+                    update();
+                }
+            });
+        }
+    });
+    backdrop.connect_unmap({
+        let update = update.clone();
+        move |_| update()
+    });
     backdrop.connect_root_notify({
         let update = update.clone();
         move |backdrop| {
@@ -205,6 +242,17 @@ pub fn video_backdrop(state: &AppState) -> gtk::Picture {
     }
     state.follow_properties(&["theme-video", "running"], move |_| update());
     backdrop
+}
+
+fn once_the_window_is_drawn(backdrop: &gtk::Picture, act: impl Fn() + 'static) {
+    let is_second_frame = Cell::new(false);
+    backdrop.add_tick_callback(move |_, _| {
+        if is_second_frame.replace(true) {
+            act();
+            return glib::ControlFlow::Break;
+        }
+        glib::ControlFlow::Continue
+    });
 }
 
 fn reason_for_failure(video: &gtk::MediaFile) -> &'static str {

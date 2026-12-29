@@ -2,7 +2,7 @@ use super::destination::game_uri;
 use super::{paths, updater};
 use crate::localization::tr;
 use crate::state::Client;
-use crate::utils::{APP_ICON_PNG, STUDIO_ICON_PNG, is_running_in_flatpak};
+use crate::utils::{APP_ICON_PNG, STUDIO_ICON_PNG, is_running_in_flatpak, running_executable};
 use anyhow::Context;
 use std::borrow::Cow;
 use std::fs;
@@ -43,7 +43,7 @@ impl Launcher {
         }
         match installed_launcher().or_else(updater::running_appimage) {
             Some(launcher) => Ok(Self::Executable(launcher)),
-            None => std::env::current_exe()
+            None => running_executable()
                 .map(Self::Executable)
                 .context("Couldn't find XylarBlox's executable"),
         }

@@ -1,12 +1,16 @@
 #[cfg(target_os = "linux")]
 use super::account::account_group;
+#[cfg(target_os = "linux")]
+use super::android::android_privacy_group;
+#[cfg(target_os = "linux")]
+use super::bound_rows::show_for;
 use super::bound_rows::switch_row;
 #[cfg(target_os = "linux")]
 use crate::backend;
 use crate::localization::{tr, translatable};
 use crate::state::AppState;
 #[cfg(target_os = "linux")]
-use crate::state::XYLARBLOX_PREFIX;
+use crate::state::{Runtime, XYLARBLOX_PREFIX};
 use adw::prelude::*;
 #[cfg(target_os = "linux")]
 use gtk::glib;
@@ -21,9 +25,19 @@ const FILES_CANNOT_BE_HIDDEN: &str =
 
 pub fn privacy_section(state: &AppState) -> gtk::Box {
     let section = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    #[cfg(target_os = "linux")]
+    {
+        let android = android_privacy_group(state);
+        show_for(Runtime::Android, &android, state);
+        section.append(&android);
+    }
     section.append(&protection_group(state));
     #[cfg(target_os = "linux")]
-    section.append(&senses_group(state));
+    {
+        let senses = senses_group(state);
+        show_for(Runtime::Rosemary, &senses, state);
+        section.append(&senses);
+    }
     #[cfg(target_os = "linux")]
     section.append(&connections_group(state));
     section.append(&leftovers_group(state));
@@ -89,7 +103,15 @@ fn protection_group(state: &AppState) -> adw::PreferencesGroup {
         .title(tr("Protection"))
         .description(tr("Everything here is optional."))
         .build();
-    group.add(&recommended_row(state));
+    let recommended_row = recommended_row(state);
+    for row in [
+        recommended_row.upcast_ref::<gtk::Widget>(),
+        isolation_row.upcast_ref(),
+        desktop_row.upcast_ref(),
+    ] {
+        show_for(Runtime::Rosemary, row, state);
+    }
+    group.add(&recommended_row);
     group.add(&isolation_row);
     group.add(&desktop_row);
     group.add(&folders_row);
@@ -180,13 +202,13 @@ fn refused_hosts_row(state: &AppState) -> adw::ActionRow {
         .build();
     row.add_css_class("property");
     state.follow_properties(
-        &["refused-hosts"],
+        &["refused-hosts", "runtime"],
         glib::clone!(
             #[weak]
             row,
             move |state| {
                 let hosts = state.refused_hosts();
-                row.set_visible(!hosts.is_empty());
+                row.set_visible(!hosts.is_empty() && state.runtime() == Runtime::Rosemary);
                 row.set_subtitle(&hosts.join("\n"));
             }
         ),
@@ -222,11 +244,20 @@ fn connections_group(state: &AppState) -> adw::PreferencesGroup {
         .title(tr("Connections"))
         .description(tr("Changes apply the next time Roblox starts."))
         .build();
+    let blocked_hosts_row = blocked_hosts_row(state);
+    for row in [
+        telemetry_row.upcast_ref::<gtk::Widget>(),
+        voice_row.upcast_ref(),
+        network_row.upcast_ref(),
+        blocked_hosts_row.upcast_ref(),
+    ] {
+        show_for(Runtime::Rosemary, row, state);
+    }
     group.add(&telemetry_row);
     group.add(&voice_row);
     group.add(&network_row);
     group.add(&vpn_row);
-    group.add(&blocked_hosts_row(state));
+    group.add(&blocked_hosts_row);
     group.add(&refused_hosts_row(state));
     group
 }
@@ -259,15 +290,21 @@ fn leftovers_group(state: &AppState) -> adw::PreferencesGroup {
         row.set_subtitle(tr(
             "For shared computers. Roblox asks you to sign in every time",
         ));
+        show_for(Runtime::Rosemary, &row, state);
         row
     };
     #[cfg(target_os = "linux")]
     for row in [&traces_row, &logs_row, &sign_out_row] {
-        state
-            .bind_property("prefix", row, "sensitive")
-            .transform_to(|_, prefix: String| Some(prefix == XYLARBLOX_PREFIX))
-            .sync_create()
-            .build();
+        state.follow_properties(
+            &["prefix", "runtime"],
+            glib::clone!(
+                #[weak]
+                row,
+                move |state| row.set_sensitive(
+                    state.runtime() == Runtime::Android || state.prefix() == XYLARBLOX_PREFIX
+                )
+            ),
+        );
     }
 
     let group = adw::PreferencesGroup::builder()

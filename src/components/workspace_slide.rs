@@ -4,15 +4,13 @@ use adw::subclass::prelude::*;
 use gtk::{glib, graphene, gsk};
 use std::cell::{Cell, OnceCell, RefCell};
 
-const DURATION_IN_MILLISECONDS: u32 = 450;
-const SHUTTER_IN_MILLISECONDS: f64 = 8.0;
+const DURATION_IN_MILLISECONDS: u32 = 340;
+const SHUTTER_IN_MILLISECONDS: f64 = 4.0;
 const SPEED_AT_THE_START: f64 = 5.0;
 const SLOWDOWN_OF_EASE_OUT_QUINT: f64 = 0.8;
 const SMALLEST_VISIBLE_SMEAR: f64 = 2.0;
 const LARGEST_GAP_BETWEEN_COPIES: f64 = 6.0;
-const MOST_COPIES: usize = 8;
-const SOFTENING: f64 = 0.6;
-
+const MOST_COPIES: usize = 4;
 mod imp {
     use super::*;
 
@@ -25,11 +23,8 @@ mod imp {
         pub(super) position: Cell<u32>,
         pub(super) drift: Cell<(f64, f64)>,
         pub(super) state: OnceCell<AppState>,
-        pub(super) waiting: RefCell<Option<gtk::TickCallbackId>>,
         pub(super) leaving: RefCell<Option<gsk::RenderNode>>,
         pub(super) page: RefCell<Option<gsk::RenderNode>>,
-        pub(super) pictures: RefCell<Option<(gsk::RenderNode, gsk::RenderNode)>>,
-        pub(super) last_drawn: RefCell<Option<gsk::RenderNode>>,
     }
 
     #[glib::object_subclass]
@@ -62,33 +57,20 @@ mod imp {
             let page = page.to_node();
             let width = f64::from(slide.width());
             let travelled = self.progress.get();
-            let smear = smear_length(travelled, width);
-            let frame = gtk::Snapshot::new();
             let leaving = self.leaving.borrow();
-            if let Some(leaving) = &*leaving {
-                let pictures = self.pictures.borrow();
-                let (leaving, arriving) = match &*pictures {
-                    Some((leaving, arriving)) if smear >= SMALLEST_VISIBLE_SMEAR => {
-                        (Some(leaving), Some(arriving))
-                    }
-                    _ => (Some(leaving), page.as_ref()),
-                };
+            if let Some(previous) = leaving.as_ref().filter(|_| travelled < 1.0) {
+                let frame = gtk::Snapshot::new();
                 let direction = self.direction.get();
-                append_moved(&frame, leaving, -direction * travelled * width);
-                append_moved(&frame, arriving, direction * (1.0 - travelled) * width);
-            } else {
-                append_moved(&frame, page.as_ref(), 0.0);
-            }
-            let drawn = frame.to_node();
-            if let Some(drawn) = &drawn {
-                if leaving.is_some() && self.pictures.borrow().is_some() {
-                    append_smeared(snapshot, drawn, smear);
-                } else {
-                    snapshot.append_node(drawn);
+                let (outgoing, incoming) = offsets(direction, travelled, width);
+                append_moved(&frame, Some(previous), outgoing);
+                append_moved(&frame, page.as_ref(), incoming);
+                if let Some(drawn) = frame.to_node() {
+                    append_smeared(snapshot, &drawn, smear_length(travelled, width));
                 }
+            } else if let Some(current) = &page {
+                snapshot.append_node(current);
             }
             self.page.replace(page);
-            self.last_drawn.replace(drawn);
         }
     }
 }
@@ -99,9 +81,26 @@ glib::wrapper! {
         @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
 }
 
+fn offsets(direction: f64, progress: f64, width: f64) -> (f64, f64) {
+    let outgoing = (-direction * progress * width).round();
+    (outgoing, outgoing + direction * width)
+}
+
+#[test]
+fn page_edges_meet_without_overlap_in_both_directions() {
+    for direction in [-1.0, 1.0] {
+        for step in 0..=100 {
+            let (left, right) = offsets(direction, step as f64 / 100.0, 1365.0);
+            assert_eq!((right - left).abs(), 1365.0);
+        }
+        assert_eq!(offsets(direction, 1.0, 1365.0).1, 0.0);
+    }
+}
+
 fn smear_length(progress: f64, width: f64) -> f64 {
-    let speed = SPEED_AT_THE_START * (1.0 - progress).max(0.0).powf(SLOWDOWN_OF_EASE_OUT_QUINT);
-    speed * width * SHUTTER_IN_MILLISECONDS / f64::from(DURATION_IN_MILLISECONDS)
+    let initial =
+        SPEED_AT_THE_START * width * SHUTTER_IN_MILLISECONDS / f64::from(DURATION_IN_MILLISECONDS);
+    initial.min(18.0) * (1.0 - progress).max(0.0).powf(SLOWDOWN_OF_EASE_OUT_QUINT)
 }
 
 fn append_moved(snapshot: &gtk::Snapshot, node: Option<&gsk::RenderNode>, distance: f64) {
@@ -126,14 +125,7 @@ fn append_smeared(snapshot: &gtk::Snapshot, drawn: &gsk::RenderNode, smear: f64)
     }
     let copies = copies_for(smear);
     let gap = smear / (copies - 1) as f64;
-    let needs_softening = gap > LARGEST_GAP_BETWEEN_COPIES;
-    if needs_softening {
-        snapshot.push_blur(gap * SOFTENING);
-    }
     append_average_of_copies(snapshot, drawn, -smear / 2.0, gap, copies);
-    if needs_softening {
-        snapshot.pop();
-    }
 }
 
 fn append_average_of_copies(
@@ -162,6 +154,7 @@ pub fn workspace_slide(pages: &adw::ViewStack, state: &AppState) -> WorkspaceSli
     let slide: WorkspaceSlide = glib::Object::builder()
         .property("overflow", gtk::Overflow::Hidden)
         .build();
+    pages.set_enable_transitions(false);
     pages.set_parent(&slide);
     let inner = slide.imp();
     inner.position.set(position_of_visible_page(pages));
@@ -200,55 +193,11 @@ impl WorkspaceSlide {
             let destination = f64::from(position) / f64::from(last.saturating_sub(1).max(1));
             inner.drift.set((state.page_position(), destination));
         }
-        inner.pictures.take();
-        inner.leaving.replace(inner.last_drawn.take());
         if let Some(animation) = inner.animation.get() {
             animation.reset();
-            self.play_once_the_page_is_drawn(animation);
-        }
-    }
-
-    fn take_pictures(&self) {
-        let inner = self.imp();
-        let leaving = inner
-            .leaving
-            .borrow()
-            .as_ref()
-            .and_then(|node| self.picture_of(node));
-        let arriving = inner
-            .page
-            .borrow()
-            .as_ref()
-            .and_then(|node| self.picture_of(node));
-        inner.pictures.replace(leaving.zip(arriving));
-    }
-
-    fn picture_of(&self, node: &gsk::RenderNode) -> Option<gsk::RenderNode> {
-        let renderer = self.native()?.renderer()?;
-        let area = graphene::Rect::new(0.0, 0.0, self.width() as f32, self.height() as f32);
-        let picture = renderer.render_texture(node, Some(&area));
-        Some(gsk::TextureNode::new(&picture, &area).upcast())
-    }
-
-    fn play_once_the_page_is_drawn(&self, animation: &adw::TimedAnimation) {
-        self.queue_draw();
-        let is_drawn = Cell::new(false);
-        let waiting = self.add_tick_callback(glib::clone!(
-            #[weak]
-            animation,
-            #[upgrade_or]
-            glib::ControlFlow::Break,
-            move |slide, _| {
-                if is_drawn.replace(true) {
-                    slide.take_pictures();
-                    animation.play();
-                    return glib::ControlFlow::Break;
-                }
-                glib::ControlFlow::Continue
-            }
-        ));
-        if let Some(earlier) = self.imp().waiting.replace(Some(waiting)) {
-            earlier.remove();
+            inner.leaving.replace(inner.page.take());
+            inner.progress.set(0.0);
+            animation.play();
         }
     }
 }
@@ -280,7 +229,7 @@ fn slide_animation(slide: &WorkspaceSlide) -> adw::TimedAnimation {
         slide,
         move |_| {
             slide.imp().leaving.take();
-            slide.imp().pictures.take();
+            slide.imp().progress.set(1.0);
             slide.queue_draw();
         }
     ));
@@ -313,7 +262,47 @@ mod tests {
     fn longer_smears_use_more_copies_up_to_a_limit() {
         assert_eq!(
             [3.0, 20.0, 40.0, 900.0].map(copies_for),
-            [2, 4, 8, MOST_COPIES]
+            [2, 4, 4, MOST_COPIES]
         );
     }
+}
+
+#[cfg(test)]
+#[test]
+#[ignore = "requires a GTK display"]
+fn rapid_switches_leave_only_the_last_page() {
+    adw::init().unwrap();
+    let state: AppState = glib::Object::new();
+    let pages = adw::ViewStack::new();
+    for name in ["Home", "Settings", "Downloads"] {
+        pages.add_named(&gtk::Label::new(Some(name)), Some(name));
+    }
+    let slide = workspace_slide(&pages, &state);
+    let window = gtk::Window::builder()
+        .child(&slide)
+        .default_width(640)
+        .default_height(360)
+        .build();
+    window.present();
+    let pump = |ms| {
+        let context = glib::MainContext::default();
+        let end = std::time::Instant::now() + std::time::Duration::from_millis(ms);
+        while std::time::Instant::now() < end {
+            context.iteration(false);
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+    };
+    pump(100);
+    for _ in 0..8 {
+        for name in ["Home", "Settings", "Downloads"] {
+            pages.set_visible_child_name(name);
+            pump(35);
+        }
+    }
+    pump(500);
+    assert_eq!(pages.visible_child_name().as_deref(), Some("Downloads"));
+    assert!(slide.imp().leaving.borrow().is_none());
+    assert!(slide.imp().page.borrow().is_some());
+    assert_eq!(state.page_position(), 1.0);
+    window.close();
 }

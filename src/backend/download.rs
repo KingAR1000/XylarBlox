@@ -18,7 +18,7 @@ const UNFINISHED_EXTENSION: &str = "partial";
 const HASH_CHUNK_SIZE: usize = 64 * 1024;
 
 pub fn download_file(url: &str, destination: &Path, progress: &Progress) -> anyhow::Result<()> {
-    download(url, destination, progress, |_| {})
+    download(url, destination, progress, None, |_| {})
 }
 
 pub fn download_file_and_hash(
@@ -26,8 +26,26 @@ pub fn download_file_and_hash(
     destination: &Path,
     progress: &Progress,
 ) -> anyhow::Result<String> {
+    hashed_download(url, destination, progress, None)
+}
+
+#[derive(Clone, Copy)]
+pub struct TransferPart {
+    pub bytes: u64,
+    pub offset: u64,
+    pub total: u64,
+}
+
+pub fn hashed_download(
+    url: &str,
+    destination: &Path,
+    progress: &Progress,
+    expected: Option<TransferPart>,
+) -> anyhow::Result<String> {
     let mut hasher = Sha256::new();
-    download(url, destination, progress, |chunk| hasher.update(chunk))?;
+    download(url, destination, progress, expected, |chunk| {
+        hasher.update(chunk)
+    })?;
     Ok(hexadecimal(&hasher.finalize()))
 }
 
@@ -35,6 +53,7 @@ fn download(
     url: &str,
     destination: &Path,
     progress: &Progress,
+    expected: Option<TransferPart>,
     mut inspect: impl FnMut(&[u8]),
 ) -> anyhow::Result<()> {
     if let Some(directory) = destination.parent() {
@@ -47,12 +66,14 @@ fn download(
             .get(url)
             .call()
             .with_context(|| format!("Downloading {url} failed"))?;
-        let total_size = response
-            .headers()
-            .get("content-length")
-            .and_then(|value| value.to_str().ok())
-            .and_then(|value| value.parse::<u64>().ok())
-            .filter(|&size| size > 0);
+        let total_size = expected.map(|part| part.total).or_else(|| {
+            response
+                .headers()
+                .get("content-length")
+                .and_then(|value| value.to_str().ok())
+                .and_then(|value| value.parse::<u64>().ok())
+                .filter(|&size| size > 0)
+        });
 
         let mut file = File::create(&unfinished_path)?;
         let mut downloaded_size: u64 = 0;
@@ -61,11 +82,17 @@ fn download(
             LONGEST_SILENCE,
             || progress.ensure_not_cancelled(),
             |chunk| {
+                if expected.is_some_and(|part| downloaded_size + chunk.len() as u64 > part.bytes) {
+                    bail!("Video exceeds the published size");
+                }
                 file.write_all(chunk)?;
                 inspect(chunk);
                 downloaded_size += chunk.len() as u64;
                 if let Some(total_size) = total_size {
-                    progress.transferred(downloaded_size, total_size);
+                    progress.transferred(
+                        expected.map_or(0, |part| part.offset) + downloaded_size,
+                        total_size,
+                    );
                 }
                 Ok(())
             },

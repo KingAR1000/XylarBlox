@@ -1,6 +1,7 @@
+use super::bound_rows::show_for;
 use crate::backend;
 use crate::localization::{tr, tr_format};
-use crate::state::{AppState, MAIN_ACCOUNT, XYLARBLOX_PREFIX};
+use crate::state::{AppState, MAIN_ACCOUNT, Runtime, XYLARBLOX_PREFIX};
 use adw::prelude::*;
 use gtk::glib;
 use std::cell::{Cell, RefCell};
@@ -9,7 +10,13 @@ use std::rc::Rc;
 const CANCEL_RESPONSE: &str = "cancel";
 const REMOVE_RESPONSE: &str = "remove";
 const SIGN_OUT_RESPONSE: &str = "sign-out";
-const PROPERTIES_THAT_DECIDE_SIGN_OUT: [&str; 2] = ["signed-in", "running"];
+const PROPERTIES_THAT_DECIDE_SIGN_OUT: [&str; 5] = [
+    "signed-in",
+    "signed-in-on-android",
+    "encrypt-session",
+    "runtime",
+    "running",
+];
 
 pub fn account_group(state: &AppState) -> adw::PreferencesGroup {
     let sign_out_button = gtk::Button::builder()
@@ -42,8 +49,10 @@ pub fn account_group(state: &AppState) -> adw::PreferencesGroup {
         .title(tr("Account"))
         .build();
     group.add(&row);
+    let new_account_row = new_account_row(state);
+    show_for(Runtime::Rosemary, &new_account_row, state);
     group.add(&account_choice_row(state));
-    group.add(&new_account_row(state));
+    group.add(&new_account_row);
     group.add(&remove_account_row(state));
     group.add(&accounts_beside_row(state));
     group
@@ -67,6 +76,7 @@ fn accounts_beside_row(state: &AppState) -> adw::ExpanderRow {
             "stopping",
             "busy",
             "prefix",
+            "runtime",
         ],
         glib::clone!(
             #[weak]
@@ -82,7 +92,9 @@ fn accounts_beside_row(state: &AppState) -> adw::ExpanderRow {
                 for row in &rows {
                     expander.add_row(row);
                 }
-                expander.set_visible(!rows.is_empty() && state.prefix() == XYLARBLOX_PREFIX);
+                expander.set_visible(
+                    !rows.is_empty() && state.prefix() == XYLARBLOX_PREFIX && has_accounts(state),
+                );
                 shown.replace(rows);
             }
         ),
@@ -142,7 +154,7 @@ fn account_choice_row(state: &AppState) -> adw::ComboRow {
         }
     ));
     state.follow_properties(
-        &["account", "other-accounts", "running", "prefix"],
+        &["account", "other-accounts", "running", "prefix", "runtime"],
         glib::clone!(
             #[weak]
             row,
@@ -154,7 +166,7 @@ fn account_choice_row(state: &AppState) -> adw::ComboRow {
                 row.set_model(Some(&gtk::StringList::new(&labels)));
                 row.set_selected(current.map_or(gtk::INVALID_LIST_POSITION, |at| at as u32));
                 is_refreshing.set(false);
-                row.set_visible(names.len() > 1);
+                row.set_visible(names.len() > 1 && has_accounts(state));
                 row.set_sensitive(can_change_accounts(state));
             }
         ),
@@ -196,18 +208,22 @@ fn remove_account_row(state: &AppState) -> adw::ButtonRow {
         move |row| confirm_removal(row, &state)
     ));
     state.follow_properties(
-        &["account", "running", "prefix"],
+        &["account", "running", "prefix", "runtime"],
         glib::clone!(
             #[weak]
             row,
             move |state| {
                 row.set_title(&tr_format!("Remove {account}", account = state.account()));
-                row.set_visible(state.account() != MAIN_ACCOUNT);
+                row.set_visible(state.account() != MAIN_ACCOUNT && has_accounts(state));
                 row.set_sensitive(can_change_accounts(state));
             }
         ),
     );
     row
+}
+
+fn has_accounts(state: &AppState) -> bool {
+    state.runtime() == Runtime::Rosemary
 }
 
 fn can_change_accounts(state: &AppState) -> bool {
@@ -237,12 +253,20 @@ fn confirm_removal(row: &adw::ButtonRow, state: &AppState) {
 }
 
 fn show_account(row: &adw::ActionRow, sign_out_button: &gtk::Button, state: &AppState) {
-    row.set_subtitle(if state.signed_in() {
+    let plays_on_android = state.runtime() == Runtime::Android;
+    let signed_in = if plays_on_android {
+        state.signed_in_on_android()
+    } else {
+        state.signed_in()
+    };
+    row.set_subtitle(if signed_in {
         tr("You're signed in. The session never leaves this computer")
+    } else if plays_on_android && !state.encrypt_session() {
+        tr("The Android runtime keeps this sign-in. Sign out from inside Roblox")
     } else {
         tr("Signed out")
     });
-    sign_out_button.set_sensitive(state.signed_in() && !state.running());
+    sign_out_button.set_sensitive(signed_in && !state.running());
 }
 
 fn confirm_sign_out(button: &gtk::Button, state: &AppState) {

@@ -1,8 +1,8 @@
 use super::background::{run_quietly, run_task};
 use super::file_removal::{entries_of, is_older_than, remove_all};
-use super::{launch, prefix};
+use super::{android, launch, prefix};
 use crate::localization::tr;
-use crate::state::AppState;
+use crate::state::{AppState, Runtime};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -33,6 +33,17 @@ pub fn clear(state: &AppState, when_finished: impl FnOnce(u64) + 'static) {
         state.report_error(tr("Quit Roblox before you clear its cache."));
         return;
     }
+    if state.runtime() == Runtime::Android {
+        run_task(
+            state,
+            |progress| {
+                progress.step(tr("Emptying the Roblox cache"));
+                android::remove_cached()
+            },
+            move |_, freed| when_finished(freed),
+        );
+        return;
+    }
     let Some(prefix_directory) = prefix::directory_for(&state.prefix()) else {
         state.report_error(tr(
             "Only the cache of the prefix XylarBlox manages can be cleared.",
@@ -54,11 +65,17 @@ pub fn remove_old_logs_quietly(state: &AppState) {
     if !state.clear_old_logs() || state.running() {
         return;
     }
-    let Some(prefix_directory) = prefix::directory_for(&state.prefix()) else {
-        return;
-    };
+    let prefix_directory = prefix::directory_for(&state.prefix());
     run_quietly(
-        move || remove_logs_older_than(&prefix_directory, LOGS_ARE_KEPT_FOR),
+        move || {
+            android::remove_old_logs(LOGS_ARE_KEPT_FOR)?;
+            match prefix_directory {
+                Some(prefix_directory) => {
+                    remove_logs_older_than(&prefix_directory, LOGS_ARE_KEPT_FOR)
+                }
+                None => Ok(0),
+            }
+        },
         |removed| {
             if let Err(error) = removed {
                 eprintln!("Couldn't delete old logs: {error:#}");

@@ -9,9 +9,10 @@ use super::{
     blocked_hosts, controllers, core_dumps, cpu_limit, fast_flags, file_isolation, game_mode,
     gamescope, gpus, live_log, mangohud, memory_limit, mods, paths, performance, power_profile,
     prefix, privacy_limits, release_channel, roblox, side_windows, vkbasalt, vpn_guard,
+    window_borders,
 };
 use crate::state::{
-    AppState, Client, CommandKey, FastFlags, PresentationMode, Renderer, SwapInterval, TitleBar,
+    AppState, Client, CommandKey, FastFlags, PresentationMode, Renderer, SwapInterval,
     USE_MONITOR_REFRESH_RATE,
 };
 use crate::utils::{find_in_path, is_executable_file, total_memory_mib};
@@ -38,6 +39,8 @@ const PROTOCOL_STRING_ARGUMENT: &str = "-protocolString";
 const VULKAN_DRIVERS_VARIABLE: &str = "VK_DRIVER_FILES";
 const FREED_MEMORY_DELAY_VARIABLE: &str = "MIMALLOC_PURGE_DELAY";
 const ALLOCATOR_VARIABLES_PREFIX: &str = "MIMALLOC_";
+const MESA_EXTENSIONS_VARIABLE: &str = "MESA_EXTENSION_OVERRIDE";
+const WITHOUT_TEXTURE_FORMATS_DESKTOP_CARDS_EMULATE: &str = "-GL_ARB_ES3_compatibility -GL_KHR_texture_compression_astc_ldr -GL_KHR_texture_compression_astc_sliced_3d";
 const HUGE_PAGES_VARIABLE: &str = "ROSEMARY_HUGE_PAGES";
 const LEAST_MEMORY_FOR_HUGE_PAGES_MIB: u64 = 12 * 1024;
 const PRELOAD_VARIABLE: &str = "LD_PRELOAD";
@@ -51,11 +54,44 @@ const VIDEO_VARIABLES_OF_THE_APPIMAGE: [&str; 4] = [
     "LIBVA_DRIVERS_PATH",
 ];
 
+const LOCKED_SIGN_IN: &str = "Your encrypted Roblox sign-in couldn't be unlocked. Unlock your keyring and try again, or turn off \"Encrypt my saved sign-in\" in Settings and sign in again";
+
 struct RunningRoblox {
     process_group: i32,
+    rosemary: Option<RunningRosemary>,
+}
+
+struct RunningRosemary {
     isolation: Vec<OsString>,
-    rosemary: PathBuf,
+    executable: PathBuf,
     prefix_directory: Option<PathBuf>,
+}
+
+struct SessionLog {
+    output: File,
+    errors: File,
+    read: File,
+}
+
+impl SessionLog {
+    fn starting_with(first_line: &str) -> anyhow::Result<Self> {
+        fs::create_dir_all(paths::logs_directory())?;
+        let path = log_file();
+        let mut written = File::create(&path)?;
+        writeln!(written, "{first_line}")?;
+        Ok(Self {
+            output: written.try_clone()?,
+            errors: written,
+            read: File::open(&path)?,
+        })
+    }
+}
+
+#[derive(Default)]
+struct Companions {
+    rosemary: Option<RunningRosemary>,
+    web_window: Option<WebWindow>,
+    open_session: Option<OpenSession>,
 }
 
 thread_local! {
@@ -114,6 +150,12 @@ pub fn start_roblox(
             "\nIgnored FastFlags that conflict with the Metal renderer: {}",
             removed_flags.join(", ")
         ));
+    }
+    if vr_session.is_none() && gpus::cannot_draw_with_vulkan(&state.available_gpus(), &state.gpu())
+    {
+        settings_log.push_str(
+            "\nRenderer: OpenGL, because this graphics card's Vulkan driver lacks storageBuffer8BitAccess",
+        );
     }
     let web_window = state
         .web_window()
@@ -204,41 +246,94 @@ fn run(
     state: &AppState,
     client: Client,
     runner: &Runner,
-    mut command: Command,
+    command: Command,
     first_log_line: Option<String>,
     web_window: Option<WebWindow>,
 ) -> anyhow::Result<()> {
     vpn_guard::ensure_connected(state)?;
     privacy_limits::ensure_enforceable(state, client, &runner.executable)?;
-    fs::create_dir_all(paths::logs_directory())?;
-    let log_path = log_file();
-    let mut log = File::create(&log_path)?;
-    if let Some(first_log_line) = first_log_line {
-        writeln!(log, "{first_log_line}")?;
-    }
-    for key in [
-        "ROSEMARY_METAL_PRESENTATION_MODE",
-        "ROSEMARY_SWAP_INTERVAL",
-        "ROSEMARY_SCREEN_REFRESH_RATE",
-        "ROSEMARY_ULOCK_SPINS",
-    ] {
-        let value = command
-            .get_envs()
-            .find(|(name, _)| *name == key)
-            .map(|(_, value)| value.map(OsString::from))
-            .unwrap_or_else(|| std::env::var_os(key));
-        writeln!(log, "{key}={value:?}")?;
-    }
-    let log_reader = File::open(&log_path)?;
-    let output = log.try_clone()?;
     let isolation = isolation_words(
         state,
         client,
         &runner.executable,
         prefix::location_of(&state.prefix()).as_deref(),
     )?;
-    let open_session = session_vault::open(state)
-        .context("Your encrypted Roblox sign-in couldn't be unlocked. Unlock your keyring and try again, or turn off \"Encrypt my saved sign-in\" in Settings and sign in again")?;
+    let first_log_line = [first_log_line, Some(pacing_log_lines(&command))]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join("\n");
+    let log = SessionLog::starting_with(&first_log_line)?;
+    let open_session = session_vault::open(state).context(LOCKED_SIGN_IN)?;
+    start_process(
+        state,
+        client,
+        command,
+        log,
+        Companions {
+            rosemary: Some(RunningRosemary {
+                isolation,
+                executable: runner.executable.clone(),
+                prefix_directory: prefix::directory_for(&state.prefix()),
+            }),
+            web_window,
+            open_session,
+        },
+    )
+}
+
+pub fn run_android(state: &AppState, command: Command, first_log_line: &str) -> anyhow::Result<()> {
+    vpn_guard::ensure_connected(state)?;
+    let log = SessionLog::starting_with(first_log_line)?;
+    let open_session = session_vault::open_android(state).context(LOCKED_SIGN_IN)?;
+    start_process(
+        state,
+        Client::Player,
+        command,
+        log,
+        Companions {
+            open_session,
+            ..Companions::default()
+        },
+    )
+}
+
+fn pacing_log_lines(command: &Command) -> String {
+    [
+        "ROSEMARY_METAL_PRESENTATION_MODE",
+        "ROSEMARY_SWAP_INTERVAL",
+        "ROSEMARY_SCREEN_REFRESH_RATE",
+        "ROSEMARY_ULOCK_SPINS",
+    ]
+    .map(|key| {
+        let value = command
+            .get_envs()
+            .find(|(name, _)| *name == key)
+            .map(|(_, value)| value.map(OsString::from))
+            .unwrap_or_else(|| std::env::var_os(key));
+        format!("{key}={value:?}")
+    })
+    .join("\n")
+}
+
+fn start_process(
+    state: &AppState,
+    client: Client,
+    mut command: Command,
+    log: SessionLog,
+    companions: Companions,
+) -> anyhow::Result<()> {
+    let Companions {
+        rosemary,
+        web_window,
+        open_session,
+    } = companions;
+    let runs_on_rosemary = rosemary.is_some();
+    let SessionLog {
+        output,
+        errors: mut log,
+        read: log_reader,
+    } = log;
     let web_window =
         web_window.and_then(|web_window| start_web_window(web_window, &mut command, &mut log));
 
@@ -267,9 +362,7 @@ fn run(
     let process = child.id() as i32;
     RUNNING_ROBLOX.replace(Some(RunningRoblox {
         process_group: process,
-        isolation,
-        rosemary: runner.executable.clone(),
-        prefix_directory: prefix::directory_for(&state.prefix()),
+        rosemary,
     }));
     state.set_roblox_graphics_started(false);
     state.set_running_client(client);
@@ -279,14 +372,21 @@ fn run(
     if tuning(state).spends_more_processor_power() {
         power_profile::hold_fastest();
     }
-    if state.game_mode() && !launch_wrapper_for(state, client).contains(game_mode::WRAPPER) {
+    if runs_on_rosemary
+        && state.game_mode()
+        && !launch_wrapper_for(state, client).contains(game_mode::WRAPPER)
+    {
         game_mode::start_for(process);
     }
 
     let roblox_exited = Arc::new(AtomicBool::new(false));
     live_log::follow(state, log_reader, roblox_exited.clone());
 
-    let inside_gamescope = gamescope::is_used(state, client);
+    let inside_gamescope = if runs_on_rosemary {
+        gamescope::is_used(state, client)
+    } else {
+        gamescope::is_used_on_android(state)
+    };
     let (exit_sender, exit_receiver) = async_channel::bounded(1);
     std::thread::spawn(move || {
         let exited_cleanly = child.wait().is_ok_and(|status| status.success())
@@ -302,7 +402,7 @@ fn run(
         RUNNING_ROBLOX.replace(None);
         power_profile::release();
         game_mode::stop();
-        clean_up(&state).await;
+        clean_up(&state, runs_on_rosemary).await;
         lock_session(&state, open_session).await;
         let was_asked_to_stop = state.stopping();
         side_windows::wait_until_closed(&state).await;
@@ -310,7 +410,7 @@ fn run(
         let mut mods_are_to_blame = false;
         if client == Client::Player {
             state.set_playtime_seconds(state.playtime_seconds() + started_at.elapsed().as_secs());
-            mods_are_to_blame = report_mods_set_aside(&state, crashed);
+            mods_are_to_blame = runs_on_rosemary && report_mods_set_aside(&state, crashed);
         }
         if crashed && !mods_are_to_blame && !state.roblox_graphics_started() {
             state.report_launch_problem(&format!(
@@ -327,8 +427,13 @@ fn run(
     Ok(())
 }
 
-async fn clean_up(state: &AppState) {
-    let Some(cleanup) = Cleanup::wanted_by(state) else {
+async fn clean_up(state: &AppState, runs_on_rosemary: bool) {
+    let wanted = if runs_on_rosemary {
+        Cleanup::wanted_by(state)
+    } else {
+        Cleanup::wanted_on_android(state)
+    };
+    let Some(cleanup) = wanted else {
         return;
     };
     let failures = gio::spawn_blocking(move || cleanup.run())
@@ -401,12 +506,15 @@ fn report_mods_set_aside(state: &AppState, crashed: bool) -> bool {
 
 pub fn hand_to_running_roblox(client: Client, link: &str) -> anyhow::Result<()> {
     RUNNING_ROBLOX.with_borrow(|running_roblox| {
-        let running_roblox = running_roblox.as_ref().context("Roblox isn't running.")?;
+        let rosemary = running_roblox
+            .as_ref()
+            .and_then(|running_roblox| running_roblox.rosemary.as_ref())
+            .context("Roblox isn't running.")?;
         let mut handover = second_launch(
-            &running_roblox.isolation,
-            &running_roblox.rosemary,
+            &rosemary.isolation,
+            &rosemary.executable,
             &roblox::app_path(client),
-            running_roblox.prefix_directory.as_deref(),
+            rosemary.prefix_directory.as_deref(),
             link,
         );
         let mut handover = handover
@@ -452,13 +560,16 @@ pub fn stop_roblox() {
             }
         });
 
-        let mut stop_prefix_server = Command::new(&running_roblox.rosemary);
+        let Some(rosemary) = &running_roblox.rosemary else {
+            return;
+        };
+        let mut stop_prefix_server = Command::new(&rosemary.executable);
         stop_prefix_server
             .args(["server", "--stop"])
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
-        if let Some(prefix_directory) = &running_roblox.prefix_directory {
+        if let Some(prefix_directory) = &rosemary.prefix_directory {
             stop_prefix_server.env(PREFIX_VARIABLE, prefix_directory);
         }
         if let Ok(mut stopping) = stop_prefix_server.spawn() {
@@ -494,7 +605,23 @@ pub fn launch_wrapper_problem(wrapper: &str) -> Option<String> {
     }
 }
 
+fn full_size_opengl_images(player_chose_mesa_extensions: bool) -> Vec<(&'static str, String)> {
+    let mut environment = vec![("ROSEMARY_GL_HOST_FEATURES", "1".to_owned())];
+    if !player_chose_mesa_extensions {
+        environment.push((
+            MESA_EXTENSIONS_VARIABLE,
+            WITHOUT_TEXTURE_FORMATS_DESKTOP_CARDS_EMULATE.to_owned(),
+        ));
+    }
+    environment
+}
+
 pub fn renderer_for(state: &AppState, client: Client) -> Renderer {
+    if client == Client::Player
+        && gpus::cannot_draw_with_vulkan(&state.available_gpus(), &state.gpu())
+    {
+        return Renderer::OpenGl;
+    }
     match state.renderer() {
         Renderer::Automatic
             if client == Client::Player
@@ -583,7 +710,7 @@ fn isolation_words(
     file_isolation::command_words(rosemary, prefix_directory, state.isolate_desktop())
 }
 
-fn command_through(
+pub fn command_through(
     words: &[OsString],
     rosemary: &Path,
     only_for_rosemary: Vec<(String, String)>,
@@ -607,7 +734,7 @@ fn command_through(
     command
 }
 
-fn drop_variables_only_xylarblox_needs(command: &mut Command) {
+pub fn drop_variables_only_xylarblox_needs(command: &mut Command) {
     command.env_remove(GIO_MODULES_VARIABLE);
     if std::env::var_os("APPDIR").is_some() {
         for variable in VIDEO_VARIABLES_OF_THE_APPIMAGE {
@@ -630,7 +757,7 @@ fn is_allocator_setting(name: &OsStr) -> bool {
         .is_some_and(|start| start.eq_ignore_ascii_case(ALLOCATOR_VARIABLES_PREFIX.as_bytes()))
 }
 
-fn launch_wrapper_words(wrapper: &str) -> anyhow::Result<Vec<String>> {
+pub fn launch_wrapper_words(wrapper: &str) -> anyhow::Result<Vec<String>> {
     shlex::split(wrapper).context("A quote in the launch wrapper is missing its closing pair.")
 }
 
@@ -682,6 +809,11 @@ fn rosemary_environment(
         }
         if client == Client::Player {
             environment.push(("ROSEMARY_GL_PERSISTENT_UNIFORMS", "1".to_owned()));
+        }
+        if client == Client::Player && vr_session.is_none() {
+            environment.extend(full_size_opengl_images(
+                std::env::var_os(MESA_EXTENSIONS_VARIABLE).is_some(),
+            ));
         }
         if !vr_session.is_some_and(VrSession::runs_on_zink) {
             environment.extend(gpus::opengl_environment(
@@ -763,14 +895,9 @@ fn rosemary_environment(
         environment.push((name, value.to_owned()));
     }
 
-    environment.push((
-        "ROSEMARY_DECORATIONS",
-        decorations_value(if inside_gamescope {
-            TitleBar::System
-        } else {
-            state.title_bar()
-        })
-        .to_owned(),
+    environment.extend(window_borders::environment(
+        state.title_bar(),
+        inside_gamescope,
     ));
     if let Some(menu) = menu_value(state.show_menu_bar()) {
         environment.push(("ROSEMARY_MENU", menu.to_owned()));
@@ -886,13 +1013,6 @@ fn swap_interval_value(interval: SwapInterval) -> Option<&'static str> {
         SwapInterval::Immediate => Some("0"),
         SwapInterval::VSync => Some("1"),
         SwapInterval::AdaptiveVSync => Some("-1"),
-    }
-}
-
-fn decorations_value(title_bar: TitleBar) -> &'static str {
-    match title_bar {
-        TitleBar::MacStyle => "client",
-        TitleBar::System => "server",
     }
 }
 
@@ -1145,6 +1265,24 @@ mod tests {
             command_through(&[], Path::new("/rosemary"), Vec::new()).get_program(),
             "/rosemary"
         );
+    }
+
+    #[test]
+    fn opengl_shows_full_size_images_and_metal_is_left_alone() {
+        let state: AppState = glib::Object::new();
+        let has_host_features = |state: &AppState, client| {
+            rosemary_environment(state, client, None, None)
+                .unwrap()
+                .iter()
+                .any(|(name, _)| *name == "ROSEMARY_GL_HOST_FEATURES")
+        };
+        state.set_renderer(Renderer::OpenGl);
+        assert!(has_host_features(&state, Client::Player));
+        assert!(!has_host_features(&state, Client::Studio));
+        state.set_renderer(Renderer::Metal);
+        assert!(!has_host_features(&state, Client::Player));
+        assert_eq!(full_size_opengl_images(true).len(), 1);
+        assert_eq!(full_size_opengl_images(false).len(), 2);
     }
 
     #[test]

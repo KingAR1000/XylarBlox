@@ -1,9 +1,10 @@
+use super::bound_rows::show_for;
 use super::custom_flags::{FlagsFor, custom_flags_group};
 use super::fast_flag_allowlist::{
     ALLOWLIST, ALLOWLIST_SOURCE, AllowlistedFlag, FlagCategory, FlagKind,
 };
 use crate::localization::tr;
-use crate::state::{AppState, Choice, FastFlagValue};
+use crate::state::{AppState, Choice, FastFlagValue, Runtime};
 use adw::prelude::*;
 use gtk::glib;
 
@@ -61,12 +62,22 @@ pub fn fast_flags_section(state: &AppState) -> gtk::Box {
         .header_suffix(&allowlist_link)
         .build();
 
-    let section = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    section.append(&about_group);
+    let for_rosemary = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    for_rosemary.append(&about_group);
     for category in ALLOWLIST {
-        section.append(&category_group(state, category));
+        for_rosemary.append(&category_group(state, category));
     }
-    section.append(&custom_flags_group(state, FlagsFor::Player));
+    for_rosemary.append(&custom_flags_group(state, FlagsFor::Player));
+    show_for(Runtime::Rosemary, &for_rosemary, state);
+
+    let section = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    section.append(&for_rosemary);
+    #[cfg(target_os = "linux")]
+    {
+        let for_android = custom_flags_group(state, FlagsFor::Android);
+        show_for(Runtime::Android, &for_android, state);
+        section.append(&for_android);
+    }
 
     section
 }

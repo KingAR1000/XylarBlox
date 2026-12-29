@@ -25,7 +25,7 @@ pub fn performance_group(state: &AppState) -> adw::PreferencesGroup {
     boost_row.set_subtitle(tr(BOOST_SUBTITLE));
     #[cfg(target_os = "linux")]
     state.follow_properties(
-        &["gpu", "available-gpus", "cpu-core-limit"],
+        &["gpu", "available-gpus", "cpu-core-limit", "runtime"],
         glib::clone!(
             #[weak]
             boost_row,

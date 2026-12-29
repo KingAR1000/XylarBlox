@@ -1,7 +1,7 @@
 use crate::settings_file as file;
 
-use super::prefix;
-use crate::state::{AppState, RobloxSetting, RobloxSettings, SettingValue};
+use super::{android, prefix};
+use crate::state::{AppState, RobloxSetting, RobloxSettings, Runtime, SettingValue};
 use anyhow::{Context, bail};
 use gtk::glib;
 use std::ffi::OsString;
@@ -10,7 +10,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 pub fn refresh(state: &AppState) {
-    let settings = player_file(state).map_or(RobloxSettings::NotCreated, |file| file::load(&file));
+    let settings =
+        file_of_the_runtime(state).map_or(RobloxSettings::NotCreated, |file| file::load(&file));
     if state.roblox_settings() != settings {
         state.set_roblox_settings(settings);
     }
@@ -29,9 +30,17 @@ fn try_change(state: &AppState, setting: RobloxSetting, value: SettingValue) -> 
     if state.running() {
         bail!("Quit Roblox first. It rewrites its settings when it closes.");
     }
-    let file = player_file(state).context("This prefix has no Roblox settings file so far.")?;
+    let file =
+        file_of_the_runtime(state).context("This prefix has no Roblox settings file so far.")?;
     file::save(&file, setting, value)
         .with_context(|| format!("Saving Roblox's settings to {} failed", file.display()))
+}
+
+fn file_of_the_runtime(state: &AppState) -> Option<PathBuf> {
+    match state.runtime() {
+        Runtime::Rosemary => player_file(state),
+        Runtime::Android => android::settings_file(),
+    }
 }
 
 pub fn player_file(state: &AppState) -> Option<PathBuf> {

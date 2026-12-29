@@ -1,8 +1,7 @@
 use super::{paths, session_vault};
-use crate::utils::{find_in_path, is_executable_file};
+use crate::utils::{find_in_path, is_executable_file, running_executable};
 use gtk::glib;
 use sha2::{Digest, Sha256};
-use std::env;
 use std::fs::{self, DirBuilder};
 use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
@@ -88,7 +87,7 @@ pub fn is_installed() -> bool {
 }
 
 fn program() -> Option<PathBuf> {
-    let beside_xylarblox = env::current_exe()
+    let beside_xylarblox = running_executable()
         .ok()
         .map(|xylarblox| xylarblox.with_file_name(PROGRAM))
         .filter(|program| is_executable_file(program));

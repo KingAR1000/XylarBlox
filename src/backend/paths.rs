@@ -40,6 +40,14 @@ pub fn studio_directory() -> PathBuf {
     xylarblox_data_directory().join("studio")
 }
 
+pub fn android_directory() -> PathBuf {
+    xylarblox_data_directory().join("android")
+}
+
+pub fn android_cache_directory() -> PathBuf {
+    glib::user_cache_dir().join("xylarblox").join("android")
+}
+
 pub fn applications_directory() -> PathBuf {
     host_data_directory().join("applications")
 }

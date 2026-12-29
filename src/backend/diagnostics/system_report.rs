@@ -40,6 +40,14 @@ pub fn xylarblox_section(state: &AppState) -> String {
         state.renderer(),
         backend::renderer_for(state, Client::Player)
     );
+    #[cfg(target_os = "linux")]
+    let _ = writeln!(
+        report,
+        "Runtime: {:?}, Android engine {}, Roblox for Android {}",
+        state.runtime(),
+        backend::installed_android_engine_version().unwrap_or_else(|| "not installed".to_owned()),
+        backend::installed_android_roblox_version().unwrap_or_else(|| "not installed".to_owned())
+    );
     let _ = writeln!(report, "Flatpak: {}", crate::utils::is_running_in_flatpak());
     for client in Client::ALL {
         let version = roblox::installed_release(client).map(|release| release.version);

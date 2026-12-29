@@ -10,27 +10,30 @@ use std::time::{Duration, Instant};
 thread_local! {
     static LISTING_HAS_STARTED: Cell<bool> = const { Cell::new(false) };
     static DISCRETE_GPUS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    static GPUS_UNABLE_TO_DRAW_WITH_VULKAN: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
 const OLDER_BUILT_IN_AMD_DRIVERS: [&str; 2] = ["RADV RENOIR", "RADV RAVEN"];
 
 const NVIDIA_VENDOR: &str = "10de:";
 const BETWEEN_LOOKS_AT_THE_WINDOWS: Duration = Duration::from_millis(20);
+const FRAMES_UNTIL_THE_FIRST_IS_ON_SCREEN: i64 = 3;
 const LONGEST_WAIT_FOR_A_WINDOW: Duration = Duration::from_secs(1);
 
 struct Gpu {
     label: String,
     is_discrete: bool,
+    runs_roblox_shaders: bool,
 }
 
-pub fn list_once_gtk_has_its_renderer(state: &AppState) {
+pub fn list_once_the_window_is_drawn(state: &AppState) {
     let state = state.clone();
     let started = Instant::now();
     glib::timeout_add_local(BETWEEN_LOOKS_AT_THE_WINDOWS, move || {
         if LISTING_HAS_STARTED.get() {
             return glib::ControlFlow::Break;
         }
-        if gtk_has_its_renderer() || started.elapsed() >= LONGEST_WAIT_FOR_A_WINDOW {
+        if a_window_is_drawn() || started.elapsed() >= LONGEST_WAIT_FOR_A_WINDOW {
             refresh(&state);
             return glib::ControlFlow::Break;
         }
@@ -38,11 +41,11 @@ pub fn list_once_gtk_has_its_renderer(state: &AppState) {
     });
 }
 
-fn gtk_has_its_renderer() -> bool {
+fn a_window_is_drawn() -> bool {
     gtk::Window::list_toplevels()
         .iter()
-        .filter_map(|window| window.native())
-        .any(|window| window.renderer().is_some())
+        .filter_map(|window| window.frame_clock())
+        .any(|clock| clock.frame_counter() >= FRAMES_UNTIL_THE_FIRST_IS_ON_SCREEN)
 }
 
 pub fn list_before_launching(state: &AppState) {
@@ -63,6 +66,12 @@ fn show(state: &AppState, gpus: anyhow::Result<Vec<Gpu>>) {
             DISCRETE_GPUS.set(
                 gpus.iter()
                     .filter(|gpu| gpu.is_discrete)
+                    .map(|gpu| gpu.label.clone())
+                    .collect(),
+            );
+            GPUS_UNABLE_TO_DRAW_WITH_VULKAN.set(
+                gpus.iter()
+                    .filter(|gpu| !gpu.runs_roblox_shaders)
                     .map(|gpu| gpu.label.clone())
                     .collect(),
             );
@@ -99,6 +108,22 @@ pub fn are_all_older_built_in_amd(available_gpus: &[String]) -> bool {
                 .iter()
                 .any(|driver| gpu.contains(driver))
         })
+}
+
+pub fn cannot_draw_with_vulkan(available_gpus: &[String], chosen_gpu: &str) -> bool {
+    GPUS_UNABLE_TO_DRAW_WITH_VULKAN
+        .with_borrow(|unable| cannot_draw_among(unable, available_gpus, chosen_gpu))
+}
+
+fn cannot_draw_among(unable: &[String], available_gpus: &[String], chosen_gpu: &str) -> bool {
+    if chosen_gpu != AUTOMATIC_GPU && available_gpus.iter().any(|gpu| gpu == chosen_gpu) {
+        return unable.iter().any(|gpu| gpu == chosen_gpu);
+    }
+    let mut gpus = available_gpus
+        .iter()
+        .filter(|gpu| *gpu != AUTOMATIC_GPU)
+        .peekable();
+    gpus.peek().is_some() && gpus.all(|gpu| unable.contains(gpu))
 }
 
 pub fn has_nvidia(available_gpus: &[String]) -> bool {
@@ -150,21 +175,39 @@ pub fn device_select_value(gpu: &str) -> Option<&str> {
 
 fn vulkan_gpus() -> anyhow::Result<Vec<Gpu>> {
     let entry = unsafe { ash::Entry::load() }.context("Vulkan isn't installed")?;
-    let instance = unsafe { entry.create_instance(&vk::InstanceCreateInfo::default(), None) }?;
+    let application = vk::ApplicationInfo::default().api_version(vk::API_VERSION_1_1);
+    let instance = unsafe {
+        entry.create_instance(
+            &vk::InstanceCreateInfo::default().application_info(&application),
+            None,
+        )
+    }?;
     let devices = unsafe { instance.enumerate_physical_devices() };
     let gpus = devices.map(|devices| {
         devices
             .into_iter()
-            .map(|device| unsafe { instance.get_physical_device_properties(device) })
-            .filter(|properties| properties.device_type != vk::PhysicalDeviceType::CPU)
-            .map(|properties| Gpu {
+            .map(|device| {
+                let properties = unsafe { instance.get_physical_device_properties(device) };
+                (device, properties)
+            })
+            .filter(|(_, properties)| properties.device_type != vk::PhysicalDeviceType::CPU)
+            .map(|(device, properties)| Gpu {
                 label: gpu_label(&properties),
                 is_discrete: properties.device_type == vk::PhysicalDeviceType::DISCRETE_GPU,
+                runs_roblox_shaders: properties.api_version >= vk::API_VERSION_1_1
+                    && has_byte_sized_storage(&instance, device),
             })
             .collect()
     });
     unsafe { instance.destroy_instance(None) };
     Ok(gpus?)
+}
+
+fn has_byte_sized_storage(instance: &ash::Instance, device: vk::PhysicalDevice) -> bool {
+    let mut byte_storage = vk::PhysicalDevice8BitStorageFeatures::default();
+    let mut features = vk::PhysicalDeviceFeatures2::default().push_next(&mut byte_storage);
+    unsafe { instance.get_physical_device_features2(device, &mut features) };
+    byte_storage.storage_buffer8_bit_access == vk::TRUE
 }
 
 fn gpu_label(properties: &vk::PhysicalDeviceProperties) -> String {
@@ -180,9 +223,12 @@ fn gpu_label(properties: &vk::PhysicalDeviceProperties) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        are_all_older_built_in_amd, device_select_value, has_nvidia, is_discrete_among,
-        opengl_environment_for,
+        Gpu, are_all_older_built_in_amd, cannot_draw_among, device_select_value, has_nvidia,
+        is_discrete_among, opengl_environment_for, show,
     };
+    use crate::backend::{Client, renderer_for};
+    use crate::state::{AppState, Renderer};
+    use gtk::glib;
 
     #[test]
     fn opengl_is_sent_to_the_exact_card() {
@@ -195,6 +241,43 @@ mod tests {
                 .iter()
                 .all(|(name, _)| *name != "DRI_PRIME")
         );
+    }
+
+    #[test]
+    fn a_card_without_the_needed_vulkan_is_only_avoided_when_it_would_be_used() {
+        let haswell = "Intel(R) HD Graphics 4600 (HSW GT2) (8086:0412)".to_owned();
+        let nvidia = "NVIDIA GeForce RTX 5070 (10de:2f04)".to_owned();
+        let unable = [haswell.clone()];
+        let alone = ["Automatic".to_owned(), haswell.clone()];
+        let both = ["Automatic".to_owned(), haswell.clone(), nvidia.clone()];
+        assert!(cannot_draw_among(&unable, &alone, "Automatic"));
+        assert!(cannot_draw_among(&unable, &alone, "A card taken out (1:2)"));
+        assert!(!cannot_draw_among(&unable, &both, "Automatic"));
+        assert!(!cannot_draw_among(&unable, &both, &nvidia));
+        assert!(cannot_draw_among(&unable, &both, &haswell));
+        assert!(!cannot_draw_among(&[], &alone, "Automatic"));
+        assert!(!cannot_draw_among(&unable, &[], "Automatic"));
+    }
+
+    #[test]
+    fn the_player_gets_opengl_where_vulkan_would_leave_the_window_empty() {
+        for (runs_roblox_shaders, expected) in [(false, Renderer::OpenGl), (true, Renderer::Metal)]
+        {
+            let state: AppState = glib::Object::new();
+            show(
+                &state,
+                Ok(vec![Gpu {
+                    label: "Intel(R) HD Graphics 4600 (HSW GT2) (8086:0412)".to_owned(),
+                    is_discrete: false,
+                    runs_roblox_shaders,
+                }]),
+            );
+            for chosen in [Renderer::Automatic, Renderer::Metal] {
+                state.set_renderer(chosen);
+                assert_eq!(renderer_for(&state, Client::Player), expected);
+            }
+            assert_eq!(renderer_for(&state, Client::Studio), Renderer::Metal);
+        }
     }
 
     #[test]

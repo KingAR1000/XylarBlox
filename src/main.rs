@@ -34,6 +34,7 @@ mod utils;
 #[cfg(not(target_os = "macos"))]
 mod xylarblox;
 
+const APP_TITLE: &str = concat!("XylarBlox v", env!("CARGO_PKG_VERSION"));
 const APP_ID: &str = "org.xylarblox.XylarBlox";
 
 fn main() -> gtk::glib::ExitCode {

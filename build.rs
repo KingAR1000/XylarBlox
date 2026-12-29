@@ -12,6 +12,9 @@ const CHECK_AGAIN_NEXT_BUILD: &str = "vr-toolchain-missing";
 const MACH_O_LINKER: &str = "ld64.lld";
 const RUST_LINKER: &str = "rust-lld";
 
+const WINDOW_NAME_SOURCE: &str = "android/window_name.rs";
+const WINDOW_NAME_LIBRARY: &str = "libxylarblox_window_name.so";
+
 const WINDOWS_ICON: &str = "data/icons/hicolor/256x256/apps/org.xylarblox.XylarBlox.png";
 const WINDOWS_MANIFEST: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
@@ -46,6 +49,8 @@ fn main() {
     println!("cargo:rerun-if-env-changed={COMPILER_ENV}");
 
     let out_directory = PathBuf::from(env::var("OUT_DIR").expect("cargo sets OUT_DIR"));
+    build_window_name_library(&out_directory.join(WINDOW_NAME_LIBRARY));
+
     let library = out_directory.join(VR_LIBRARY);
 
     if let Err(reason) = build_vr_library(&out_directory, &library) {
@@ -55,6 +60,33 @@ fn main() {
             out_directory.join(CHECK_AGAIN_NEXT_BUILD).display()
         );
         fs::write(&library, []).expect("OUT_DIR is writable");
+    }
+}
+
+fn build_window_name_library(library: &Path) {
+    println!("cargo:rerun-if-changed={WINDOW_NAME_SOURCE}");
+    let mut compiler = Command::new(env::var_os("RUSTC").expect("cargo sets RUSTC"));
+    compiler
+        .args(["--edition", "2024", "--crate-type", "cdylib"])
+        .args(["--crate-name", "xylarblox_window_name"])
+        .args(["-O", "-C", "panic=abort", "-C", "strip=symbols"])
+        .arg("--target")
+        .arg(env::var("TARGET").expect("cargo sets TARGET"))
+        .arg("-o")
+        .arg(library)
+        .arg(WINDOW_NAME_SOURCE)
+        .env(
+            "XYLARBLOX_VERSION",
+            env::var("CARGO_PKG_VERSION").expect("cargo sets the version"),
+        );
+    if let Some(linker) = env::var_os("RUSTC_LINKER") {
+        compiler
+            .arg("-C")
+            .arg(format!("linker={}", Path::new(&linker).display()));
+    }
+    if let Err(reason) = run(&mut compiler) {
+        println!("cargo:warning=Roblox for Android keeps its engine's window name: {reason}");
+        fs::write(library, []).expect("OUT_DIR is writable");
     }
 }
 

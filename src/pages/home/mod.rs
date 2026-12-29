@@ -5,6 +5,8 @@ mod logs_button;
 #[cfg_attr(target_os = "macos", path = "macos_play_button.rs")]
 mod play_button;
 mod playtime_label;
+#[cfg(target_os = "linux")]
+mod runtime_chooser;
 mod status_label;
 
 use crate::state::{AppState, Client};

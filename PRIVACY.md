@@ -12,10 +12,11 @@ Like any program that goes online, it shows your IP address to the services it c
 | Roblox | On Linux, when you use the search box on **Home** | What you type there, and the IDs of the games it shows, to get their pictures. A link you paste is not sent until you open it |
 | RoValra (apis.rovalra.com) | On Linux, when you open the **Servers** page, at most once a day | A request for the list of regions |
 | RoValra (apis.rovalra.com) | On Linux, only with a **Server region** chosen, when you start a game from the **Servers** page | The ID of the game and the region, never your account |
+| PureAPK (api.pureapk.com, download.pureapk.com and winudf.com) | On Linux, only with the **Android** version of Roblox: when you install it, start it or look for updates | A request for the newest version of Roblox for your kind of processor, and its download. XylarBlox checks Roblox's own signature before using it |
 | ipinfo.io | Only with **Tell me where the server is** on | The address of the game server |
 | Discord | Only with **Show XylarBlox on Discord** on | What your status shows, passed to the Discord app on your computer |
 
-On Linux, XylarBlox also downloads Roblox from Roblox and Rosemary from GitHub. If you use the account features, it talks to roblox.com with your session.
+On Linux, XylarBlox also downloads Roblox from Roblox and Rosemary from GitHub. With the **Android** version it gets the Android runtime from GitHub too. If you use the account features, it talks to roblox.com with your session.
 
 Roblox itself is a separate program with its own [privacy policy](https://www.roblox.com/info/privacy). GitHub, [ipinfo.io](https://ipinfo.io/privacy-policy) and [Discord](https://discord.com/privacy) have theirs too.
 

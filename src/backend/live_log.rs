@@ -1,8 +1,10 @@
+use super::android;
 use super::log_buffer::{into_text, take_complete_lines};
 use crate::state::{AppState, Client};
 use gtk::glib;
 use std::fs::File;
 use std::io::Read;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -21,7 +23,13 @@ pub fn follow(state: &AppState, log: File, writer_finished: Arc<AtomicBool>) {
     state.clear_log();
 
     let (output_sender, output_receiver) = async_channel::bounded(32);
-    std::thread::spawn(move || read_until_writer_finishes(log, &writer_finished, &output_sender));
+    std::thread::spawn(move || {
+        read_until_writer_finishes(log, &writer_finished, &output_sender, &mut |output| {
+            if let Some(game_log) = android::game_log_named_in(output) {
+                follow_beside(game_log, writer_finished.clone(), output_sender.clone());
+            }
+        })
+    });
 
     let state = state.clone();
     glib::spawn_future_local(async move {
@@ -42,10 +50,24 @@ pub fn follow(state: &AppState, log: File, writer_finished: Arc<AtomicBool>) {
     });
 }
 
+fn follow_beside(
+    log: PathBuf,
+    writer_finished: Arc<AtomicBool>,
+    output_sender: async_channel::Sender<String>,
+) {
+    std::thread::spawn(move || match File::open(&log) {
+        Ok(log) => {
+            read_until_writer_finishes(log, &writer_finished, &output_sender, &mut |_| {});
+        }
+        Err(error) => eprintln!("Couldn't follow {}: {error}", log.display()),
+    });
+}
+
 fn read_until_writer_finishes(
     mut log: File,
     writer_finished: &AtomicBool,
     output_sender: &async_channel::Sender<String>,
+    inspect: &mut dyn FnMut(&str),
 ) {
     let mut unfinished_line = Vec::new();
     let mut chunk = [0; READ_CHUNK_SIZE];
@@ -69,10 +91,11 @@ fn read_until_writer_finishes(
         }
 
         unfinished_line.extend_from_slice(&chunk[..read]);
-        if let Some(output) = take_complete_lines(&mut unfinished_line)
-            && output_sender.send_blocking(output).is_err()
-        {
-            return;
+        if let Some(output) = take_complete_lines(&mut unfinished_line) {
+            inspect(&output);
+            if output_sender.send_blocking(output).is_err() {
+                return;
+            }
         }
     }
 
@@ -91,7 +114,12 @@ mod tests {
         let expected = format!("{}€\nunterminated", "x".repeat(READ_CHUNK_SIZE - 1));
         std::fs::write(&path, &expected).unwrap();
         let (sender, receiver) = async_channel::bounded(32);
-        read_until_writer_finishes(File::open(&path).unwrap(), &AtomicBool::new(true), &sender);
+        read_until_writer_finishes(
+            File::open(&path).unwrap(),
+            &AtomicBool::new(true),
+            &sender,
+            &mut |_| {},
+        );
         drop(sender);
         let mut actual = String::new();
         while let Ok(output) = receiver.try_recv() {

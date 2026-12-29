@@ -2,7 +2,7 @@ use super::cancel_button::cancel_button;
 use super::icon::{app_icon, show_client};
 use super::roblox_status::{PROPERTIES_THAT_DECIDE_STATUS, status_text};
 use crate::localization::tr_format;
-use crate::state::AppState;
+use crate::state::{AppState, Client};
 use adw::prelude::*;
 use gtk::glib;
 use std::cell::RefCell;
@@ -17,7 +17,11 @@ const PROPERTIES_THAT_DECIDE_LAUNCH_FINISHED: [&str; 3] =
 
 fn launch_finished(state: &AppState) -> bool {
     let roblox_is_open_or_gone = state.roblox_graphics_started() || !state.running();
-    !state.busy() && roblox_is_open_or_gone
+    !state.busy() && (roblox_is_open_or_gone || splash_took_over(state))
+}
+
+fn splash_took_over(state: &AppState) -> bool {
+    cfg!(target_os = "linux") && state.is_running(Client::Player)
 }
 
 fn has_measurable_progress(state: &AppState) -> bool {

@@ -1,6 +1,7 @@
 mod account;
 mod accounts;
 mod after_playing;
+mod android;
 mod background;
 mod blocked_hosts;
 mod bloxstrap_rpc;
@@ -75,6 +76,8 @@ mod vpn_guard;
 mod vr;
 mod vr_access;
 mod web_window;
+#[cfg(target_os = "linux")]
+mod window_borders;
 mod xylarblox_rosemary;
 
 use crate::localization::{tr, tr_format};
@@ -97,6 +100,13 @@ mod windows_player_log;
 #[path = "backend/windows/process_tuning.rs"]
 mod windows_process_tuning;
 
+pub use android::{
+    PRIVACY_PROPERTIES_IT_IGNORES as PRIVACY_PROPERTIES_ANDROID_IGNORES,
+    has_own_engine as has_own_android_engine,
+    installed_engine_version as installed_android_engine_version,
+    installed_roblox_version as installed_android_roblox_version,
+    privacy_options_it_ignores as privacy_options_android_ignores,
+};
 pub use background::cancel_task;
 pub use blocked_hosts::hosts_in as blockable_hosts_in;
 pub use butter_access::missing as missing_butter_access;
@@ -137,6 +147,7 @@ pub use studio_mcp::{
     become_the_server as serve_studio_mcp, readiness as studio_mcp_readiness,
     settings_for_other_tools as studio_mcp_settings,
 };
+pub use touchpad::is_present as has_touchpad;
 pub use vkbasalt::{
     is_installed as vkbasalt_is_installed, own_configuration_file as vkbasalt_configuration_file,
 };
@@ -146,7 +157,7 @@ pub const ROVALRA_IS_ENABLED: bool = true;
 pub const ROBLOX_ENDS_WITH_XYLARBLOX: bool = true;
 
 use crate::state::{
-    AppState, Client, Regions, RobloxSetting, SAME_RUNNER_AS_PLAYER, SettingValue,
+    AppState, Client, Regions, RobloxSetting, Runtime, SAME_RUNNER_AS_PLAYER, SettingValue,
     XYLARBLOX_PREFIX, XYLARBLOX_RUNNER,
 };
 use crate::utils::is_executable_file;
@@ -171,6 +182,7 @@ pub fn initialize(state: &AppState) {
     state.connect_notify_local(Some("environment-variables"), |state, _| {
         roblox_settings::refresh(state)
     });
+    state.connect_notify_local(Some("runtime"), |state, _| refresh(state));
     video_themes::follow(state);
     updater::initialize(state);
     xylarblox_rosemary::look_for_update(state);
@@ -193,7 +205,7 @@ pub fn initialize(state: &AppState) {
             Box::new(return_to_menu::follower(state)),
         ],
     );
-    gpus::list_once_gtk_has_its_renderer(state);
+    gpus::list_once_the_window_is_drawn(state);
     refresh(state);
     refresh_desktop_entries();
     if state.first_launch() {
@@ -213,13 +225,15 @@ pub fn refresh(state: &AppState) {
     xylarblox_rosemary::forget_installed_update(state);
     refresh_selected_runner_status(state);
 
-    let installed_roblox = roblox::installed_release(Client::Player);
+    let installed_roblox = match state.runtime() {
+        Runtime::Rosemary => {
+            roblox::installed_release(Client::Player).map(|release| release.version)
+        }
+        Runtime::Android => android::installed_roblox_version(),
+    };
     state.set_roblox_installed(installed_roblox.is_some());
-    state.set_roblox_version(
-        installed_roblox
-            .map(|release| release.version)
-            .unwrap_or_default(),
-    );
+    state.set_roblox_version(installed_roblox.unwrap_or_default());
+    state.set_android_engine_version(android::installed_engine_version().unwrap_or_default());
 
     let installed_studio = roblox::installed_release(Client::Studio);
     state.set_studio_installed(installed_studio.is_some());
@@ -272,6 +286,10 @@ pub fn install(state: &AppState, client: Client) {
     if state.busy() {
         return;
     }
+    if plays_on_android(state) && client == Client::Player {
+        android::install(state);
+        return;
+    }
 
     let runner = selected_runner(state);
     let should_install_xylarblox_rosemary = runner
@@ -312,6 +330,22 @@ pub fn install(state: &AppState, client: Client) {
         },
         |state, ()| refresh(state),
     );
+}
+
+fn plays_on_android(state: &AppState) -> bool {
+    state.runtime() == Runtime::Android
+}
+
+pub fn install_android(state: &AppState) {
+    android::install(state);
+}
+
+pub fn check_for_android_update(state: &AppState) {
+    android::check_for_update(state);
+}
+
+pub fn remove_android(state: &AppState) {
+    android::remove(state);
 }
 
 pub fn install_rosemary(state: &AppState) {
@@ -388,7 +422,7 @@ pub fn update_darwin_base(state: &AppState) {
 }
 
 pub fn play(state: &AppState) {
-    if state.custom_ui() && state.roblox_installed() {
+    if state.custom_ui() && state.roblox_installed() && !plays_on_android(state) {
         state.set_roblox_menu_open(true);
     } else {
         open_roblox(state);
@@ -416,13 +450,22 @@ pub fn launch(state: &AppState, request: LaunchRequest) {
     }
 }
 
+fn runs_on_rosemary(state: &AppState, client: Client) -> bool {
+    client == Client::Studio || !plays_on_android(state)
+}
+
 pub fn running_roblox_takes(state: &AppState, request: &LaunchRequest) -> bool {
-    request.sign_in_link().is_some() && state.is_running(request.client())
+    request.sign_in_link().is_some()
+        && state.is_running(request.client())
+        && runs_on_rosemary(state, request.client())
 }
 
 pub fn hand_to_running_roblox(state: &AppState, request: &LaunchRequest) -> bool {
     let client = request.client();
-    let Some(link) = request.sign_in_link().filter(|_| state.is_running(client)) else {
+    let Some(link) = request
+        .sign_in_link()
+        .filter(|_| state.is_running(client) && runs_on_rosemary(state, client))
+    else {
         return false;
     };
     if let Err(error) = launch::hand_to_running_roblox(client, link) {
@@ -562,6 +605,10 @@ pub fn log_without_secrets(state: &AppState) -> String {
 
 fn start_playing(state: &AppState, destination: Destination) {
     if state.busy() || state.running() {
+        return;
+    }
+    if plays_on_android(state) {
+        android::start_playing(state, destination);
         return;
     }
     let Some(runner) = selected_runner(state) else {
@@ -747,7 +794,10 @@ pub fn change_ai_tool(
 }
 
 pub fn boost_effect(state: &AppState) -> BoostEffect {
-    launch::tuning(state).boost_effect()
+    match state.runtime() {
+        Runtime::Rosemary => launch::tuning(state).boost_effect(),
+        Runtime::Android => BoostEffect::ShaderCacheOnly,
+    }
 }
 
 pub fn web_window_is_installed() -> bool {

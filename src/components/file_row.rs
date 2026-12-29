@@ -55,14 +55,6 @@ pub fn file_row(
     row
 }
 
-#[cfg(target_os = "linux")]
-pub fn pick_file_button(
-    extensions: &'static [&'static str],
-    when_picked: impl Fn(PathBuf) + Clone + 'static,
-) -> gtk::Button {
-    button_for(Pick::File(extensions), when_picked)
-}
-
 fn pick_button(state: &AppState, property: &'static str, pick: Pick) -> gtk::Button {
     button_for(
         pick,

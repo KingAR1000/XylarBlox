@@ -1,4 +1,4 @@
-use super::{paths, session_vault, web_window};
+use super::{paths, session_vault, web_window, window_borders};
 use crate::utils::{find_in_path, is_running_in_flatpak};
 use anyhow::Context;
 use gtk::glib;
@@ -29,10 +29,11 @@ const WRITABLE_IN_CACHE: [&str; 6] = [
     "radv_builtin_shaders",
     "rosemary",
 ];
-const SHARED_RUNTIME_FOLDERS: [&str; 3] = [
+const SHARED_RUNTIME_FOLDERS: [&str; 4] = [
     "rosemary",
     web_window::SOCKET_FOLDER,
     session_vault::MEMORY_FOLDER,
+    window_borders::FOLDER,
 ];
 const SHARED_RUNTIME_SOCKETS: [&str; 4] = ["pipewire-0", "pulse", "gamescope-0", "gamescope-1"];
 const SYSTEM_BUS_DIRECTORY: &str = "/run/dbus";
@@ -290,9 +291,10 @@ mod tests {
         assert_eq!(
             String::from_utf8_lossy(&output.stdout),
             format!(
-                "pulse\nrosemary\n{}\n{}\n{NOWHERE}\n",
+                "pulse\nrosemary\n{}\n{}\n{}\n{NOWHERE}\n",
                 session_vault::MEMORY_FOLDER,
-                web_window::SOCKET_FOLDER
+                web_window::SOCKET_FOLDER,
+                window_borders::FOLDER
             )
         );
     }

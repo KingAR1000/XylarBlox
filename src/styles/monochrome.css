@@ -636,7 +636,7 @@ headerbar viewswitcher {
 headerbar viewswitcher button { min-width: 112px; min-height: 28px; border-radius: 9px; color: #a8a8a8; }
 headerbar viewswitcher button:hover { background-color: rgba(255, 255, 255, 0.07); color: #ffffff; }
 .monochrome .app-header viewswitcher button:checked { background-color: #f0f0f0; color: #111111; }
-inline-view-switcher toggle-group { padding: 3px; border: 1px solid #2a2a2a; border-radius: 12px; background-color: rgba(14, 14, 14, 0.9); }
+inline-view-switcher toggle-group, .runtime-chooser { padding: 3px; border: 1px solid #2a2a2a; border-radius: 12px; background-color: rgba(14, 14, 14, 0.9); }
 inline-view-switcher toggle { padding: 3px 14px; border-radius: 9px; color: #a8a8a8; }
 inline-view-switcher toggle:checked { background-color: #2c2c2c; color: #ffffff; }
 
@@ -682,3 +682,6 @@ button.flat { border-radius: 9px; }
 row button:not(.flat):not(.link):not(.tab) { padding: 5px 13px; }
 row.spin spinbutton > button:not(.flat):not(.link):not(.tab) { min-width: 26px; min-height: 26px; padding: 0; border-radius: 8px; }
 .settings-search { margin: 12px 4px 0 12px; min-height: 34px; }
+.runtime-chooser > button.flat, .runtime-chooser > .locked-runtime { padding: 3px 12px; border: none; border-radius: 9px; background: none; color: #ffffff; box-shadow: none; }
+.runtime-chooser > button.flat:hover, .runtime-chooser > button.flat:checked { background-color: rgba(255, 255, 255, 0.09); color: #ffffff; }
+.runtime-chooser > button.flat:disabled, .runtime-chooser > .locked-runtime { color: #a8a8a8; }

@@ -1,4 +1,4 @@
-use super::{launch, neural_rendering, touchpad};
+use super::{launch, neural_rendering, session_vault, touchpad};
 use crate::state::{AUTOMATIC_SIZE, AppState, Client, NO_FPS_LIMIT, SHARPEST};
 use crate::utils::{find_in_path, is_executable_file};
 use anyhow::Context;
@@ -15,7 +15,7 @@ pub const HIDDEN_CURSOR_LETS_IT_LOCK_THE_MOUSE: (&str, &str) =
     ("SDL_MOUSE_RELATIVE_CURSOR_VISIBLE", "0");
 const EXIT_STATUS_FILE: &str = "xylarblox-gamescope-status";
 const BACKEND_OPTION: &str = "--backend";
-const BACKEND_WITH_TOUCHPADS_AND_VULKAN_LAYERS: &str = "sdl";
+const BACKEND_THAT_TEARS_BUT_HAS_TOUCHPADS_AND_VULKAN_LAYERS: &str = "sdl";
 const SUCCESS: &str = "0";
 const RUN_THEN_LET_GAMESCOPE_CLOSE: &str = r#"status_file=$1
 shift
@@ -24,6 +24,13 @@ status=$?
 echo "$status" > "$status_file"
 "$0" server --stop > /dev/null 2>&1
 exit "$status""#;
+const RUN_AND_SAVE_EXIT_STATUS: &str = r#"status_file=$1
+shift
+"$@"
+status=$?
+echo "$status" > "$status_file"
+exit "$status""#;
+const PERFORMANCE_OVERLAY: &str = "mangoapp";
 
 #[derive(Clone, Copy)]
 struct Screen {
@@ -43,7 +50,37 @@ pub fn is_used(state: &AppState, client: Client) -> bool {
         && !launch::launch_wrapper_for(state, client).contains(PROGRAM)
 }
 
+pub fn is_used_on_android(state: &AppState) -> bool {
+    is_wanted_on_android(state) && session_vault::is_signed_in_on_android()
+}
+
+fn is_wanted_on_android(state: &AppState) -> bool {
+    state.gamescope() && !state.launch_wrapper().contains(PROGRAM)
+}
+
 pub fn command_words(state: &AppState, rosemary: &Path) -> anyhow::Result<Vec<OsString>> {
+    words_running(state, &[], RUN_THEN_LET_GAMESCOPE_CLOSE, rosemary)
+}
+
+pub fn command_words_on_android(state: &AppState) -> anyhow::Result<Vec<OsString>> {
+    let overlay: &[&str] = if state.android_mangohud() && has_performance_overlay() {
+        &["--mangoapp"]
+    } else {
+        &[]
+    };
+    words_running(state, overlay, RUN_AND_SAVE_EXIT_STATUS, Path::new("sh"))
+}
+
+fn has_performance_overlay() -> bool {
+    find_in_path(PERFORMANCE_OVERLAY).is_some()
+}
+
+fn words_running(
+    state: &AppState,
+    more_options: &[&str],
+    script: &str,
+    script_name: &Path,
+) -> anyhow::Result<Vec<OsString>> {
     let program = program().context(
         "Gamescope isn't installed. Install the gamescope package, or turn it off in Settings.",
     )?;
@@ -52,23 +89,43 @@ pub fn command_words(state: &AppState, rosemary: &Path) -> anyhow::Result<Vec<Os
 
     let neural_rendering = neural_rendering::is_used(state);
     let mut words = words_starting(program, neural_rendering);
-    let needs_that_backend = neural_rendering || touchpad::is_present();
-    if needs_that_backend && !state.gamescope_extra_options().contains(BACKEND_OPTION) {
-        words.extend([BACKEND_OPTION, BACKEND_WITH_TOUCHPADS_AND_VULKAN_LAYERS].map(Into::into));
-    }
+    words.extend(
+        backend_words(state, neural_rendering, touchpad::is_present())
+            .iter()
+            .map(Into::into),
+    );
     words.extend(
         options(state, current_screen())?
             .into_iter()
             .map(Into::into),
     );
+    words.extend(more_options.iter().map(Into::into));
     words.push("--".into());
     words.extend(words_keeping_neural_rendering_out_of_roblox(
         neural_rendering,
     ));
-    words.extend(["sh", "-c", RUN_THEN_LET_GAMESCOPE_CLOSE].map(Into::into));
-    words.push(rosemary.into());
+    words.extend(["sh", "-c", script].map(Into::into));
+    words.push(script_name.into());
     words.push(status_file.into());
     Ok(words)
+}
+
+fn backend_words(
+    state: &AppState,
+    neural_rendering: bool,
+    has_touchpad: bool,
+) -> &'static [&'static str] {
+    let scrolls_with_touchpad = has_touchpad && state.gamescope_scrolls_with_touchpad();
+    if (neural_rendering || scrolls_with_touchpad)
+        && !state.gamescope_extra_options().contains(BACKEND_OPTION)
+    {
+        &[
+            BACKEND_OPTION,
+            BACKEND_THAT_TEARS_BUT_HAS_TOUCHPADS_AND_VULKAN_LAYERS,
+        ]
+    } else {
+        &[]
+    }
 }
 
 fn words_starting(program: PathBuf, neural_rendering: bool) -> Vec<OsString> {
@@ -289,6 +346,18 @@ mod tests {
     }
 
     #[test]
+    fn the_backend_that_tears_is_only_used_when_asked_for() {
+        let state: AppState = glib::Object::new();
+        assert!(backend_words(&state, false, true).is_empty());
+        assert_eq!(backend_words(&state, true, false), ["--backend", "sdl"]);
+        state.set_gamescope_scrolls_with_touchpad(true);
+        assert_eq!(backend_words(&state, false, true), ["--backend", "sdl"]);
+        assert!(backend_words(&state, false, false).is_empty());
+        state.set_gamescope_extra_options("--backend wayland");
+        assert!(backend_words(&state, true, true).is_empty());
+    }
+
+    #[test]
     fn empty_sizes_follow_the_screen() {
         let state: AppState = glib::Object::new();
         state.set_gamescope_upscaling(true);
@@ -321,6 +390,32 @@ mod tests {
         assert!(is_used(&state, Client::Player));
         state.set_vr(true);
         assert!(!is_used(&state, Client::Player));
+    }
+
+    #[test]
+    fn android_ignores_vr_but_not_a_gamescope_of_the_users_own() {
+        let state: AppState = glib::Object::new();
+        assert!(!is_wanted_on_android(&state));
+        state.set_gamescope(true);
+        state.set_vr(true);
+        assert!(is_wanted_on_android(&state));
+        state.set_launch_wrapper("gamescope -f --");
+        assert!(!is_wanted_on_android(&state));
+    }
+
+    #[test]
+    fn androids_exit_status_survives() {
+        let status_file =
+            std::env::temp_dir().join(format!("xylarblox-gs-android-{}", std::process::id()));
+        let status = Command::new("sh")
+            .args(["-c", RUN_AND_SAVE_EXIT_STATUS, "sh"])
+            .arg(&status_file)
+            .args(["sh", "-c", "exit 5"])
+            .status()
+            .unwrap();
+        assert_eq!(status.code(), Some(5));
+        assert_eq!(fs::read_to_string(&status_file).unwrap().trim(), "5");
+        fs::remove_file(&status_file).unwrap();
     }
 
     #[test]

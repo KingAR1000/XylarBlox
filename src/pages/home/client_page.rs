@@ -3,6 +3,8 @@ use super::join_box::join_box;
 use super::logs_button::logs_button;
 use super::play_button::play_button;
 use super::playtime_label::playtime_label;
+#[cfg(target_os = "linux")]
+use super::runtime_chooser::runtime_corner;
 use super::status_label::status_label;
 #[cfg(not(target_os = "macos"))]
 use crate::components::cancel_button::cancel_button;
@@ -43,9 +45,14 @@ pub fn client_page(state: &AppState, client: Client) -> gtk::Widget {
     #[cfg(not(target_os = "macos"))]
     content.append(&cancel_button(state));
     #[cfg(target_os = "linux")]
-    if client == Client::Player {
-        content.append(&join_box(state));
+    {
+        if client == Client::Player {
+            content.append(&join_box(state));
+        }
+        let page = gtk::Overlay::builder().child(&content).build();
+        page.add_overlay(&runtime_corner(state, client));
+        page.upcast()
     }
-
+    #[cfg(not(target_os = "linux"))]
     content.upcast()
 }

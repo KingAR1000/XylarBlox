@@ -3,12 +3,15 @@ use super::gamescope_presets::gamescope_presets_row;
 use super::resolution_row::{Resolution, resolution_row};
 use crate::backend;
 use crate::localization::{tr, translatable};
-use crate::state::{AUTOMATIC_SIZE, AppState, GamescopeWindow, SHARPEST, Upscaler};
+use crate::state::{AUTOMATIC_SIZE, AppState, GamescopeWindow, Runtime, SHARPEST, Upscaler};
 use adw::prelude::*;
 use gtk::glib;
 
 const PURPOSE: &str = translatable(
     "Runs Roblox in its own small display that you control. Not used for Studio or VR",
+);
+const PURPOSE_ON_ANDROID: &str = translatable(
+    "Runs Roblox in its own small display that you control. Web pages, such as sign-in or buying Robux, can't open there, so Roblox starts without it until you've signed in",
 );
 const MISSING: &str = translatable("Needs the gamescope package, which isn't installed");
 const EXTRA_OPTIONS_TITLE: &str = translatable("Extra Gamescope options");
@@ -38,7 +41,19 @@ const fn size(label: &'static str, width: u32, height: u32) -> Resolution {
 pub fn gamescope_group(state: &AppState) -> adw::PreferencesGroup {
     let switch = switch_row(state, "gamescope", tr("Play inside Gamescope"));
     if backend::gamescope_is_installed() {
-        switch.set_subtitle(tr(PURPOSE));
+        state.follow_properties(
+            &["runtime"],
+            glib::clone!(
+                #[weak]
+                switch,
+                move |state| {
+                    switch.set_subtitle(tr(match state.runtime() {
+                        Runtime::Rosemary => PURPOSE,
+                        Runtime::Android => PURPOSE_ON_ANDROID,
+                    }))
+                }
+            ),
+        );
     } else {
         switch.set_subtitle(tr(MISSING));
         switch.set_sensitive(state.gamescope());
@@ -107,6 +122,13 @@ pub fn gamescope_group(state: &AppState) -> adw::PreferencesGroup {
     ));
     let adaptive_sync_row = switch_row(state, "gamescope-adaptive-sync", tr("Adaptive sync (VRR)"));
     adaptive_sync_row.set_subtitle(tr("Needs a screen and a desktop that support it"));
+    let touchpad_row = switch_row(
+        state,
+        "gamescope-scrolls-with-touchpad",
+        tr("Scroll with the touchpad"),
+    );
+    touchpad_row.set_subtitle(tr("The picture can tear while the camera moves"));
+    let has_touchpad = backend::has_touchpad();
     let extra_options_row = extra_options_row(state);
 
     let group = adw::PreferencesGroup::builder()
@@ -152,6 +174,7 @@ pub fn gamescope_group(state: &AppState) -> adw::PreferencesGroup {
     limiter.iter().for_each(|row| group.add(row));
     group.add(grab);
     group.add(adaptive_sync);
+    group.add(&touchpad_row);
     group.add(extra);
 
     state.follow_properties(
@@ -166,6 +189,7 @@ pub fn gamescope_group(state: &AppState) -> adw::PreferencesGroup {
             let upscales = on && state.gamescope_upscaling();
             let limits = on && state.gamescope_limits_fps();
             always.iter().for_each(|row| row.set_visible(on));
+            touchpad_row.set_visible(on && has_touchpad);
             upscaling.iter().for_each(|row| row.set_visible(upscales));
             sharpness_row.set_visible(upscales && state.gamescope_upscaler().can_sharpen());
             limiter.iter().for_each(|row| row.set_visible(limits));

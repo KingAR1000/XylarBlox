@@ -51,7 +51,7 @@ fn client_settings_in_app(client: Client) -> PathBuf {
     roblox::app_path(client).join(CLIENT_SETTINGS_INSIDE_APP)
 }
 
-fn write_if_changed(path: &Path, flags: &FastFlags) -> anyhow::Result<()> {
+pub fn write_if_changed(path: &Path, flags: &FastFlags) -> anyhow::Result<()> {
     let client_settings: BTreeMap<&str, String> = flags
         .0
         .iter()

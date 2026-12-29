@@ -34,7 +34,7 @@ headerbar viewswitcher button { border-radius: 12px; background: transparent; bo
 headerbar viewswitcher button:hover { background-color: alpha(white, 0.06); color: #f0f1f5; }
 .noctalia .app-header viewswitcher button { border-radius: 12px; }
 .noctalia .app-header viewswitcher button:checked { background-color: alpha(#b9a8f7, 0.2); color: #e2d9ff; }
-inline-view-switcher toggle-group { padding: 3px; border: 1px solid alpha(white, 0.08); border-radius: 999px; background-color: alpha(#0b0d14, 0.55); }
+inline-view-switcher toggle-group, .runtime-chooser { padding: 3px; border: 1px solid alpha(white, 0.08); border-radius: 999px; background-color: alpha(#0b0d14, 0.55); }
 inline-view-switcher toggle { padding: 3px 14px; border-radius: 999px; }
 inline-view-switcher toggle:checked { background-color: alpha(#b9a8f7, 0.24); color: #e2d9ff; }
 
@@ -101,3 +101,5 @@ tooltip, tooltip.background { border-color: alpha(white, 0.1); border-radius: 8p
   color: #17122b;
 }
 .noctalia .client-surface button.play-launch.suggested-action.pill:not(.flat):not(.link):not(.tab):not(:disabled):not(.destructive-action) * { color: #17122b; }
+.runtime-chooser > button.flat, .runtime-chooser > .locked-runtime { border-radius: 999px; }
+.runtime-chooser > button.flat:hover, .runtime-chooser > button.flat:checked { background-color: alpha(#b9a8f7, 0.16); color: #e2d9ff; }

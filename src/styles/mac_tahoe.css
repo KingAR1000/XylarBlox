@@ -50,7 +50,7 @@ label.success, image.success { color: #12702b; }
 selection { background-color: alpha(#0a7aff, 0.28); color: #000000; }
 
 headerbar { min-height: 52px; padding: 0 6px; background: transparent; border-bottom: none; }
-headerbar viewswitcher, inline-view-switcher toggle-group {
+headerbar viewswitcher, inline-view-switcher toggle-group, .runtime-chooser {
   padding: 4px;
   border-radius: 999px;
   background: alpha(white, 0.2);
@@ -277,3 +277,6 @@ avatar > image, avatar > label { border-radius: 999px; }
   background-color: #8db8f2;
   box-shadow: none;
 }
+.mac-tahoe .runtime-chooser > button.flat, .runtime-chooser > .locked-runtime { min-height: 26px; border-radius: 999px; color: #000000; font-size: 13px; }
+.mac-tahoe .runtime-chooser > button.flat:hover, .mac-tahoe .runtime-chooser > button.flat:checked { background-color: alpha(white, 0.45); color: #000000; }
+.mac-tahoe .runtime-chooser > button.flat:disabled { color: alpha(black, 0.5); }

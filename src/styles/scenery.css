@@ -3,7 +3,7 @@ toolbarview { background-color: alpha(black, 0.3); }
 .scenery .app-header viewswitcher button:checked { background-color: #f0f0f0; color: #111111; }
 window.background { background: #0b0b0c; border-radius: 18px; }
 window.csd { box-shadow: 0 0 0 1px alpha(white, 0.14), 0 18px 50px alpha(black, 0.5); }
-headerbar viewswitcher, inline-view-switcher toggle-group {
+headerbar viewswitcher, inline-view-switcher toggle-group, .runtime-chooser {
   border: 1px solid alpha(white, 0.14);
   background-color: alpha(#0b0b0c, 0.82);
 }

@@ -107,17 +107,36 @@ pub fn downloads_page(state: &AppState) -> gtk::Widget {
         written_before: Cell::default(),
         is_sampling: Cell::default(),
     });
-    page.show_storage();
-    state.follow_properties(&["transfer-name", "transfer-done", "transfer-size"], {
-        move |state| {
-            let is_downloading = !state.transfer_name().is_empty();
-            left.set_visible_child_name(if is_downloading { "current" } else { "nothing" });
-            if is_downloading {
-                page.show_transfer(state);
-                page.sample_while_downloading(state);
-            }
+    let refresh = move |state: &AppState| {
+        let active = !state.transfer_name().is_empty();
+        left.set_visible_child_name(if active { "current" } else { "nothing" });
+        if active {
+            page.show_transfer(state);
+            page.sample_while_downloading(state);
+        } else {
+            page.show_storage();
         }
-    });
+    };
+    let refresh = Rc::new(refresh);
+    content.connect_map(glib::clone!(
+        #[weak]
+        state,
+        #[strong]
+        refresh,
+        move |_| refresh(&state)
+    ));
+    state.follow_properties(
+        &["transfer-name", "transfer-done", "transfer-size"],
+        glib::clone!(
+            #[weak]
+            content,
+            move |state| {
+                if content.is_mapped() {
+                    refresh(state);
+                }
+            }
+        ),
+    );
     gtk::ScrolledWindow::builder()
         .hscrollbar_policy(gtk::PolicyType::Never)
         .child(&content)
@@ -171,12 +190,12 @@ impl Page {
                 #[upgrade_or]
                 glib::ControlFlow::Break,
                 move || {
-                    if state.transfer_name().is_empty() {
+                    if !page.current.name.is_mapped() || state.transfer_name().is_empty() {
                         page.is_sampling.set(false);
                         for speed in [&page.download, &page.writing] {
                             speed.label.set_label(&readable_speed(0));
                         }
-                        page.show_storage();
+
                         return glib::ControlFlow::Break;
                     }
                     page.sample(&state);

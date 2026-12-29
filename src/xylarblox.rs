@@ -6,6 +6,8 @@ use crate::components::launch_window::{launch_window, present_unless_launch_fini
 use crate::components::logs_dialog::logs_dialog;
 use crate::components::open_link_dialog::ask_before_opening_link;
 use crate::components::play_action::PlayAction;
+#[cfg(target_os = "linux")]
+use crate::components::roblox_splash::show_splash_when_roblox_starts;
 use crate::components::switch_roblox_dialog::ask_before_switching;
 use crate::components::tray::{TrayIcon, TrayRequest};
 use crate::components::update_banner::update_banner;
@@ -16,7 +18,7 @@ use crate::localization::tr;
 use crate::pages::home::home_page;
 use crate::pages::servers::servers_page;
 use crate::pages::settings::settings_page;
-use crate::state::{AppState, Client, LaunchMode};
+use crate::state::{AppState, Client, LaunchMode, Runtime};
 use crate::utils::show_only_while_roblox_is_selected;
 use adw::{Application, ApplicationWindow, ToolbarView, ViewStack, prelude::*};
 use gtk::glib;
@@ -78,7 +80,7 @@ pub struct XylarBlox {
 
 impl XylarBlox {
     pub fn start(app: &Application, state: &AppState) -> Rc<Self> {
-        let pages = pages(state);
+        let pages = ViewStack::new();
         let window = window(app, state, &pages);
         let xylarblox = Rc::new(Self {
             app: app.clone(),
@@ -133,6 +135,8 @@ impl XylarBlox {
                 }
             }
         ));
+        #[cfg(target_os = "linux")]
+        show_splash_when_roblox_starts(app, state);
         state.connect_running_notify(glib::clone!(
             #[weak]
             xylarblox,
@@ -285,6 +289,7 @@ impl XylarBlox {
 
     fn show(&self, page: Page) {
         self.launched_directly.set(false);
+        prepare_window(&self.window, &self.state, &self.pages);
         self.pages.set_visible_child_name(page.name());
         self.window.present();
     }
@@ -431,9 +436,7 @@ impl XylarBlox {
     }
 }
 
-fn pages(state: &AppState) -> ViewStack {
-    let pages = ViewStack::new();
-
+fn add_pages(pages: &ViewStack, state: &AppState) {
     pages.add_titled_with_icon(
         &home_page(state),
         Some(Page::Home.name()),
@@ -455,9 +458,7 @@ fn pages(state: &AppState) -> ViewStack {
     );
 
     #[cfg(target_os = "linux")]
-    add_downloads_page(&pages, state);
-
-    pages
+    add_downloads_page(pages, state);
 }
 
 #[cfg(target_os = "linux")]
@@ -486,7 +487,11 @@ fn add_downloads_page(pages: &ViewStack, state: &AppState) {
     state.connect_properties_notify(&["transfer-name"], move |_| show_while_useful());
 }
 
-fn window(app: &Application, state: &AppState, pages: &ViewStack) -> ApplicationWindow {
+fn prepare_window(window: &ApplicationWindow, state: &AppState, pages: &ViewStack) {
+    if window.content().is_some() {
+        return;
+    }
+    add_pages(pages, state);
     let toolbar_view = ToolbarView::new();
     toolbar_view.add_top_bar(&bar(pages, state));
     toolbar_view.add_top_bar(&update_banner(state));
@@ -503,17 +508,48 @@ fn window(app: &Application, state: &AppState, pages: &ViewStack) -> Application
     ));
 
     let backdrop = crate::shell::surface(&toolbar_view, state);
+    window.set_content(Some(&backdrop));
+}
 
+fn defer_window_content(runtime: Runtime, client: Client) -> bool {
+    runtime == Runtime::Android && client == Client::Player
+}
+
+fn window(app: &Application, state: &AppState, pages: &ViewStack) -> ApplicationWindow {
     let window = ApplicationWindow::builder()
         .application(app)
-        .title("XylarBlox")
+        .title(crate::APP_TITLE)
         .default_width(800)
         .default_height(600)
         .hide_on_close(true)
-        .content(&backdrop)
         .build();
 
+    if defer_window_content(state.runtime(), state.selected_client()) {
+        window.connect_show(glib::clone!(
+            #[weak]
+            state,
+            #[weak]
+            pages,
+            move |window| prepare_window(window, &state, &pages)
+        ));
+    } else {
+        prepare_window(&window, state, pages);
+    }
     show_errors_from(state, &window);
 
     window
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_android_player_defers_the_launcher_pages() {
+        assert!(defer_window_content(Runtime::Android, Client::Player));
+        assert!(!defer_window_content(Runtime::Android, Client::Studio));
+        for client in Client::ALL {
+            assert!(!defer_window_content(Runtime::Rosemary, client));
+        }
+    }
 }

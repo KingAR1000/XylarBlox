@@ -1,6 +1,10 @@
+#[cfg(target_os = "linux")]
+use super::bound_rows::show_for;
 use super::bound_rows::{number_row, switch_row};
 use crate::localization::tr;
 use crate::state::AppState;
+#[cfg(target_os = "linux")]
+use crate::state::Runtime;
 use adw::prelude::*;
 
 pub fn session_group(state: &AppState) -> adw::PreferencesGroup {
@@ -49,7 +53,11 @@ pub fn session_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&location_row);
     group.add(&cpu_core_limit_row(state));
     #[cfg(target_os = "linux")]
-    group.add(&video_memory_row(state));
+    {
+        let video_memory_row = video_memory_row(state);
+        show_for(Runtime::Rosemary, &video_memory_row, state);
+        group.add(&video_memory_row);
+    }
     #[cfg(target_os = "linux")]
     group.add(&memory_limit_row(state));
     group

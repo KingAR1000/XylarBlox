@@ -39,8 +39,6 @@ pub fn disk_of(folder: &Path) -> Option<Disk> {
 pub fn cancel(state: &crate::state::AppState) {
     if state.busy() {
         super::cancel_task(state);
-    } else {
-        super::video_themes::stop_waiting(state);
     }
 }
 

@@ -1526,6 +1526,10 @@ msgid "Runs Roblox in its own small display that you control. Not used for Studi
 msgstr "Roblox'u sizin denetlediğiniz küçük bir ekranın içinde çalıştırır. Studio veya VR için kullanılmaz"
 
 #: src/pages/settings/gamescope.rs
+msgid "Runs Roblox in its own small display that you control. Web pages, such as sign-in or buying Robux, can't open there, so Roblox starts without it until you've signed in"
+msgstr "Roblox'u sizin denetlediğiniz küçük bir ekranın içinde çalıştırır. Oturum açma veya Robux satın alma gibi web sayfaları orada açılamaz, bu yüzden oturum açana kadar Roblox onsuz başlar"
+
+#: src/pages/settings/gamescope.rs
 msgid "Needs the gamescope package, which isn't installed"
 msgstr "Kurulu olmayan gamescope paketi gerekir"
 
@@ -1616,6 +1620,14 @@ msgstr "Uyarlanabilir eşitleme (VRR)"
 #: src/pages/settings/gamescope.rs
 msgid "Needs a screen and a desktop that support it"
 msgstr "Bunu destekleyen bir ekran ve masaüstü gerekir"
+
+#: src/pages/settings/gamescope.rs
+msgid "Scroll with the touchpad"
+msgstr "Touchpad ile kaydır"
+
+#: src/pages/settings/gamescope.rs
+msgid "The picture can tear while the camera moves"
+msgstr "Kamera hareket ederken görüntü yırtılabilir"
 
 #: src/pages/settings/gamescope.rs
 #: src/pages/settings/performance.rs
@@ -3063,3 +3075,139 @@ msgstr "Kendi videonuz"
 #: src/xylarblox.rs
 msgid "Servers"
 msgstr "Sunucular"
+
+msgid "Fetching the Android runtime {version}"
+msgstr "Android çalışma ortamı {version} indiriliyor"
+
+msgid "Setting up the Android runtime"
+msgstr "Android çalışma ortamı hazırlanıyor"
+
+msgid "Fetching Roblox for Android {version}"
+msgstr "Android için Roblox {version} indiriliyor"
+
+msgid "Setting up Roblox for Android {version}"
+msgstr "Android için Roblox {version} hazırlanıyor"
+
+msgid "What runs Roblox"
+msgstr "Roblox'u ne çalıştırıyor"
+
+msgid "Runs Roblox's Android app with XylarBlox {version}, a community project. Roblox doesn't support it, so your account could be at risk. You sign in separately from Rosemary."
+msgstr "Roblox'un Android uygulamasını bir topluluk projesi olan XylarBlox {version} ile çalıştırır. Roblox bunu desteklemiyor, bu yüzden hesabın risk altında olabilir. Rosemary'den ayrı oturum açarsın."
+
+msgid "Installed version"
+msgstr "Yüklü sürüm"
+
+msgid "Roblox {roblox}. Updates arrive when you play."
+msgstr "Roblox {roblox}. Güncellemeler oynadığında gelir."
+
+msgid "Not on this computer yet"
+msgstr "Henüz bu bilgisayarda değil"
+
+msgid "Remove the Android runtime?"
+msgstr "Android çalışma ortamı kaldırılsın mı?"
+
+msgid "Your sign-in and Roblox settings stay. You can install it again whenever you like."
+msgstr "Oturumun ve Roblox ayarların kalır. İstediğin zaman yeniden yükleyebilirsin."
+
+msgid "Automatic uses Vulkan and falls back to OpenGL ES when it isn't available."
+msgstr "Otomatik, Vulkan kullanır; yoksa OpenGL ES'e geçer."
+
+msgid "Frame pacing"
+msgstr "Kare zamanlaması"
+
+msgid "Smooth edges"
+msgstr "Kenarları yumuşat"
+
+msgid "Turn it off for more FPS with Vulkan. Edges look more jagged."
+msgstr "Vulkan ile daha fazla FPS için kapat. Kenarlar daha tırtıklı görünür."
+
+msgid "Below 100 the game is less sharp but lighter on the graphics card."
+msgstr "100'ün altında oyun daha az keskin olur ama ekran kartını daha az yorar."
+
+msgid "Slow Roblox down in the background"
+msgstr "Roblox'u arka planda yavaşlat"
+
+msgid "Saves power while you aren't looking at the game."
+msgstr "Oyuna bakmadığında enerji tasarrufu sağlar."
+
+msgid "Sound delay"
+msgstr "Ses gecikmesi"
+
+msgid "Go back to Normal if the sound crackles."
+msgstr "Ses cızırdarsa Normal'e dön."
+
+msgid "Window, sound &amp; controllers"
+msgstr "Pencere, ses ve oyun kolları"
+
+msgid "You turned these on for Rosemary, and Android can't keep them: {options}"
+msgstr "Bunları Rosemary için açtın, Android ise sağlayamıyor: {options}"
+
+msgid "Hiding files, blocking the microphone, telemetry and voice chat only work with Rosemary."
+msgstr "Dosyaları gizlemek ile mikrofonu, telemetriyi ve sesli sohbeti engellemek yalnızca Rosemary ile çalışır."
+
+msgid "Type flags as NAME=value. Roblox may ignore the ones outside its allowlist."
+msgstr "Bayrakları AD=değer olarak yaz. Roblox, listesinin dışındakileri yok sayabilir."
+
+msgid "Works with Vulkan"
+msgstr "Vulkan ile çalışır"
+
+msgid "Needs Vulkan, chosen under Graphics"
+msgstr "Grafikler altında seçilen Vulkan gerekir"
+
+msgid "Short"
+msgstr "Kısa"
+
+msgid "Shortest"
+msgstr "En kısa"
+
+msgid "Compact"
+msgstr "Kompakt"
+
+msgid "Hidden"
+msgstr "Gizli"
+
+msgid "When it's hidden"
+msgstr "Gizlendiğinde"
+
+msgid "When I use another window"
+msgstr "Başka bir pencere kullandığımda"
+
+msgid "Never"
+msgstr "Asla"
+
+msgid "Studio always runs with Rosemary"
+msgstr "Studio her zaman Rosemary ile çalışır"
+
+msgid "Even frame timing at 60 FPS"
+msgstr "60 FPS’de düzenli kare süreleri"
+
+msgid "With Vulkan and automatic frame pacing, holds early frames for up to 4 ms. This can add input delay."
+msgstr "Vulkan ve otomatik kare zamanlaması ile erken hazır olan kareleri 4 ms kadar bekletir. Giriş gecikmesini artırabilir."
+
+msgid "LOADING {percent}%"
+msgstr "YÜKLENİYOR {percent}%"
+
+msgid "INITIALIZING"
+msgstr "BAŞLATILIYOR"
+
+#: src/pages/settings/account.rs
+msgid "The Android runtime keeps this sign-in. Sign out from inside Roblox"
+msgstr "Bu oturumu Android çalışma ortamı saklıyor. Çıkışı Roblox'un içinden yap"
+
+msgid "An update is ready to install"
+msgstr "Kurulmaya hazır bir güncelleme var"
+
+msgid "Shows FPS and frame times inside the Roblox window. It can cost some FPS."
+msgstr "FPS'i ve kare sürelerini Roblox penceresinin içinde gösterir. Biraz FPS'e mal olabilir."
+
+msgid "Lighter graphics"
+msgstr "Daha hafif grafikler"
+
+msgid "Stops Roblox from raising its graphics by itself. More FPS, less detail."
+msgstr "Roblox'un grafikleri kendi kendine yükseltmesini engeller. Daha fazla FPS, daha az ayrıntı."
+
+msgid "Lower input delay"
+msgstr "Daha az girdi gecikmesi"
+
+msgid "With Vulkan, the mouse and keys answer sooner. Costs some FPS."
+msgstr "Vulkan ile fare ve tuşlar daha çabuk yanıt verir. Biraz FPS'e mal olur."

@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 const FLATPAK_EXTENSION_DIRECTORY: &str = "/usr/lib/extensions/vulkan/MangoHud";
 const OPENGL_LOADER: &str = "libMangoHud_shim.so";
+const OPENGL_OVERLAY: &str = "libMangoHud_opengl.so";
 const LIBRARY_DIRECTORIES: [&str; 4] = [
     "/usr/lib/mangohud",
     "/usr/lib64/mangohud",
@@ -15,11 +16,21 @@ pub fn is_installed() -> bool {
 }
 
 pub fn preloaded_for_opengl(already_preloaded: Option<String>) -> Option<String> {
-    let loader = LIBRARY_DIRECTORIES
+    Some(added_to_preloaded(
+        already_preloaded,
+        library(OPENGL_LOADER)?,
+    ))
+}
+
+pub fn opengl_overlay() -> Option<PathBuf> {
+    library(OPENGL_OVERLAY)
+}
+
+fn library(name: &str) -> Option<PathBuf> {
+    LIBRARY_DIRECTORIES
         .iter()
-        .map(|directory| Path::new(directory).join(OPENGL_LOADER))
-        .find(|loader| loader.is_file())?;
-    Some(added_to_preloaded(already_preloaded, loader))
+        .map(|directory| Path::new(directory).join(name))
+        .find(|library| library.is_file())
 }
 
 fn added_to_preloaded(already_preloaded: Option<String>, loader: PathBuf) -> String {

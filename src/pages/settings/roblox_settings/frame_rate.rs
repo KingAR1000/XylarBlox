@@ -20,7 +20,6 @@ pub struct Widgets {
     preset_row: adw::ComboRow,
     custom_row: adw::ActionRow,
     entry: gtk::Entry,
-    presets: Rc<Vec<Preset>>,
 }
 
 struct Preset {
@@ -28,8 +27,8 @@ struct Preset {
     label: String,
 }
 
-#[derive(Default)]
 struct Progress {
+    presets: Vec<Preset>,
     custom_was_picked: Cell<bool>,
     last_saved: Cell<Option<i64>>,
     is_selecting_saved_value: Cell<bool>,
@@ -75,9 +74,13 @@ pub fn frame_rate_rows(state: &AppState) -> (adw::ComboRow, adw::ActionRow) {
         preset_row: preset_row.clone(),
         custom_row: custom_row.clone(),
         entry: entry.clone(),
-        presets: Rc::new(presets),
     };
-    let progress = Rc::new(Progress::default());
+    let progress = Rc::new(Progress {
+        presets,
+        custom_was_picked: Cell::default(),
+        last_saved: Cell::default(),
+        is_selecting_saved_value: Cell::default(),
+    });
 
     state.follow_properties(
         &PROPERTIES_THAT_DECIDE_ROWS,
@@ -101,7 +104,7 @@ pub fn frame_rate_rows(state: &AppState) -> (adw::ComboRow, adw::ActionRow) {
             if progress.is_selecting_saved_value.get() {
                 return;
             }
-            let frame_rate = widgets
+            let frame_rate = progress
                 .presets
                 .get(row.selected() as usize)
                 .map(|preset| preset.frame_rate);
@@ -110,6 +113,9 @@ pub fn frame_rate_rows(state: &AppState) -> (adw::ComboRow, adw::ActionRow) {
                 change(&state, SETTING, SettingValue::Integer(frame_rate));
             }
             show(&state, &widgets, &progress);
+            if progress.custom_was_picked.get() {
+                focus_once_the_menu_is_closed(&widgets.entry);
+            }
         }
     ));
 
@@ -142,6 +148,15 @@ pub fn frame_rate_rows(state: &AppState) -> (adw::ComboRow, adw::ActionRow) {
     (preset_row, custom_row)
 }
 
+fn focus_once_the_menu_is_closed(entry: &gtk::Entry) {
+    let entry = entry.downgrade();
+    glib::idle_add_local_once(move || {
+        if let Some(entry) = entry.upgrade() {
+            entry.grab_focus();
+        }
+    });
+}
+
 fn show(state: &AppState, widgets: &Widgets, progress: &Progress) {
     let saved = saved_number(state, SETTING);
     let is_editable = saved.is_some() && !state.running() && !state.busy();
@@ -152,16 +167,16 @@ fn show(state: &AppState, widgets: &Widgets, progress: &Progress) {
         progress.custom_was_picked.set(false);
         widgets
             .entry
-            .set_text(&custom_text(&widgets.presets, saved));
+            .set_text(&custom_text(&progress.presets, saved));
     }
 
     let shows_custom = saved.is_some_and(|saved| {
-        progress.custom_was_picked.get() || preset_position(&widgets.presets, saved).is_none()
+        progress.custom_was_picked.get() || preset_position(&progress.presets, saved).is_none()
     });
     if let Some(saved) = saved {
-        let position = preset_position(&widgets.presets, saved)
+        let position = preset_position(&progress.presets, saved)
             .filter(|_| !shows_custom)
-            .unwrap_or(widgets.presets.len());
+            .unwrap_or(progress.presets.len());
         progress.is_selecting_saved_value.set(true);
         widgets.preset_row.set_selected(position as u32);
         progress.is_selecting_saved_value.set(false);
@@ -178,12 +193,12 @@ fn commit(state: &AppState, widgets: &Widgets, progress: &Progress) {
     }
     let saved = saved_number(state, SETTING);
     let text = widgets.entry.text();
-    match commit_of(&widgets.presets, &text, saved) {
+    match commit_of(&progress.presets, &text, saved) {
         Commit::Nothing => {
             if text.trim().is_empty() {
                 widgets
                     .entry
-                    .set_text(&custom_text(&widgets.presets, saved));
+                    .set_text(&custom_text(&progress.presets, saved));
             }
         }
         Commit::Reject => show_validity(widgets, false),

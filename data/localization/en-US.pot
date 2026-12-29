@@ -26,18 +26,61 @@ msgstr ""
 msgid "Accounts only work with the prefix XylarBlox manages."
 msgstr ""
 
+#: src/backend/android/engine.rs
+msgid "Fetching the Android runtime {version}"
+msgstr ""
+
+#: src/backend/android/engine.rs
+msgid "Setting up the Android runtime"
+msgstr ""
+
+#: src/backend/android/roblox.rs
+msgid "Fetching Roblox for Android {version}"
+msgstr ""
+
+#: src/backend/android/roblox.rs
+msgid "Setting up Roblox for Android {version}"
+msgstr ""
+
+#: src/backend/android/session.rs
+#: src/pages/settings/privacy.rs
+msgid "Block my microphone"
+msgstr ""
+
+#: src/backend/android.rs
+#: src/backend/updater.rs
+#: src/backend/windows/updates.rs
+msgid "Looking for updates…"
+msgstr ""
+
+#: src/backend/android.rs
+msgid "An update is ready to install"
+msgstr ""
+
+#: src/backend/android.rs
+#: src/backend/updater.rs
+#: src/backend/windows/updates.rs
+msgid "You have the newest version"
+msgstr ""
+
+#: src/backend/android.rs
+#: src/backend/updater.rs
+#: src/backend/windows/updates.rs
+msgid "The update check failed"
+msgstr ""
+
 #: src/backend/cache.rs
 #: src/backend/windows/cache.rs
 msgid "Quit Roblox before you clear its cache."
 msgstr ""
 
 #: src/backend/cache.rs
-msgid "Only the cache of the prefix XylarBlox manages can be cleared."
+#: src/backend/windows/cache.rs
+msgid "Emptying the Roblox cache"
 msgstr ""
 
 #: src/backend/cache.rs
-#: src/backend/windows/cache.rs
-msgid "Emptying the Roblox cache"
+msgid "Only the cache of the prefix XylarBlox manages can be cleared."
 msgstr ""
 
 #: src/backend/desktop_entries.rs
@@ -185,22 +228,7 @@ msgstr ""
 
 #: src/backend/updater.rs
 #: src/backend/windows/updates.rs
-msgid "Looking for updates…"
-msgstr ""
-
-#: src/backend/updater.rs
-#: src/backend/windows/updates.rs
 msgid "{version} is out"
-msgstr ""
-
-#: src/backend/updater.rs
-#: src/backend/windows/updates.rs
-msgid "You have the newest version"
-msgstr ""
-
-#: src/backend/updater.rs
-#: src/backend/windows/updates.rs
-msgid "The update check failed"
 msgstr ""
 
 #: src/backend/updater.rs
@@ -209,6 +237,11 @@ msgstr ""
 
 #: src/backend/updater.rs
 msgid "XylarBlox couldn't restart ({error}). Close it and open it again to see the change."
+msgstr ""
+
+#: src/backend/video_themes.rs
+#: src/pages/settings/video_theme.rs
+msgid "Download All"
 msgstr ""
 
 #: src/backend/vpn_guard.rs
@@ -287,6 +320,7 @@ msgstr ""
 #: src/components/cancel_button.rs
 #: src/pages/downloads/mod.rs
 #: src/pages/settings/account.rs
+#: src/pages/settings/android.rs
 #: src/pages/settings/custom_flags/transfer.rs
 msgid "Cancel"
 msgstr ""
@@ -517,6 +551,14 @@ msgstr ""
 msgid "Stopping…"
 msgstr ""
 
+#: src/components/roblox_splash.rs
+msgid "LOADING {percent}%"
+msgstr ""
+
+#: src/components/roblox_splash.rs
+msgid "INITIALIZING"
+msgstr ""
+
 #: src/components/roblox_status.rs
 msgid "{app} is running"
 msgstr ""
@@ -600,6 +642,7 @@ msgid "Quit"
 msgstr ""
 
 #: src/components/update_banner.rs
+#: src/pages/settings/android.rs
 #: src/pages/settings/rosemary_runtime.rs
 #: src/pages/settings/updates.rs
 msgid "Update"
@@ -703,6 +746,14 @@ msgstr ""
 
 #: src/pages/home/playtime_label.rs
 msgid "{time} in game"
+msgstr ""
+
+#: src/pages/home/runtime_chooser.rs
+msgid "What runs Roblox"
+msgstr ""
+
+#: src/pages/home/runtime_chooser.rs
+msgid "Studio always runs with Rosemary"
 msgstr ""
 
 #: src/pages/roblox_menu/activity.rs
@@ -1038,12 +1089,17 @@ msgid "Its saved session is erased from this computer. The Roblox account itself
 msgstr ""
 
 #: src/pages/settings/account.rs
+#: src/pages/settings/android.rs
 #: src/pages/settings/integration.rs
 msgid "Remove"
 msgstr ""
 
 #: src/pages/settings/account.rs
 msgid "You're signed in. The session never leaves this computer"
+msgstr ""
+
+#: src/pages/settings/account.rs
+msgid "The Android runtime keeps this sign-in. Sign out from inside Roblox"
 msgstr ""
 
 #: src/pages/settings/account.rs
@@ -1119,6 +1175,156 @@ msgstr ""
 msgid "Paste this into the tool's MCP settings, then restart it with Studio open:"
 msgstr ""
 
+#: src/pages/settings/android.rs
+msgid "Runs Roblox's Android app with XylarBlox {version}, a community project. Roblox doesn't support it, so your account could be at risk. You sign in separately from Rosemary."
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Installed version"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Roblox {roblox}. Updates arrive when you play."
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Not on this computer yet"
+msgstr ""
+
+#: src/pages/settings/android.rs
+#: src/pages/settings/updates.rs
+msgid "Look for updates"
+msgstr ""
+
+#: src/pages/settings/android.rs
+#: src/pages/settings/rosemary_runtime.rs
+msgid "Install"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Remove the Android runtime?"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Your sign-in and Roblox settings stay. You can install it again whenever you like."
+msgstr ""
+
+#: src/pages/settings/android.rs
+#: src/pages/settings/rosemary_options.rs
+msgid "Renderer"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Automatic uses Vulkan and falls back to OpenGL ES when it isn't available."
+msgstr ""
+
+#: src/pages/settings/android.rs
+#: src/pages/settings/rosemary_options.rs
+msgid "Which graphics card renders the game."
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Frame pacing"
+msgstr ""
+
+#: src/pages/settings/android.rs
+#: src/pages/settings/rosemary_options.rs
+msgid "Immediate gives the lowest delay without V-Sync."
+msgstr ""
+
+#: src/pages/settings/android.rs
+#: src/pages/settings/vr.rs
+msgid "Render scale (%)"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Below 100 the game is less sharp but lighter on the graphics card."
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Smooth edges"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Turn it off for more FPS with Vulkan. Edges look more jagged."
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Lighter graphics"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Stops Roblox from raising its graphics by itself. More FPS, less detail."
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Lower input delay"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "With Vulkan, the mouse and keys answer sooner. Costs some FPS."
+msgstr ""
+
+#: src/pages/settings/android.rs
+#: src/pages/settings/rosemary_options.rs
+msgid "Graphics"
+msgstr ""
+
+#: src/pages/settings/android.rs
+#: src/pages/settings/rosemary_options.rs
+msgid "How frames get from Roblox to your screen."
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Even frame timing at 60 FPS"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "With Vulkan and automatic frame pacing, holds early frames for up to 4 ms. This can add input delay."
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Shows FPS and frame times inside the Roblox window. It can cost some FPS."
+msgstr ""
+
+#: src/pages/settings/android.rs
+#: src/pages/settings/rosemary_options.rs
+msgid "Title bar"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Slow Roblox down in the background"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Saves power while you aren't looking at the game."
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Sound delay"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Go back to Normal if the sound crackles."
+msgstr ""
+
+#: src/pages/settings/android.rs
+#: src/pages/settings/controller_access.rs
+msgid "Controllers"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Window, sound &amp; controllers"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Hiding files, blocking the microphone, telemetry and voice chat only work with Rosemary."
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "You turned these on for Rosemary, and Android can't keep them: {options}"
+msgstr ""
+
 #: src/pages/settings/bound_rows.rs
 msgid "None"
 msgstr ""
@@ -1160,10 +1366,6 @@ msgid "Raise it if your character walks by itself. 0 is off"
 msgstr ""
 
 #: src/pages/settings/controller_access.rs
-msgid "Controllers"
-msgstr ""
-
-#: src/pages/settings/controller_access.rs
 msgid "Flatpak hides controllers until you grant access."
 msgstr ""
 
@@ -1189,6 +1391,10 @@ msgstr ""
 
 #: src/pages/settings/custom_flags/mod.rs
 msgid "Type any flag as NAME=value. Flags outside the allowlist do nothing."
+msgstr ""
+
+#: src/pages/settings/custom_flags/mod.rs
+msgid "Type flags as NAME=value. Roblox may ignore the ones outside its allowlist."
 msgstr ""
 
 #: src/pages/settings/custom_flags/mod.rs
@@ -1518,6 +1724,10 @@ msgid "Runs Roblox in its own small display that you control. Not used for Studi
 msgstr ""
 
 #: src/pages/settings/gamescope.rs
+msgid "Runs Roblox in its own small display that you control. Web pages, such as sign-in or buying Robux, can't open there, so Roblox starts without it until you've signed in"
+msgstr ""
+
+#: src/pages/settings/gamescope.rs
 msgid "Needs the gamescope package, which isn't installed"
 msgstr ""
 
@@ -1607,6 +1817,14 @@ msgstr ""
 
 #: src/pages/settings/gamescope.rs
 msgid "Needs a screen and a desktop that support it"
+msgstr ""
+
+#: src/pages/settings/gamescope.rs
+msgid "Scroll with the touchpad"
+msgstr ""
+
+#: src/pages/settings/gamescope.rs
+msgid "The picture can tear while the camera moves"
 msgstr ""
 
 #: src/pages/settings/gamescope.rs
@@ -1946,10 +2164,6 @@ msgid "Also block these addresses, separated by commas"
 msgstr ""
 
 #: src/pages/settings/privacy.rs
-msgid "Block my microphone"
-msgstr ""
-
-#: src/pages/settings/privacy.rs
 msgid "Roblox is told this computer has no microphone"
 msgstr ""
 
@@ -2071,6 +2285,7 @@ msgstr ""
 
 #: src/pages/settings/roblox_settings/choices.rs
 #: src/pages/settings/rosemary_options.rs
+#: src/state/android_options.rs
 #: src/state/graphics_api.rs
 #: src/state/rosemary_options.rs
 #: src/state.rs
@@ -2142,6 +2357,7 @@ msgid "Comfort"
 msgstr ""
 
 #: src/pages/settings/roblox_settings/choices.rs
+#: src/state/android_options.rs
 #: src/state/process_priority.rs
 msgid "Normal"
 msgstr ""
@@ -2432,19 +2648,7 @@ msgid "Other"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
-msgid "Renderer"
-msgstr ""
-
-#: src/pages/settings/rosemary_options.rs
-msgid "Which graphics card renders the game."
-msgstr ""
-
-#: src/pages/settings/rosemary_options.rs
 msgid "Vulkan frame pacing"
-msgstr ""
-
-#: src/pages/settings/rosemary_options.rs
-msgid "Immediate gives the lowest delay without V-Sync."
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
@@ -2456,23 +2660,11 @@ msgid "The same choice for the OpenGL renderer."
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
-msgid "Graphics"
-msgstr ""
-
-#: src/pages/settings/rosemary_options.rs
-msgid "How frames get from Roblox to your screen."
-msgstr ""
-
-#: src/pages/settings/rosemary_options.rs
 msgid "VR needs OpenGL. Turn off Play in VR to change this."
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Automatic uses OpenGL on the built-in AMD graphics that run faster with it, and Metal elsewhere."
-msgstr ""
-
-#: src/pages/settings/rosemary_options.rs
-msgid "Title bar"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
@@ -2566,10 +2758,6 @@ msgstr ""
 
 #: src/pages/settings/rosemary_runtime.rs
 msgid "Which Rosemary runs Roblox, and where."
-msgstr ""
-
-#: src/pages/settings/rosemary_runtime.rs
-msgid "Install"
 msgstr ""
 
 #: src/pages/settings/rosemary_runtime.rs
@@ -2733,10 +2921,6 @@ msgid "Support"
 msgstr ""
 
 #: src/pages/settings/updates.rs
-msgid "Look for updates"
-msgstr ""
-
-#: src/pages/settings/updates.rs
 msgid "Version"
 msgstr ""
 
@@ -2753,15 +2937,11 @@ msgid "{theme} needs its video once ({size} MB)"
 msgstr ""
 
 #: src/pages/settings/video_theme.rs
-msgid "Waiting for the download. The theme starts by itself when it's done"
+msgid "Community videos"
 msgstr ""
 
 #: src/pages/settings/video_theme.rs
-msgid "Opens its page on MoeWalls. Press Download there and XylarBlox does the rest"
-msgstr ""
-
-#: src/pages/settings/video_theme.rs
-msgid "Opens its page on MoeWalls. Download the video there, then pick the file here"
+msgid "Download all missing videos ({size} MB)"
 msgstr ""
 
 #: src/pages/settings/vkbasalt.rs
@@ -2797,7 +2977,15 @@ msgid "Works with the Metal renderer"
 msgstr ""
 
 #: src/pages/settings/vkbasalt.rs
+msgid "Works with Vulkan"
+msgstr ""
+
+#: src/pages/settings/vkbasalt.rs
 msgid "Install vkBasalt with your package manager first"
+msgstr ""
+
+#: src/pages/settings/vkbasalt.rs
+msgid "Needs Vulkan, chosen under Graphics"
 msgstr ""
 
 #: src/pages/settings/vkbasalt.rs
@@ -2834,10 +3022,6 @@ msgstr ""
 
 #: src/pages/settings/vr.rs
 msgid "Plays Roblox on a headset through this computer's OpenXR runtime, like SteamVR, WiVRn or Monado. VR uses Roblox's OpenGL renderer."
-msgstr ""
-
-#: src/pages/settings/vr.rs
-msgid "Render scale (%)"
 msgstr ""
 
 #: src/pages/settings/vr.rs
@@ -2902,6 +3086,49 @@ msgstr ""
 
 #: src/pages/settings/windows_performance.rs
 msgid "Takes less space on the disk with the compression built into Windows. Turning it off undoes it"
+msgstr ""
+
+#: src/state/android_options.rs
+#: src/state/rosemary_options.rs
+msgid "FIFO (V-Sync)"
+msgstr ""
+
+#: src/state/android_options.rs
+#: src/state/rosemary_options.rs
+msgid "FIFO relaxed (adaptive V-Sync)"
+msgstr ""
+
+#: src/state/android_options.rs
+#: src/state/rosemary_options.rs
+msgid "Immediate (no V-Sync)"
+msgstr ""
+
+#: src/state/android_options.rs
+msgid "Short"
+msgstr ""
+
+#: src/state/android_options.rs
+msgid "Shortest"
+msgstr ""
+
+#: src/state/android_options.rs
+msgid "Compact"
+msgstr ""
+
+#: src/state/android_options.rs
+msgid "Hidden"
+msgstr ""
+
+#: src/state/android_options.rs
+msgid "When it's hidden"
+msgstr ""
+
+#: src/state/android_options.rs
+msgid "When I use another window"
+msgstr ""
+
+#: src/state/android_options.rs
+msgid "Never"
 msgstr ""
 
 #: src/state/app_font.rs
@@ -2994,18 +3221,6 @@ msgstr ""
 
 #: src/state/rosemary_options.rs
 msgid "Metal (via Vulkan)"
-msgstr ""
-
-#: src/state/rosemary_options.rs
-msgid "Immediate (no V-Sync)"
-msgstr ""
-
-#: src/state/rosemary_options.rs
-msgid "FIFO (V-Sync)"
-msgstr ""
-
-#: src/state/rosemary_options.rs
-msgid "FIFO relaxed (adaptive V-Sync)"
 msgstr ""
 
 #: src/state/rosemary_options.rs

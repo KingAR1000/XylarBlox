@@ -23,7 +23,7 @@ const LOOKUP_ROUNDS: usize = 2;
 const PAUSE_BETWEEN_LOOKUP_ROUNDS: Duration = Duration::from_secs(1);
 const DOWNLOAD_BASE_URL: &str = "https://setup.rbxcdn.com/mac";
 const INSTALLED_RELEASE_FILE: &str = "release.toml";
-const STUDIO_CHECK_STAYS_FRESH_FOR: Duration = Duration::from_secs(60 * 60);
+const CHECK_STAYS_FRESH_FOR: Duration = Duration::from_secs(60 * 60);
 const LONGEST_WAIT_BEFORE_OPENING_INSTALLED_STUDIO: Duration = Duration::from_secs(3);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -257,21 +257,29 @@ fn installed_release_file(client: Client) -> PathBuf {
     files_of(client).directory.join(INSTALLED_RELEASE_FILE)
 }
 
-fn was_confirmed_recently(release_file: &Path) -> bool {
+pub fn was_confirmed_recently(release_file: &Path) -> bool {
     fs::metadata(release_file)
         .and_then(|metadata| metadata.modified())
         .is_ok_and(|confirmed_at| {
             confirmed_at
                 .elapsed()
-                .is_ok_and(|age| age < STUDIO_CHECK_STAYS_FRESH_FOR)
+                .is_ok_and(|age| age < CHECK_STAYS_FRESH_FOR)
         })
 }
 
-fn remember_confirmation(release_file: &Path) {
+pub fn remember_confirmation(release_file: &Path) {
+    set_confirmed_at(release_file, SystemTime::now());
+}
+
+pub fn forget_confirmation(release_file: &Path) {
+    set_confirmed_at(release_file, SystemTime::UNIX_EPOCH);
+}
+
+fn set_confirmed_at(release_file: &Path, confirmed_at: SystemTime) {
     let remembered = File::options()
         .write(true)
         .open(release_file)
-        .and_then(|file| file.set_modified(SystemTime::now()));
+        .and_then(|file| file.set_modified(confirmed_at));
     if let Err(error) = remembered {
         eprintln!("Couldn't remember the update check: {error}");
     }
@@ -327,9 +335,9 @@ mod tests {
                 .set_modified(time)
                 .unwrap()
         };
-        change_time(SystemTime::now() - STUDIO_CHECK_STAYS_FRESH_FOR);
+        change_time(SystemTime::now() - CHECK_STAYS_FRESH_FOR);
         assert!(!was_confirmed_recently(&file));
-        change_time(SystemTime::now() + STUDIO_CHECK_STAYS_FRESH_FOR);
+        change_time(SystemTime::now() + CHECK_STAYS_FRESH_FOR);
         assert!(!was_confirmed_recently(&file));
 
         remember_confirmation(&file);

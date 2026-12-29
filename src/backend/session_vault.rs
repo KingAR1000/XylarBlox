@@ -1,3 +1,4 @@
+mod android;
 mod key_store;
 mod sealed_file;
 mod vault;
@@ -5,7 +6,9 @@ mod vault;
 use super::background::run_quietly;
 use super::download::remove_directory_if_present;
 use super::{account, accounts, paths, prefix, web_window};
+use crate::backend::android::profile_directory as android_profile_directory;
 use crate::state::AppState;
+use android::AndroidVault;
 use gtk::glib;
 use gtk::prelude::*;
 use std::ffi::OsStr;
@@ -17,6 +20,7 @@ pub const MEMORY_FOLDER: &str = "xylarblox-session";
 const SEALED_FOLDER: &str = "session";
 const SEALED_EXTENSION: &str = "sealed";
 const WEB_WINDOW_FOLDER: &str = "web";
+const ANDROID_NAME: &str = "android";
 
 type Key = [u8; sealed_file::KEY_BYTES];
 
@@ -41,8 +45,14 @@ pub fn session_files() -> MutexGuard<'static, SessionFiles> {
         .unwrap_or_else(|error| error.into_inner())
 }
 
+enum OpenVault {
+    Rosemary(Vault),
+    Android(AndroidVault),
+}
+
 pub struct OpenSession {
-    prefix_directory: PathBuf,
+    used_directory: PathBuf,
+    vault: OpenVault,
     key: Key,
 }
 
@@ -51,12 +61,12 @@ impl OpenSession {
         let mut session_files = session_files();
         session_files
             .roblox_uses
-            .retain(|used| *used != self.prefix_directory);
-        let vault = vault_of(&self.prefix_directory);
-        if stays_encrypted {
-            vault.lock(&self.key)
-        } else {
-            vault.dissolve(&self.key)
+            .retain(|used| *used != self.used_directory);
+        match (self.vault, stays_encrypted) {
+            (OpenVault::Rosemary(vault), true) => vault.lock(&self.key),
+            (OpenVault::Rosemary(vault), false) => vault.dissolve(&self.key),
+            (OpenVault::Android(vault), true) => vault.lock(&self.key),
+            (OpenVault::Android(vault), false) => vault.dissolve(&self.key),
         }
     }
 }
@@ -97,13 +107,58 @@ pub fn open_in(state: &AppState, prefix_directory: &Path) -> anyhow::Result<Opti
     vault.open_in_memory(&key)?;
     session_files.roblox_uses.push(prefix_directory.to_owned());
     Ok(Some(OpenSession {
-        prefix_directory: prefix_directory.to_owned(),
+        used_directory: prefix_directory.to_owned(),
+        vault: OpenVault::Rosemary(vault),
         key,
     }))
 }
 
+pub fn open_android(state: &AppState) -> anyhow::Result<Option<OpenSession>> {
+    let vault = android_vault();
+    if !state.encrypt_session() {
+        if vault.is_in_use() {
+            vault.dissolve(&key()?)?;
+        }
+        return Ok(None);
+    }
+    let key = key()?;
+    let mut session_files = session_files();
+    vault.open_in_memory(&key)?;
+    let used_directory = vault.profile.clone();
+    session_files.roblox_uses.push(used_directory.clone());
+    Ok(Some(OpenSession {
+        used_directory,
+        vault: OpenVault::Android(vault),
+        key,
+    }))
+}
+
+pub fn android_profiles_in_memory() -> PathBuf {
+    memory_folder(Some(&android_profile_directory()))
+}
+
+fn android_vault() -> AndroidVault {
+    let profile = android_profile_directory();
+    AndroidVault {
+        profile_in_memory: android_profiles_in_memory()
+            .join(profile.file_name().unwrap_or_default()),
+        sealed_file: sealed_folder()
+            .join(ANDROID_NAME)
+            .with_extension(SEALED_EXTENSION),
+        profile,
+    }
+}
+
 pub fn is_signed_in(prefix_directory: &Path) -> bool {
     vault_of(prefix_directory).holds_a_sign_in()
+}
+
+pub fn is_signed_in_on_android() -> bool {
+    android_vault().holds_a_sign_in()
+}
+
+pub fn forget_android() -> anyhow::Result<()> {
+    android_vault().forget()
 }
 
 pub fn saved_cookies(prefix_directory: &Path) -> Vec<String> {
@@ -134,7 +189,12 @@ fn lock_quietly(state: &AppState) {
                 .try_for_each(|directory| {
                     remove_directory_if_present(&web_window::data_directory(Some(directory)))?;
                     vault_of(directory).lock(&key)
-                })
+                })?;
+            let android = android_vault();
+            if session_files.are_free(&android.profile) {
+                android.lock(&key)?;
+            }
+            Ok(())
         },
         move |locked| {
             if let Err(error) = locked {
@@ -161,11 +221,14 @@ fn dissolve_quietly(state: &AppState) {
                 .map(|directory| vault_of(directory))
                 .filter(Vault::is_in_use)
                 .collect();
-            if vaults.is_empty() {
+            let android = Some(android_vault())
+                .filter(|vault| session_files.are_free(&vault.profile) && vault.is_in_use());
+            if vaults.is_empty() && android.is_none() {
                 return Ok(());
             }
             let key = key()?;
-            vaults.iter().try_for_each(|vault| vault.dissolve(&key))
+            vaults.iter().try_for_each(|vault| vault.dissolve(&key))?;
+            android.map_or(Ok(()), |vault| vault.dissolve(&key))
         },
         move |dissolved| {
             if let Err(error) = dissolved {

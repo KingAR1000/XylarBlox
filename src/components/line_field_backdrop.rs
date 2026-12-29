@@ -122,11 +122,27 @@ impl LineField {
     }
 
     fn texture(&self) -> gdk::MemoryTexture {
+        let mut pixels = self.pixels.clone();
+        let fade = (TICKS_UNTIL_DRAWN.saturating_sub(self.ticks).min(12) * 5) as u8;
+        if fade > 0 {
+            for dot in &self.wanderers {
+                let (dy, dx) = self.flow.angle_at(dot.x, dot.y).sin_cos();
+                for step in 0..6 {
+                    let distance = f64::from(step) * STEP_LENGTH;
+                    let x = dot.x - dx * distance;
+                    let y = dot.y - dy * distance;
+                    if (0.0..WIDTH as f64).contains(&x) && (0.0..HEIGHT as f64).contains(&y) {
+                        let pixel = &mut pixels[y as usize * WIDTH + x as usize];
+                        *pixel = pixel.saturating_add(fade.saturating_sub(step * 10));
+                    }
+                }
+            }
+        }
         gdk::MemoryTexture::new(
             WIDTH as i32,
             HEIGHT as i32,
             gdk::MemoryFormat::G8,
-            &glib::Bytes::from(&self.pixels),
+            &glib::Bytes::from_owned(pixels),
             WIDTH,
         )
     }

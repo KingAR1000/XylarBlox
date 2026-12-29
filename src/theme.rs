@@ -170,9 +170,16 @@ impl LogoTone {
     }
 }
 
+#[derive(Clone, PartialEq)]
+struct Selection {
+    theme: Theme,
+    font: AppFont,
+    wallpaper_accent: String,
+}
+
 pub struct ThemeProvider {
     css: gtk::CssProvider,
-    selected: std::cell::RefCell<(Theme, AppFont, String)>,
+    selected: std::cell::RefCell<Option<Selection>>,
 }
 
 pub fn install() -> std::rc::Rc<ThemeProvider> {
@@ -190,9 +197,10 @@ pub fn install() -> std::rc::Rc<ThemeProvider> {
     if let Some(settings) = gtk::Settings::default() {
         let weak = std::rc::Rc::downgrade(&provider);
         settings.connect_gtk_enable_animations_notify(move |_| {
-            if let Some(provider) = weak.upgrade() {
-                let (theme, font, accent) = provider.selected.borrow().clone();
-                apply(&provider, theme, font, &accent);
+            if let Some(provider) = weak.upgrade()
+                && let Some(selection) = &*provider.selected.borrow()
+            {
+                load(&provider, selection);
             }
         });
     }
@@ -200,9 +208,25 @@ pub fn install() -> std::rc::Rc<ThemeProvider> {
 }
 
 pub fn apply(provider: &ThemeProvider, theme: Theme, font: AppFont, wallpaper_accent: &str) {
-    provider
-        .selected
-        .replace((theme, font, wallpaper_accent.to_owned()));
+    let selection = Selection {
+        theme,
+        font,
+        wallpaper_accent: wallpaper_accent.to_owned(),
+    };
+    if provider.selected.borrow().as_ref() == Some(&selection) {
+        return;
+    }
+    load(provider, &selection);
+    provider.selected.replace(Some(selection));
+}
+
+fn load(provider: &ThemeProvider, selection: &Selection) {
+    let Selection {
+        theme,
+        font,
+        wallpaper_accent,
+    } = selection;
+    let (theme, font) = (*theme, *font);
     adw::StyleManager::default().set_color_scheme(if theme == Theme::MacTahoe {
         adw::ColorScheme::ForceLight
     } else {
@@ -237,6 +261,8 @@ pub fn apply(provider: &ThemeProvider, theme: Theme, font: AppFont, wallpaper_ac
     }
     css.push_str(include_str!("styles/downloads.css"));
     css.push_str(include_str!("styles/window_controls.css"));
+    #[cfg(target_os = "linux")]
+    css.push_str(include_str!("styles/roblox_splash.css"));
     provider.css.load_from_string(&css);
 }
 
@@ -251,11 +277,19 @@ mod tests {
     }
 
     #[test]
-    fn every_wallpaper_page_names_the_file_it_gives() {
-        for wallpaper in Theme::ALL.iter().filter_map(|theme| theme.wallpaper()) {
-            assert!(wallpaper.page.contains(wallpaper.word_in_file_name));
-            assert!(wallpaper.megabytes > 0);
+    fn nine_unique_community_videos() {
+        let mut urls = std::collections::HashSet::new();
+        for wallpaper in Theme::EVERYWHERE_AND_ON_LINUX
+            .iter()
+            .filter_map(|theme| theme.wallpaper())
+        {
+            assert!(urls.insert(wallpaper.url()));
+            assert!(wallpaper.filename.ends_with(".mp4"));
+            assert!(wallpaper.bytes > 0);
+            assert_eq!(wallpaper.sha256.len(), 64);
         }
+        assert_eq!(urls.len(), 9);
+        assert!(Theme::OwnVideo.wallpaper().is_none());
     }
 
     #[test]

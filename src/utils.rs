@@ -251,3 +251,59 @@ mod playtime_tests {
         assert_eq!(format_playtime(3600 * 2 + 60 * 15), "2 h 15 min");
     }
 }
+
+#[cfg(target_os = "linux")]
+const MARK_OF_A_REPLACED_FILE: &[u8] = b" (deleted)";
+
+pub fn running_executable() -> std::io::Result<std::path::PathBuf> {
+    std::env::current_exe().map(where_the_new_file_is)
+}
+
+#[cfg(target_os = "linux")]
+fn where_the_new_file_is(executable: std::path::PathBuf) -> std::path::PathBuf {
+    use std::os::unix::ffi::OsStrExt;
+    if executable.exists() {
+        return executable;
+    }
+    match executable
+        .as_os_str()
+        .as_bytes()
+        .strip_suffix(MARK_OF_A_REPLACED_FILE)
+    {
+        Some(path) => std::ffi::OsStr::from_bytes(path).into(),
+        None => executable,
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn where_the_new_file_is(executable: std::path::PathBuf) -> std::path::PathBuf {
+    executable
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod running_executable_tests {
+    use super::where_the_new_file_is;
+    use std::path::PathBuf;
+
+    #[test]
+    fn a_replaced_app_is_found_at_its_old_place() {
+        let found = |path: &str| where_the_new_file_is(PathBuf::from(path));
+        assert_eq!(
+            found("/nowhere/xylarblox (deleted)"),
+            PathBuf::from("/nowhere/xylarblox")
+        );
+        assert_eq!(
+            found("/nowhere/xylarblox"),
+            PathBuf::from("/nowhere/xylarblox")
+        );
+    }
+
+    #[test]
+    fn a_folder_that_really_has_that_name_is_kept() {
+        let folder =
+            std::env::temp_dir().join(format!("xylarblox-{} (deleted)", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        assert_eq!(where_the_new_file_is(folder.clone()), folder);
+        std::fs::remove_dir(&folder).unwrap();
+    }
+}

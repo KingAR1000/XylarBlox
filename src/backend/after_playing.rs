@@ -1,12 +1,15 @@
-use super::{account, cache, launch, prefix, side_windows};
+use super::{account, android, cache, launch, prefix, side_windows};
 use crate::state::AppState;
 use std::path::PathBuf;
 
-pub struct Cleanup {
-    prefix_directory: PathBuf,
-    log_file: PathBuf,
-    clears_traces: bool,
-    signs_out: bool,
+pub enum Cleanup {
+    InPrefix {
+        prefix_directory: PathBuf,
+        log_file: PathBuf,
+        clears_traces: bool,
+        signs_out: bool,
+    },
+    OfAndroid,
 }
 
 impl Cleanup {
@@ -23,24 +26,40 @@ impl Cleanup {
         Self::of(state, prefix_directory, log_file)
     }
 
+    pub fn wanted_on_android(state: &AppState) -> Option<Self> {
+        state
+            .clear_traces_after_playing()
+            .then_some(Self::OfAndroid)
+    }
+
     fn of(state: &AppState, prefix_directory: PathBuf, log_file: PathBuf) -> Option<Self> {
-        let cleanup = Self {
+        let clears_traces = state.clear_traces_after_playing();
+        let signs_out = state.sign_out_after_playing();
+        (clears_traces || signs_out).then_some(Self::InPrefix {
             prefix_directory,
             log_file,
-            clears_traces: state.clear_traces_after_playing(),
-            signs_out: state.sign_out_after_playing(),
-        };
-        (cleanup.clears_traces || cleanup.signs_out).then_some(cleanup)
+            clears_traces,
+            signs_out,
+        })
     }
 
     pub fn run(&self) -> Vec<String> {
         let mut failures = Vec::new();
-        if self.signs_out {
-            failures.extend(account::remove_session(&self.prefix_directory));
-        }
-        if self.clears_traces
-            && let Err(error) = cache::remove_traces(&self.prefix_directory, &self.log_file)
-        {
+        let traces = match self {
+            Self::InPrefix {
+                prefix_directory,
+                log_file,
+                clears_traces,
+                signs_out,
+            } => {
+                if *signs_out {
+                    failures.extend(account::remove_session(prefix_directory));
+                }
+                clears_traces.then(|| cache::remove_traces(prefix_directory, log_file))
+            }
+            Self::OfAndroid => Some(android::remove_traces()),
+        };
+        if let Some(Err(error)) = traces {
             failures.push(format!("{error:#}"));
         }
         failures

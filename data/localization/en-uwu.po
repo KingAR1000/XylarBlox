@@ -1526,6 +1526,10 @@ msgid "Runs Roblox in its own small display that you control. Not used for Studi
 msgstr "Wuns Roblox in its own smaww dispway that yuw contwow. Nyot used fow Studio ow VR~ owo"
 
 #: src/pages/settings/gamescope.rs
+msgid "Runs Roblox in its own small display that you control. Web pages, such as sign-in or buying Robux, can't open there, so Roblox starts without it until you've signed in"
+msgstr "Wuns Roblox in its own smaww dispway that yuw contwow. Web pages, such as sign-in ow buying Wobux, can't open thewe, so Roblox stawts without it untiw yuw've signed in~ owo"
+
+#: src/pages/settings/gamescope.rs
 msgid "Needs the gamescope package, which isn't installed"
 msgstr "Nyeeds da gamescope package, which isn't instawwed ^w^"
 
@@ -1616,6 +1620,14 @@ msgstr "Adaptive sync (VRR)~"
 #: src/pages/settings/gamescope.rs
 msgid "Needs a screen and a desktop that support it"
 msgstr "Nyeeds a scween and a desktop that suppowt it owo"
+
+#: src/pages/settings/gamescope.rs
+msgid "Scroll with the touchpad"
+msgstr "Scwoll with the touchpad"
+
+#: src/pages/settings/gamescope.rs
+msgid "The picture can tear while the camera moves"
+msgstr "The pictuwe can teaw whiwe the camewa moves owo"
 
 #: src/pages/settings/gamescope.rs
 #: src/pages/settings/performance.rs
@@ -3063,3 +3075,139 @@ msgstr "Youw own video~ uwu"
 #: src/xylarblox.rs
 msgid "Servers"
 msgstr "Sewvews"
+
+msgid "Fetching the Android runtime {version}"
+msgstr "Fetching da Android wuntime {version}"
+
+msgid "Setting up the Android runtime"
+msgstr "Setting up da Android wuntime"
+
+msgid "Fetching Roblox for Android {version}"
+msgstr "Fetching Roblox fow Android {version}"
+
+msgid "Setting up Roblox for Android {version}"
+msgstr "Setting up Roblox fow Android {version}"
+
+msgid "What runs Roblox"
+msgstr "What wuns Roblox"
+
+msgid "Runs Roblox's Android app with XylarBlox {version}, a community project. Roblox doesn't support it, so your account could be at risk. You sign in separately from Rosemary."
+msgstr "Wuns Roblox's Android app with XylarBlox {version}, a community pwoject. Roblox doesn't suppowt it, so youw account couwd be at wisk. You sign in sepawatewy fwom Rosemary."
+
+msgid "Installed version"
+msgstr "Instawwed vewsion"
+
+msgid "Roblox {roblox}. Updates arrive when you play."
+msgstr "Roblox {roblox}. Updates awwive when you pway."
+
+msgid "Not on this computer yet"
+msgstr "Not on this computew yet"
+
+msgid "Remove the Android runtime?"
+msgstr "Wemove da Android wuntime?"
+
+msgid "Your sign-in and Roblox settings stay. You can install it again whenever you like."
+msgstr "Youw sign-in and Roblox settings stay. You can instaww it again whenevew you wike."
+
+msgid "Automatic uses Vulkan and falls back to OpenGL ES when it isn't available."
+msgstr "Automatic uses Vulkan and fawws back to OpenGL ES when it isn't avaiwabwe."
+
+msgid "Frame pacing"
+msgstr "Fwame pacing"
+
+msgid "Smooth edges"
+msgstr "Smoof edges"
+
+msgid "Turn it off for more FPS with Vulkan. Edges look more jagged."
+msgstr "Turn it off fow mowe FPS wif Vulkan. Edges wook mowe jagged owo"
+
+msgid "Below 100 the game is less sharp but lighter on the graphics card."
+msgstr "Bewow 100 da game is wess shawp but wightew on da gwaphics cawd."
+
+msgid "Slow Roblox down in the background"
+msgstr "Swow Roblox down in da backgwound"
+
+msgid "Saves power while you aren't looking at the game."
+msgstr "Saves powew whiwe you awen't wooking at da game."
+
+msgid "Sound delay"
+msgstr "Sound deway"
+
+msgid "Go back to Normal if the sound crackles."
+msgstr "Go back to Nowmaw if da sound cwackwes."
+
+msgid "Window, sound &amp; controllers"
+msgstr "Window, sound &amp; contwowwews"
+
+msgid "You turned these on for Rosemary, and Android can't keep them: {options}"
+msgstr "You tuwned these on fow Rosemary, and Android can't keep them: {options}"
+
+msgid "Hiding files, blocking the microphone, telemetry and voice chat only work with Rosemary."
+msgstr "Hiding fiwes, bwocking da micwophone, tewemetwy and voice chat onwy wowk with Rosemary."
+
+msgid "Type flags as NAME=value. Roblox may ignore the ones outside its allowlist."
+msgstr "Type fwags as NAME=vawue. Roblox may ignowe da ones outside its awwowwist."
+
+msgid "Works with Vulkan"
+msgstr "Wowks with Vulkan"
+
+msgid "Needs Vulkan, chosen under Graphics"
+msgstr "Needs Vulkan, chosen undew Gwaphics"
+
+msgid "Short"
+msgstr "Showt"
+
+msgid "Shortest"
+msgstr "Showtest"
+
+msgid "Compact"
+msgstr "Compact"
+
+msgid "Hidden"
+msgstr "Hidden"
+
+msgid "When it's hidden"
+msgstr "When it's hidden"
+
+msgid "When I use another window"
+msgstr "When I use anothew window"
+
+msgid "Never"
+msgstr "Nevew"
+
+msgid "Studio always runs with Rosemary"
+msgstr "Studio awways wuns with Rosemary"
+
+msgid "Even frame timing at 60 FPS"
+msgstr "Even fwame timing at 60 FPS"
+
+msgid "With Vulkan and automatic frame pacing, holds early frames for up to 4 ms. This can add input delay."
+msgstr "With Vulkan and automatic fwame pacing, howds eawwy fwames fow up to 4 ms. This can add input deway."
+
+msgid "LOADING {percent}%"
+msgstr "WOADING {percent}%"
+
+msgid "INITIALIZING"
+msgstr "INITIAWIZING"
+
+#: src/pages/settings/account.rs
+msgid "The Android runtime keeps this sign-in. Sign out from inside Roblox"
+msgstr "The Andwoid wuntime keeps this sign-in. Sign out fwom inside Wobwox"
+
+msgid "An update is ready to install"
+msgstr "An update is weady to instaww uwu"
+
+msgid "Shows FPS and frame times inside the Roblox window. It can cost some FPS."
+msgstr "Shows FPS and fwame times inside the Wobwox window. It can cost some FPS owo"
+
+msgid "Lighter graphics"
+msgstr "Wightew gwaphics"
+
+msgid "Stops Roblox from raising its graphics by itself. More FPS, less detail."
+msgstr "Stops Wobwox fwom waising its gwaphics by itsewf. Mowe FPS, wess detaiw"
+
+msgid "Lower input delay"
+msgstr "Wowew input deway"
+
+msgid "With Vulkan, the mouse and keys answer sooner. Costs some FPS."
+msgstr "With Vulkan, the mouse and keys answew soonew. Costs some FPS uwu"

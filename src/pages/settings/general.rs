@@ -1,3 +1,7 @@
+#[cfg(target_os = "linux")]
+use super::android::{android_graphics_group, android_runtime_group, android_window_group};
+#[cfg(target_os = "linux")]
+use super::bound_rows::show_for;
 use super::bound_rows::{choice_row, switch_row};
 use super::discord_status::discord_group;
 #[cfg(target_os = "windows")]
@@ -24,6 +28,8 @@ use super::windows_checkup::windows_checkup_group;
 #[cfg(target_os = "windows")]
 use super::windows_performance::windows_performance_rows;
 use crate::localization::tr;
+#[cfg(target_os = "linux")]
+use crate::state::Runtime;
 use crate::state::{AppFont, AppState, LaunchMode, Theme};
 use adw::prelude::*;
 
@@ -67,18 +73,44 @@ pub fn general_section(state: &AppState) -> gtk::Box {
     section.append(&group);
     section.append(&discord_group(state));
     #[cfg(target_os = "linux")]
-    section.append(&rosemary_runtime_group(state));
+    add_for(
+        Runtime::Rosemary,
+        &section,
+        &rosemary_runtime_group(state),
+        state,
+    );
+    #[cfg(target_os = "linux")]
+    add_for(
+        Runtime::Android,
+        &section,
+        &android_runtime_group(state),
+        state,
+    );
     section.append(&performance);
     #[cfg(target_os = "windows")]
     section.append(&windows_checkup_group(state));
     #[cfg(target_os = "linux")]
-    section.append(&graphics_group(state));
+    add_for(Runtime::Rosemary, &section, &graphics_group(state), state);
+    #[cfg(target_os = "linux")]
+    add_for(
+        Runtime::Android,
+        &section,
+        &android_graphics_group(state),
+        state,
+    );
     #[cfg(target_os = "linux")]
     section.append(&vkbasalt_group(state));
     #[cfg(target_os = "linux")]
     section.append(&gamescope_group(state));
     #[cfg(target_os = "linux")]
-    section.append(&input_group(state));
+    add_for(Runtime::Rosemary, &section, &input_group(state), state);
+    #[cfg(target_os = "linux")]
+    add_for(
+        Runtime::Android,
+        &section,
+        &android_window_group(state),
+        state,
+    );
 
     section.append(&session_group(state));
     section.append(&support_group(state));
@@ -86,4 +118,10 @@ pub fn general_section(state: &AppState) -> gtk::Box {
     section.append(&display_group());
 
     section
+}
+
+#[cfg(target_os = "linux")]
+fn add_for(runtime: Runtime, section: &gtk::Box, group: &adw::PreferencesGroup, state: &AppState) {
+    show_for(runtime, group, state);
+    section.append(group);
 }

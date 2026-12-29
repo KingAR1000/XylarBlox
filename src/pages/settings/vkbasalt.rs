@@ -1,7 +1,7 @@
 use super::bound_rows::{number_row, switch_row};
 use crate::backend;
 use crate::localization::{tr, tr_format, translatable};
-use crate::state::{AppState, Client, Renderer};
+use crate::state::{AndroidGraphics, AppState, Client, Renderer, Runtime};
 use crate::utils::{is_running_in_flatpak, path_for_display};
 use adw::prelude::*;
 use gtk::glib;
@@ -43,7 +43,14 @@ pub fn vkbasalt_group(state: &AppState) -> adw::PreferencesGroup {
     }
 
     state.follow_properties(
-        &["renderer", "available-gpus", "vr", "vkbasalt"],
+        &[
+            "renderer",
+            "available-gpus",
+            "vr",
+            "vkbasalt",
+            "runtime",
+            "android-graphics",
+        ],
         glib::clone!(
             #[weak]
             enable,
@@ -53,7 +60,7 @@ pub fn vkbasalt_group(state: &AppState) -> adw::PreferencesGroup {
             antialiasing,
             move |state| {
                 let problem = problem(state);
-                enable.set_subtitle(problem.unwrap_or(tr("Works with the Metal renderer")));
+                enable.set_subtitle(problem.unwrap_or_else(|| what_it_works_with(state)));
                 enable.set_sensitive(problem.is_none() || state.vkbasalt());
                 for row in [
                     sharpness.upcast_ref::<gtk::Widget>(),
@@ -67,6 +74,13 @@ pub fn vkbasalt_group(state: &AppState) -> adw::PreferencesGroup {
     group
 }
 
+fn what_it_works_with(state: &AppState) -> &'static str {
+    match state.runtime() {
+        Runtime::Rosemary => tr("Works with the Metal renderer"),
+        Runtime::Android => tr("Works with Vulkan"),
+    }
+}
+
 fn problem(state: &AppState) -> Option<&'static str> {
     if !backend::vkbasalt_is_installed() {
         Some(if is_running_in_flatpak() {
@@ -74,6 +88,9 @@ fn problem(state: &AppState) -> Option<&'static str> {
         } else {
             tr("Install vkBasalt with your package manager first")
         })
+    } else if state.runtime() == Runtime::Android {
+        (state.android_graphics() == AndroidGraphics::OpenGlEs)
+            .then(|| tr("Needs Vulkan, chosen under Graphics"))
     } else if state.vr() || backend::renderer_for(state, Client::Player) == Renderer::OpenGl {
         Some(tr("Needs the Metal renderer, chosen under Graphics"))
     } else {

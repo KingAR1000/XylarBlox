@@ -6,6 +6,7 @@ pub mod version;
 use super::background::{run_quietly, run_task};
 use crate::localization::{tr, tr_format};
 use crate::state::AppState;
+use crate::utils::running_executable;
 use install_kind::InstallKind;
 use release::AvailableUpdate;
 use std::cell::{Cell, RefCell};
@@ -128,7 +129,7 @@ fn replace_appimage(state: &AppState, running_appimage: PathBuf) {
 }
 
 pub fn restart_into_settings(state: &AppState) {
-    let executable = running_appimage().map_or_else(std::env::current_exe, Ok);
+    let executable = running_appimage().map_or_else(running_executable, Ok);
     let error = match executable {
         Ok(executable) => replace_this_process(state, &executable, &["--settings"]),
         Err(error) => error,

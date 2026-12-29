@@ -1,4 +1,5 @@
 use super::advanced::advanced_section;
+use super::bound_rows::show_for;
 #[cfg(target_os = "linux")]
 use super::experimental::experimental_section;
 use super::general::general_section;
@@ -10,7 +11,7 @@ use super::studio::studio_section;
 #[cfg(target_os = "linux")]
 use super::vr::vr_section;
 use crate::localization::tr;
-use crate::state::AppState;
+use crate::state::{AppState, Runtime};
 use crate::utils::{is_running_in_flatpak, scrollable_filled_once_shown};
 use adw::prelude::*;
 use gtk::glib;
@@ -38,6 +39,17 @@ impl Sections<'_> {
         self.fills.push(lazy.fill);
         self.stack
             .add_titled_with_icon(&lazy.page, Some(name), title, icon_name)
+    }
+
+    fn add_for_rosemary(
+        &mut self,
+        name: &str,
+        title: &str,
+        icon_name: &str,
+        section: fn(&AppState) -> gtk::Box,
+    ) {
+        let page = self.add(name, title, icon_name, section);
+        show_for(Runtime::Rosemary, &page, self.state);
     }
 
     fn add_for_experts(
@@ -79,14 +91,14 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
         "video-display-symbolic",
         roblox_settings_section,
     );
-    sections.add(
+    sections.add_for_rosemary(
         "mods",
         tr("Mods"),
         "application-x-addon-symbolic",
         mods_section,
     );
     #[cfg(target_os = "linux")]
-    sections.add("vr", "VR", "input-gaming-symbolic", vr_section);
+    sections.add_for_rosemary("vr", "VR", "input-gaming-symbolic", vr_section);
     sections.add(
         "studio",
         "Studio",
@@ -102,7 +114,7 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
         );
     }
     #[cfg(target_os = "linux")]
-    sections.add(
+    sections.add_for_rosemary(
         "experimental",
         tr("Experimental Features"),
         "applications-science-symbolic",

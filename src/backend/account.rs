@@ -1,7 +1,7 @@
 use super::download::remove_directory_if_present;
 use super::{prefix, session_vault, web_window};
 use crate::localization::tr;
-use crate::state::AppState;
+use crate::state::{AppState, Runtime};
 use std::fs::{self, Permissions};
 use std::io;
 use std::os::unix::fs::PermissionsExt;
@@ -25,7 +25,8 @@ pub fn refresh(state: &AppState) {
     }
     let signed_in =
         prefix_directory.is_some_and(|prefix_directory| is_signed_in(&prefix_directory));
-    state.set_signed_in(signed_in);
+    state.set_signed_in(signed_in && state.runtime() == Runtime::Rosemary);
+    state.set_signed_in_on_android(session_vault::is_signed_in_on_android());
 }
 
 pub fn sign_out(state: &AppState) {
@@ -33,6 +34,13 @@ pub fn sign_out(state: &AppState) {
         state.report_error(tr(
             "Quit Roblox first. While it's open it would write the session back.",
         ));
+        return;
+    }
+    if state.runtime() == Runtime::Android {
+        if let Err(error) = session_vault::forget_android() {
+            state.report_error(&format!("Signing out failed:\n{error:#}"));
+        }
+        refresh(state);
         return;
     }
     let Some(prefix_directory) = prefix::directory_for(&state.prefix()) else {

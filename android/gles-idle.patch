@@ -1,0 +1,338 @@
+diff --git a/crates/cordial-runtime/src/android/glcount.rs b/crates/cordial-runtime/src/android/glcount.rs
+index 03470fd4..88b021e7 100644
+--- a/crates/cordial-runtime/src/android/glcount.rs
++++ b/crates/cordial-runtime/src/android/glcount.rs
+@@ -91,17 +91,24 @@ macro_rules! replace {
+ }
+ 
+ /// Counted, and kept apart from Cordial's own commits of the engine's surface.
+-extern "C" fn swap_buffers(a: *mut c_void, b: *mut c_void) -> *mut c_void {
++extern "C" fn swap_buffers(a: *mut c_void, b: *mut c_void) -> u32 {
+     static HOST: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+-    SWAP_BUFFERS.fetch_add(1, Ordering::Relaxed);
+     let f = *HOST.get_or_init(|| host("eglSwapBuffers") as usize);
+     if f == 0 {
+-        return std::ptr::null_mut(); // EGL_FALSE
++        return 0;
+     }
+     // SAFETY: resolved from the host for exactly this name; two pointers in,
+     // one register out.
+-    let f = unsafe { std::mem::transmute::<usize, extern "C" fn(*mut c_void, *mut c_void) -> *mut c_void>(f) };
+-    super::wayland::present_canvas(|| f(a, b))
++    let f = unsafe { std::mem::transmute::<usize, extern "C" fn(*mut c_void, *mut c_void) -> u32>(f) };
++    let result = super::wayland::present_canvas(|| f(a, b));
++    record_swap(&SWAP_BUFFERS, result);
++    result
++}
++
++fn record_swap(swaps: &AtomicU64, result: u32) {
++    if result != 0 {
++        swaps.fetch_add(1, Ordering::Relaxed);
++    }
+ }
+ 
+ // CORDIAL_SWAP_TIMES=1 prints a timestamp and how long each real
+@@ -109,7 +116,7 @@ extern "C" fn swap_buffers(a: *mut c_void, b: *mut c_void) -> *mut c_void {
+ // this is how swap pacing is seen.
+ static SWAP_TRACE_T0: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+ 
+-extern "C" fn swap_buffers_timed(a: *mut c_void, b: *mut c_void) -> *mut c_void {
++extern "C" fn swap_buffers_timed(a: *mut c_void, b: *mut c_void) -> u32 {
+     let t0 = *SWAP_TRACE_T0.get_or_init(std::time::Instant::now);
+     let before = t0.elapsed().as_secs_f64();
+     let r = swap_buffers(a, b);
+@@ -118,6 +125,10 @@ extern "C" fn swap_buffers_timed(a: *mut c_void, b: *mut c_void) -> *mut c_void
+     r
+ }
+ 
++pub(super) fn swap_override() -> (&'static str, *mut c_void) {
++    ("eglSwapBuffers", swap_buffers as *const () as *mut c_void)
++}
++
+ pub fn overrides() -> Vec<(&'static str, *mut c_void)> {
+     let mut v = vec![
+         forward!(MAKE_CURRENT, "eglMakeCurrent", (a, b, c, d)),
+@@ -130,7 +141,21 @@ pub fn overrides() -> Vec<(&'static str, *mut c_void)> {
+     if std::env::var_os("CORDIAL_SWAP_TIMES").is_some() {
+         v.push(("eglSwapBuffers", swap_buffers_timed as *const () as *mut c_void));
+     } else {
+-        v.push(("eglSwapBuffers", swap_buffers as *const () as *mut c_void));
++        v.push(swap_override());
+     }
+     v
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn only_successful_swaps_advance_startup() {
++        let count = AtomicU64::new(0);
++        record_swap(&count, 0);
++        assert_eq!(count.load(Ordering::Relaxed), 0);
++        record_swap(&count, 1);
++        assert_eq!(count.load(Ordering::Relaxed), 1);
++    }
++}
+diff --git a/crates/cordial-runtime/src/android/looper.rs b/crates/cordial-runtime/src/android/looper.rs
+index 8146e8b1..17771da1 100644
+--- a/crates/cordial-runtime/src/android/looper.rs
++++ b/crates/cordial-runtime/src/android/looper.rs
+@@ -5,6 +5,7 @@
+ //! at once makes the engine's main loop spin, and one that never returns hangs
+ //! it. Android builds it on epoll and an eventfd, and so does this.
+ 
++use super::rest::Rest;
+ use std::cell::RefCell;
+ use std::ffi::{c_int, c_void};
+ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+@@ -201,14 +202,6 @@ pub const POLL_CALLBACK: c_int = -2;
+ pub const POLL_TIMEOUT: c_int = -3;
+ pub const POLL_ERROR: c_int = -4;
+ 
+-/// Microseconds an idle zero-timeout poll sleeps before looking again. The
+-/// engine calls `ALooper_pollOnce(0)` in a tight loop that otherwise costs a
+-/// whole core (`docs/analysis/startup-and-idle-cost.md`). It must still look,
+-/// because this looper carries the Wayland connection and input descriptors.
+-/// 250 is a thirtieth of a 120 fps frame and caps the syscalls at 4000 a
+-/// second. `CORDIAL_POLL_COALESCE_US=0` turns it off, which is the control.
+-const ZERO_TIMEOUT_COALESCE_US_DEFAULT: u64 = 250;
+-
+ /// Empty zero-timeout polls in a row before the loop counts as idle: high enough
+ /// never to slow a burst during a frame, low enough to catch a spin within a
+ /// fraction of a millisecond.
+@@ -220,25 +213,8 @@ const IDLE_SPIN_THRESHOLD: u64 = 64;
+ /// went on happening with this gate in place (`docs/analysis/log-startup.md`).
+ const BACKOFF_AFTER_PRESENTS: u64 = 120;
+ 
+-#[repr(C)]
+-struct Timespec {
+-    tv_sec: i64,
+-    tv_nsec: i64,
+-}
+-
+-extern "C" {
+-    fn nanosleep(req: *const Timespec, rem: *mut Timespec) -> c_int;
+-}
+-
+-fn zero_timeout_coalesce_ns() -> u64 {
+-    static NS: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+-    *NS.get_or_init(|| {
+-        std::env::var("CORDIAL_POLL_COALESCE_US")
+-            .ok()
+-            .and_then(|v| v.trim().parse::<u64>().ok())
+-            .unwrap_or(ZERO_TIMEOUT_COALESCE_US_DEFAULT)
+-            * 1_000
+-    })
++fn past_startup(vulkan_presents: u64, egl_swaps: u64) -> bool {
++    vulkan_presents.max(egl_swaps) >= BACKOFF_AFTER_PRESENTS
+ }
+ 
+ /// Zero-timeout polls that slept first.
+@@ -340,8 +316,12 @@ pub static LOOPERS: Mutex<Vec<&'static LooperStats>> = Mutex::new(Vec::new());
+ /// Milliseconds since the first looper was created. Started lazily so a run
+ /// that never makes one pays nothing.
+ pub fn clock_ms() -> u64 {
++    clock_ns() / 1_000_000
++}
++
++pub fn clock_ns() -> u64 {
+     static START: OnceLock<std::time::Instant> = OnceLock::new();
+-    START.get_or_init(std::time::Instant::now).elapsed().as_millis() as u64
++    START.get_or_init(std::time::Instant::now).elapsed().as_nanos() as u64
+ }
+ 
+ pub struct Looper {
+@@ -352,9 +332,10 @@ pub struct Looper {
+     registrations: RefCell<Vec<Registration>>,
+     refs: AtomicUsize,
+     /// Empty zero-timeout polls in a row, which drives the idle backoff (see
+-    /// [`ZERO_TIMEOUT_COALESCE_US_DEFAULT`]). Atomic because `ALooper_wake`
++    /// [`Rest`]). Atomic because `ALooper_wake`
+     /// resets it from other threads.
+     empty_zero_streak: AtomicU64,
++    rest: Rest,
+ }
+ 
+ thread_local! {
+@@ -394,6 +375,7 @@ impl Looper {
+             registrations: RefCell::new(Vec::new()),
+             refs: AtomicUsize::new(1),
+             empty_zero_streak: AtomicU64::new(0),
++            rest: Rest::default(),
+         }));
+ 
+         let mut ev = EpollEvent { events: EPOLLIN, data: looper.wake as u64 };
+@@ -1468,17 +1450,17 @@ extern "C" fn looper_poll_once(
+     // each call cheaper does not help, since the loop free-runs
+     // (`docs/analysis/startup-and-idle-cost.md`): once enough polls in a row are
+     // empty, sleep before looking. Any event or wake resets the streak.
+-    let backoff_ns = zero_timeout_coalesce_ns();
++    let (vulkan_presents, egl_swaps) = (
++        super::glcount::QUEUE_PRESENT.load(Ordering::Relaxed),
++        super::glcount::SWAP_BUFFERS.load(Ordering::Relaxed),
++    );
+     if timeout_millis == 0
+-        && backoff_ns > 0
+-        && super::glcount::QUEUE_PRESENT.load(Ordering::Relaxed) >= BACKOFF_AFTER_PRESENTS
++        && Rest::is_on()
++        && past_startup(vulkan_presents, egl_swaps)
+         && l.empty_zero_streak.load(Ordering::Relaxed) >= IDLE_SPIN_THRESHOLD
+     {
+         POLLS_COALESCED.fetch_add(1, Ordering::Relaxed);
+-        // SAFETY: a plain relative sleep on this thread; the struct is
+-        // fully initialised and the call cannot fail in a way that matters.
+-        let ts = Timespec { tv_sec: 0, tv_nsec: backoff_ns as i64 };
+-        unsafe { nanosleep(&ts, std::ptr::null_mut()) };
++        l.rest.wait_for_events(l.epoll, vulkan_presents.saturating_add(egl_swaps));
+     }
+ 
+     let mut events = [EpollEvent { events: 0, data: 0 }; 16];
+@@ -1721,6 +1703,15 @@ impl ThrottleWatch {
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn idle_backoff_waits_for_either_renderer_to_pass_startup() {
++        assert!(!past_startup(0, 0));
++        assert!(!past_startup(119, 119));
++        assert!(past_startup(120, 0));
++        assert!(past_startup(0, 120));
++        assert!(past_startup(0, u64::MAX));
++    }
++
+     #[test]
+     fn health_line_carries_the_frame_interval_distribution() {
+         let pacing = "frames n=1024 p50=13.3ms p95=14.1ms p99=29.8ms max=51.2ms median_fps=75";
+diff --git a/crates/cordial-runtime/src/android/mod.rs b/crates/cordial-runtime/src/android/mod.rs
+index 8b9ea910..80ced0ab 100644
+--- a/crates/cordial-runtime/src/android/mod.rs
++++ b/crates/cordial-runtime/src/android/mod.rs
+@@ -24,6 +24,7 @@ pub mod gpu_choice;
+ pub mod image_reader;
+ pub mod input;
+ pub mod looper;
++mod rest;
+ pub mod surface_params;
+ pub mod system;
+ pub mod text_geometry;
+@@ -384,6 +385,8 @@ pub fn overrides() -> Vec<(&'static str, *mut c_void)> {
+     });
+     if std::env::var_os("CORDIAL_COUNT_GL").is_some() {
+         v.extend(glcount::overrides());
++    } else {
++        v.push(glcount::swap_override());
+     }
+     v
+ }
+diff --git a/crates/cordial-runtime/src/android/rest.rs b/crates/cordial-runtime/src/android/rest.rs
+new file mode 100644
+index 00000000..fc1b7fd3
+--- /dev/null
++++ b/crates/cordial-runtime/src/android/rest.rs
+@@ -0,0 +1,104 @@
++use std::ffi::c_int;
++use std::sync::atomic::{AtomicU64, Ordering};
++use std::sync::OnceLock;
++
++const SHORTEST_NS: u64 = 250_000;
++const LONGEST_NS: u64 = 1_000_000;
++const RESTS_PER_FRAME: u64 = 16;
++const FIXED_LENGTH_SETTING: &str = "CORDIAL_POLL_COALESCE_US";
++
++#[derive(Default)]
++pub struct Rest {
++    frames: AtomicU64,
++    last_frame_ns: AtomicU64,
++    length: AtomicU64,
++}
++
++impl Rest {
++    pub fn is_on() -> bool {
++        fixed_length_ns() != Some(0)
++    }
++
++    pub fn wait_for_events(&self, epoll: c_int, frames: u64) {
++        let now_ns = super::looper::clock_ns();
++        let adapted_ns = self.length_ns(frames, now_ns);
++        sleep_until_ready(epoll, fixed_length_ns().unwrap_or(adapted_ns));
++    }
++
++    fn length_ns(&self, frames: u64, now_ns: u64) -> u64 {
++        let new_frames = frames.saturating_sub(self.frames.load(Ordering::Relaxed));
++        if new_frames > 0 {
++            let since_last_ns = now_ns.saturating_sub(self.last_frame_ns.load(Ordering::Relaxed));
++            self.frames.store(frames, Ordering::Relaxed);
++            self.last_frame_ns.store(now_ns, Ordering::Relaxed);
++            self.length.store(since_last_ns / new_frames / RESTS_PER_FRAME, Ordering::Relaxed);
++        }
++        self.length.load(Ordering::Relaxed).clamp(SHORTEST_NS, LONGEST_NS)
++    }
++}
++
++fn fixed_length_ns() -> Option<u64> {
++    static FIXED: OnceLock<Option<u64>> = OnceLock::new();
++    *FIXED.get_or_init(|| {
++        let microseconds: u64 = std::env::var(FIXED_LENGTH_SETTING).ok()?.trim().parse().ok()?;
++        microseconds.checked_mul(1_000)
++    })
++}
++
++fn sleep_until_ready(epoll: c_int, length_ns: u64) {
++    let mut ready = libc::pollfd { fd: epoll, events: libc::POLLIN, revents: 0 };
++    let length = libc::timespec {
++        tv_sec: (length_ns / 1_000_000_000) as libc::time_t,
++        tv_nsec: (length_ns % 1_000_000_000) as libc::c_long,
++    };
++    // SAFETY: one live descriptor entry and a fully initialised timeout.
++    unsafe { libc::ppoll(&mut ready, 1, &length, std::ptr::null()) };
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use std::time::{Duration, Instant};
++
++    const SECOND_NS: u64 = 1_000_000_000;
++
++    fn length_at(frames_per_second: u64) -> u64 {
++        let rest = Rest::default();
++        (1..=10).fold(0, |_, frame| rest.length_ns(frame, frame * SECOND_NS / frames_per_second))
++    }
++
++    #[test]
++    fn a_rest_never_takes_more_than_a_small_part_of_a_frame() {
++        assert_eq!(length_at(30), LONGEST_NS);
++        assert_eq!(length_at(60), LONGEST_NS);
++        assert_eq!(length_at(120), 520_833);
++        assert_eq!(length_at(300), SHORTEST_NS);
++        assert_eq!(length_at(1000), SHORTEST_NS);
++    }
++
++    #[test]
++    fn frames_missed_between_two_rests_are_counted() {
++        let rest = Rest::default();
++        rest.length_ns(10, SECOND_NS);
++        assert_eq!(rest.length_ns(12, SECOND_NS + 2 * SECOND_NS / 120), 520_833);
++        assert_eq!(rest.length_ns(12, SECOND_NS * 9), 520_833);
++    }
++
++    #[test]
++    fn an_event_ends_the_rest_early() {
++        // SAFETY: plain descriptors, checked and closed here.
++        unsafe {
++            let (epoll, wake) = (libc::epoll_create1(0), libc::eventfd(1, 0));
++            assert!(epoll >= 0 && wake >= 0);
++            let mut event = libc::epoll_event { events: libc::EPOLLIN as u32, u64: 0 };
++            assert_eq!(libc::epoll_ctl(epoll, libc::EPOLL_CTL_ADD, wake, &mut event), 0);
++            let start = Instant::now();
++            sleep_until_ready(epoll, 5 * SECOND_NS);
++            assert!(start.elapsed() < Duration::from_secs(2));
++            libc::close(wake);
++            sleep_until_ready(epoll, 2_000_000);
++            assert!(start.elapsed() >= Duration::from_millis(2));
++            libc::close(epoll);
++        }
++    }
++}

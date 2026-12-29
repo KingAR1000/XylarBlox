@@ -1,5 +1,5 @@
 use crate::localization::{tr, translatable};
-use crate::state::{AppState, Choice};
+use crate::state::{AppState, Choice, Runtime};
 use adw::prelude::*;
 use gtk::glib;
 use std::cell::Cell;
@@ -109,6 +109,14 @@ pub fn show_when<T: glib::value::ValueType>(
     state
         .bind_property(property, widget, "visible")
         .transform_to(move |_, value: T| Some(is_shown(value)))
+        .sync_create()
+        .build();
+}
+
+pub fn show_for(runtime: Runtime, target: &impl IsA<glib::Object>, state: &AppState) {
+    state
+        .bind_property("runtime", target, "visible")
+        .transform_to(move |_, chosen: Runtime| Some(chosen == runtime))
         .sync_create()
         .build();
 }

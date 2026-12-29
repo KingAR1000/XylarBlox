@@ -9,7 +9,7 @@ use super::{
     selected_runner, session_vault, vpn_guard,
 };
 use crate::localization::{tr, tr_format};
-use crate::state::{AppState, Client};
+use crate::state::{AppState, Client, Runtime};
 use anyhow::Context;
 use gtk::{gio, glib};
 use nix::sys::signal::Signal;
@@ -35,7 +35,10 @@ thread_local! {
 }
 
 pub fn can_open(state: &AppState) -> bool {
-    state.is_running(Client::Player) && !state.stopping() && !state.busy()
+    state.runtime() == Runtime::Rosemary
+        && state.is_running(Client::Player)
+        && !state.stopping()
+        && !state.busy()
 }
 
 pub fn open(state: &AppState, account: &str) {

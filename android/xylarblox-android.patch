@@ -1,0 +1,626 @@
+diff --git a/crates/cordial-host-core/src/branding.rs b/crates/cordial-host-core/src/branding.rs
+index dbf33b07..59af9f41 100644
+--- a/crates/cordial-host-core/src/branding.rs
++++ b/crates/cordial-host-core/src/branding.rs
+@@ -64,7 +64,7 @@ pub const BRAND_ENV: &str = "CORDIAL_BRAND";
+ pub fn resolve(override_value: Option<&str>, month: u32, day: u32) -> Brand {
+     match override_value.map(str::trim) {
+         Some(v) if v.eq_ignore_ascii_case("frostbite") => Brand::Frostbite,
+-        Some(v) if v.eq_ignore_ascii_case("cordial") => Brand::Cordial,
++        Some(v) if v.eq_ignore_ascii_case("cordial") || v.eq_ignore_ascii_case("xylarblox") => Brand::Cordial,
+         // A value nobody recognises is not an error worth refusing a launch
+         // over. It falls through to the date, which is what an unset variable
+         // does, so a typo behaves like not having asked.
+@@ -214,6 +214,7 @@ mod tests {
+         assert_eq!(resolve(Some("frostbite"), 6, 15), Brand::Frostbite);
+         // On the day itself, asked for the ordinary thing -- which is what
+         // somebody debugging a screenshot on April 1st needs.
++        assert_eq!(resolve(Some("xylarblox"), 12, 25), Brand::Cordial);
+         assert_eq!(resolve(Some("cordial"), 4, 1), Brand::Cordial);
+         // Case and whitespace, because this gets typed by hand.
+         assert_eq!(resolve(Some("  FrostBite "), 6, 15), Brand::Frostbite);
+diff --git a/crates/cordial-host-core/src/profile.rs b/crates/cordial-host-core/src/profile.rs
+index 5f5337ce..67566642 100644
+--- a/crates/cordial-host-core/src/profile.rs
++++ b/crates/cordial-host-core/src/profile.rs
+@@ -323,7 +323,8 @@ impl Holder {
+     /// narrow: a button that ends whatever has the file open will one day end
+     /// something else.
+     pub fn is_cordial(&self) -> bool {
+-        self.command.contains("cordial-run")
++        std::fs::read_link(format!("/proc/{}/exe", self.pid)).is_ok_and(|exe| is_xylarblox_binary(&exe))
++            || self.command.contains("cordial-run")
+             || self.command.contains("cordial-rosemary")
+             || self.command.contains("cordial-session")
+             || self.rosemary_prefix().is_some_and(|p| p.contains("/cordial/profiles/"))
+@@ -404,7 +405,7 @@ impl Holder {
+     pub fn ask_to_stop(&self) -> Result<(), String> {
+         if !self.is_cordial() {
+             return Err(format!(
+-                "process {} is not a Cordial client, so Cordial will not close it: {}",
++                "process {} is not an Android runtime client, so XylarBlox will not close it: {}",
+                 self.pid, self.command
+             ));
+         }
+@@ -427,7 +428,7 @@ impl Holder {
+     pub fn force_stop(&self) -> Result<(), String> {
+         if !self.is_cordial() {
+             return Err(format!(
+-                "process {} is not a Cordial client, so Cordial will not close it: {}",
++                "process {} is not an Android runtime client, so XylarBlox will not close it: {}",
+                 self.pid, self.command
+             ));
+         }
+@@ -567,14 +568,14 @@ impl Error {
+                 "A profile is one account's Roblox storage, and two clients writing one \
+                  storage directory corrupt it (ADR-012). This is a refusal, not a crash.\n\n\
+                  To run a second client alongside the first, give it a profile of its own:\n\
+-                 \n    cordial-run --profile <another-name> ...\n\n\
++                 \n    xylarblox-android --profile <another-name> ...\n\n\
+                  or a whole data root of its own, which is what this repository asks agents \
+                  and test runs to do:\n\
+                  \n    XDG_DATA_HOME=~/.cache/cordial-<yours>/data \\\n    \
+                  XDG_CACHE_HOME=~/.cache/cordial-<yours>/cache \\\n    \
+-                 XDG_CONFIG_HOME=~/.cache/cordial-<yours>/config cordial-run ...\n\n\
++                 XDG_CONFIG_HOME=~/.cache/cordial-<yours>/config xylarblox-android ...\n\n\
+                  To take this profile back instead, close the client holding it — named \
+-                 above, when Cordial could see which process that is.",
++                 above, when XylarBlox could see which process that is.",
+             ),
+             Error::Unusable(_) => None,
+         }
+@@ -585,7 +586,7 @@ impl std::fmt::Display for Error {
+     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+         match self {
+             Error::Busy(name, holder) => {
+-                write!(f, "profile {name:?} is already open in another Cordial client")?;
++                write!(f, "profile {name:?} is already open in another XylarBlox client")?;
+                 if let Some(holder) = holder {
+                     write!(f, " (process {}", holder.pid)?;
+                     if let Some(text) = holder.running_for_text() {
+@@ -802,7 +803,7 @@ pub fn downgrade_warning(last: Option<&str>, target: &str) -> Option<String> {
+     (cordial_update::store::compare(target, last) == std::cmp::Ordering::Less).then(|| {
+         format!(
+             "This profile last ran Roblox {last}. An older build may not understand what a newer \
+-             one saved. Cordial has not measured what happens; Settings, Roblox, Stored data \
++             one saved. XylarBlox has not measured what happens; Settings, Roblox, Stored data \
+              clears it."
+         )
+     })
+@@ -1016,9 +1017,18 @@ fn a_client_is_running_in(proc_root: &Path, own_pid: u32) -> bool {
+     })
+ }
+ 
++fn is_xylarblox_binary(exe: &Path) -> bool {
++    exe.file_name().and_then(|n| n.to_str()).is_some_and(|name| {
++        name.strip_suffix(" (deleted)").unwrap_or(name) == "xylarblox-android"
++    })
++}
++
+ /// A binary replaced by an upgrade reads ` (deleted)`, and Nix's wrapper runs
+ /// the real one as `.cordial-run-wrapped`.
+ fn is_client_binary(exe: &Path) -> bool {
++    if is_xylarblox_binary(exe) {
++        return true;
++    }
+     exe.file_name().and_then(|n| n.to_str()).is_some_and(|name| {
+         matches!(name.strip_suffix(" (deleted)").unwrap_or(name), "cordial-run" | ".cordial-run-wrapped")
+     })
+@@ -1660,7 +1670,7 @@ mod tests {
+         let holder =
+             Holder { pid: 649889, command: "/usr/bin/grep -r something".into(), running_for: None, prefix: None };
+         let err = holder.force_stop().expect_err("a stranger's process must be refused");
+-        assert!(err.contains("not a Cordial client"), "{err}");
++        assert!(err.contains("not an Android runtime client"), "{err}");
+     }
+ 
+     #[test]
+@@ -1917,6 +1927,10 @@ mod tests {
+         process("self", "cordial-run", "/usr/bin/cordial-run");
+         process("8", "Main", "/usr/bin/cordial-shell");
+         assert!(!running());
++        for exe in ["/app/bin/xylarblox-android", "/app/bin/xylarblox-android (deleted)"] {
++            process("9", "Main", exe);
++            assert!(running(), "{exe}");
++        }
+         for exe in ["/app/bin/cordial-run", "/usr/bin/cordial-run (deleted)", "/nix/bin/.cordial-run-wrapped"] {
+             process("9", "Main", exe);
+             assert!(running(), "{exe}");
+diff --git a/crates/cordial-host-core/src/secrets.rs b/crates/cordial-host-core/src/secrets.rs
+index 426635e0..a9d74ac8 100644
+--- a/crates/cordial-host-core/src/secrets.rs
++++ b/crates/cordial-host-core/src/secrets.rs
+@@ -82,6 +82,13 @@ pub enum Kind {
+     WebCookies,
+ }
+ 
++#[test]
++fn xylarblox_labels_keep_the_storage_name() {
++    assert_eq!(Kind::Identity.name(), "identity");
++    assert_eq!(Kind::Identity.label(Path::new("/")), "XylarBlox: Roblox identity");
++    assert_eq!(Kind::Identity.label(Path::new("/demo")), r#"XylarBlox: Roblox identity for profile "demo""#);
++}
++
+ impl Kind {
+     pub const fn name(self) -> &'static str {
+         match self {
+@@ -96,8 +103,8 @@ impl Kind {
+     fn label(self, dir: &Path) -> String {
+         let profile = dir.file_name().map(|n| n.to_string_lossy().into_owned());
+         match profile {
+-            Some(p) => format!("Cordial: Roblox {} for profile {p:?}", self.name()),
+-            None => format!("Cordial: Roblox {}", self.name()),
++            Some(p) => format!("XylarBlox: Roblox {} for profile {p:?}", self.name()),
++            None => format!("XylarBlox: Roblox {}", self.name()),
+         }
+     }
+ }
+diff --git a/crates/cordial-host-core/src/secrets/choice.rs b/crates/cordial-host-core/src/secrets/choice.rs
+index 6a1a0813..6eebbdeb 100644
+--- a/crates/cordial-host-core/src/secrets/choice.rs
++++ b/crates/cordial-host-core/src/secrets/choice.rs
+@@ -137,7 +137,7 @@ pub(super) fn local_attributes(dir: &Path) -> HashMap<String, String> {
+ 
+ pub(super) fn local_label(dir: &Path, key: &str) -> String {
+     let profile = dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+-    format!("Cordial: Roblox local storage ({key}) for profile {profile:?}")
++    format!("XylarBlox: Roblox local storage ({key}) for profile {profile:?}")
+ }
+ 
+ fn file_values(dir: &Path) -> Result<Values, String> {
+diff --git a/crates/cordial-runtime/src/android/accessibility.rs b/crates/cordial-runtime/src/android/accessibility.rs
+index b8f89365..1d93a6fc 100644
+--- a/crates/cordial-runtime/src/android/accessibility.rs
++++ b/crates/cordial-runtime/src/android/accessibility.rs
+@@ -171,7 +171,7 @@ struct RootAccessible {
+ impl RootAccessible {
+     #[zbus(property, name = "Name")]
+     fn name(&self) -> String {
+-        "Cordial".to_string()
++        "XylarBlox".to_string()
+     }
+     #[zbus(property, name = "Description")]
+     fn description(&self) -> String {
+@@ -260,7 +260,7 @@ struct RootApplication {
+ impl RootApplication {
+     #[zbus(property, name = "ToolkitName")]
+     fn toolkit_name(&self) -> String {
+-        "Cordial".to_string()
++        "XylarBlox".to_string()
+     }
+     #[zbus(property, name = "Version")]
+     fn version(&self) -> String {
+@@ -744,7 +744,7 @@ mod tests {
+         )
+         .expect("the root Application object should answer a property read");
+         let toolkit: String = toolkit.try_into().expect("ToolkitName is a string");
+-        assert_eq!(toolkit, "Cordial");
++        assert_eq!(toolkit, "XylarBlox");
+     }
+ 
+     /// The engine publishes no nodes in an ordinary client, so nothing else runs
+diff --git a/crates/cordial-runtime/src/android/image_reader.rs b/crates/cordial-runtime/src/android/image_reader.rs
+index bad864b9..6199aea7 100644
+--- a/crates/cordial-runtime/src/android/image_reader.rs
++++ b/crates/cordial-runtime/src/android/image_reader.rs
+@@ -40,7 +40,7 @@ extern "C" fn reader_new_with_usage(
+         tracing::warn!(
+             target: "media",
+             "AImageReader_newWithUsage({width}x{height}, format {format:#x}, usage {usage:#x}, \
+-             {max_images} images) refused with AMEDIA_ERROR_UNSUPPORTED: Cordial has no image reader"
++             {max_images} images) refused with AMEDIA_ERROR_UNSUPPORTED: XylarBlox has no image reader"
+         );
+     }
+     refuse(reader, AMEDIA_ERROR_UNSUPPORTED)
+@@ -79,7 +79,7 @@ extern "C" fn codec_create_by_name(name: *const c_char) -> *mut c_void {
+     let name = unsafe { borrow_request(name) };
+     if name.is_some() && !CODEC_REPORTED.swap(true, Ordering::Relaxed) {
+         let name = lossy_or_null(name);
+-        tracing::warn!(target: "media", "AMediaCodec_createCodecByName({name}) returned null: Cordial has no media codec");
++        tracing::warn!(target: "media", "AMediaCodec_createCodecByName({name}) returned null: XylarBlox has no media codec");
+     }
+     std::ptr::null_mut()
+ }
+diff --git a/crates/cordial-runtime/src/android/window.rs b/crates/cordial-runtime/src/android/window.rs
+index fa6c3961..e9f7cc6d 100644
+--- a/crates/cordial-runtime/src/android/window.rs
++++ b/crates/cordial-runtime/src/android/window.rs
+@@ -580,8 +580,13 @@ unsafe fn set_window_properties(
+ 
+         // WM_CLASS, for window rules, capture tools and the desktop entry
+         // (ADR-009); a test holds it equal to the .desktop file.
+-        let res_name = CString::new(WM_RES_NAME).unwrap_or_default();
+-        let res_class = CString::new(WM_RES_CLASS).unwrap_or_default();
++        let (name, class) = if std::env::var_os("XYLARBLOX_ANDROID_TITLE").is_some() {
++            ("xylarblox-android", "org.xylarblox.XylarBlox")
++        } else {
++            (WM_RES_NAME, WM_RES_CLASS)
++        };
++        let res_name = CString::new(name).unwrap_or_default();
++        let res_class = CString::new(class).unwrap_or_default();
+         let mut class =
+             XClassHint { res_name: res_name.as_ptr() as *mut c_char, res_class: res_class.as_ptr() as *mut c_char };
+         (xlib.set_class_hint)(display, w, &mut class);
+diff --git a/crates/cordial-runtime/src/bin/load/args.rs b/crates/cordial-runtime/src/bin/load/args.rs
+index 7ac7f823..cadbabff 100644
+--- a/crates/cordial-runtime/src/bin/load/args.rs
++++ b/crates/cordial-runtime/src/bin/load/args.rs
+@@ -25,7 +25,7 @@ pub(crate) struct Options {
+ }
+ 
+ pub(crate) const USAGE: &str = "\
+-usage: cordial-load --lib-dir <dir> [options]
++usage: xylarblox-android --lib-dir <dir> [options]
+ 
+   --lib-dir <dir>   directory holding the APK's lib/<abi>/ objects
+   --library <name>  object to load (default: libroblox.so)
+@@ -40,7 +40,7 @@ usage: cordial-load --lib-dir <dir> [options]
+                     use ~/.config/cordial/flags.json (see CONTRIBUTING.md)
+   --gl-probe        bring up GLES2 through the symbol table and read a pixel back
+   --window <secs>   GL PROBE ONLY: open a window and draw a gradient for <secs>.
+-                    This is Cordial's own test pattern, not Roblox rendering.
++                    This is XylarBlox's own test pattern, not Roblox rendering.
+   --profile <name>  which profile's storage, flags and plugin grants to run
+                     against; the one named default when this is not given.
+                     One client at a time per profile, held by a lock for the
+@@ -57,7 +57,7 @@ usage: cordial-load --lib-dir <dir> [options]
+   --game-activity   implies --jni-onload; bring Roblox up and hand it a surface
+   --app-bridge      implies --game-activity, for a build with no GameActivity
+                     (the Quest build exports no initializeNativeCode). Runs the
+-                    same bring-up with Cordial delivering the settings itself,
++                    same bring-up with XylarBlox delivering the settings itself,
+                     as ActivityNativeMain's Java does, and the surface through
+                     the app bridge alone
+   --join-url <url>  a roblox-player:// or roblox:// link from a browser click,
+@@ -137,7 +137,7 @@ env:
+                                      scale, which is what Settings sends.
+                                      Defaults to 100%; lower is cheaper and
+                                      blurrier
+-  CORDIAL_PLATFORM_NAME=<name>       what Cordial answers when the engine asks
++  CORDIAL_PLATFORM_NAME=<name>       what XylarBlox answers when the engine asks
+                                      which platform it is on. Defaults to the
+                                      device profile's: Android for roblox-app (the
+                                      default) and android-tablet, Windows for
+@@ -250,7 +250,7 @@ env:
+                                      behave as though the GPU were NVIDIA's (or
+                                      as another vendor id) for the code that is
+                                      gated on it, optionally with that driver
+-                                     version. Changes what Cordial decides and
++                                     version. Changes what XylarBlox decides and
+                                      nothing the engine sees. A test-only
+                                      substitute for hardware this project lacks;
+                                      see docs/adr/ADR-046-nvidia-is-gated-on-
+diff --git a/crates/cordial-runtime/src/bin/load/bootstrap.rs b/crates/cordial-runtime/src/bin/load/bootstrap.rs
+index 1a22ec2c..fea398f7 100644
+--- a/crates/cordial-runtime/src/bin/load/bootstrap.rs
++++ b/crates/cordial-runtime/src/bin/load/bootstrap.rs
+@@ -433,7 +433,7 @@ pub(crate) extern "C" fn run_bootstrap() {
+             "nativeInitClientSettings is NOT EXPORTED by this libroblox.so, so its \
+              flags cannot be delivered and the engine will abort with \"Can't initialize \
+              the TaskScheduler before flags have been loaded\". This is a Roblox build \
+-             Cordial does not know how to start."
++             XylarBlox does not know how to start."
+         );
+         // Roblox renaming a JNI method or moving it to another class is the ordinary
+         // reason a name stops resolving, and this command shows the new one.
+diff --git a/crates/cordial-runtime/src/bin/load/early.rs b/crates/cordial-runtime/src/bin/load/early.rs
+index 81fb8cdb..efa8817b 100644
+--- a/crates/cordial-runtime/src/bin/load/early.rs
++++ b/crates/cordial-runtime/src/bin/load/early.rs
+@@ -5,11 +5,22 @@ use std::process::ExitCode;
+ 
+ use crate::args::{parse, Options, USAGE};
+ 
++const XYLARBLOX_SETTINGS: [&str; 16] = [
++    "PROFILE_ROOT", "SHELL_CONFIG", "PLUGIN_DIR", "SECRET_STORE", "BRAND",
++    "GAMEMODE", "GAMEPAD", "PRESENT_MODE", "GRAPHICS", "AUDIO_LATENCY",
++    "TITLE_BAR", "THROTTLE", "GPU", "RENDER_SCALE", "FRAME_SPACING", "FULLSCREEN",
++];
++
+ /// Set the process up while it is still single-threaded, and hand over to the
+ /// Vulkan probe or the nested compositor if this process is for one of those.
+ pub(crate) fn enter_process() -> Result<(), ExitCode> {
+     // First, so nothing logs before the filter exists (ADR-075). The
+     // engine's own `liblog` output goes through it too.
++    for suffix in XYLARBLOX_SETTINGS {
++        if let Some(value) = std::env::var_os(format!("XYLARBLOX_ANDROID_{suffix}")) {
++            std::env::set_var(format!("CORDIAL_{suffix}"), value);
++        }
++    }
+     cordial_log::init(true);
+     // Before anything can create the engine's log: the post gate reads only a
+     // log that was not modified before this (ADR-065).
+diff --git a/crates/cordial-runtime/src/bin/load/link.rs b/crates/cordial-runtime/src/bin/load/link.rs
+index 7f50350f..29255f5e 100644
+--- a/crates/cordial-runtime/src/bin/load/link.rs
++++ b/crates/cordial-runtime/src/bin/load/link.rs
+@@ -143,7 +143,7 @@ fn report_table(opt: &Options, table: &symtab::SymbolTable) {
+         let by_cordial = table.libraries.get(library).is_some_and(|entries| {
+             entries.iter().any(|e| e.symbol == symbol.as_str() && e.source == symtab::Source::Cordial)
+         });
+-        let whence = if by_cordial { "implemented by Cordial" } else { "resolved from the host" };
++        let whence = if by_cordial { "implemented by the Android runtime" } else { "resolved from the host" };
+         tracing::debug!(target: "linker", "{symbol}: {whence} under {library}");
+     }
+     let (weak, strong): (Vec<_>, Vec<_>) =
+@@ -164,7 +164,7 @@ fn report_table(opt: &Options, table: &symtab::SymbolTable) {
+         tracing::error!(
+             target: "linker",
+             "the load will fail on the first of these {} symbols. This is a Roblox build needing \
+-             something Cordial does not have; see .github/ISSUE_TEMPLATE/roblox_update.yml",
++             something XylarBlox does not have; see .github/ISSUE_TEMPLATE/roblox_update.yml",
+             strong.len()
+         );
+     }
+diff --git a/crates/cordial-runtime/src/bin/load/main.rs b/crates/cordial-runtime/src/bin/load/main.rs
+index d6cd4fbf..d5d0deed 100644
+--- a/crates/cordial-runtime/src/bin/load/main.rs
++++ b/crates/cordial-runtime/src/bin/load/main.rs
+@@ -47,7 +47,8 @@ fn run() -> Result<Infallible, ExitCode> {
+     // the Roblox build.
+     tracing::info!(
+         target: "cordial",
+-        "Cordial {} client, Roblox from {}, log filter {}",
++        "{} (Android {}), Roblox from {}, log filter {}",
++        std::env::var("XYLARBLOX_ANDROID_TITLE").unwrap_or_else(|_| "XylarBlox".to_owned()),
+         cordial_host_core::version::full(),
+         opt.lib_dir,
+         cordial_log::active_filter()
+diff --git a/crates/cordial-runtime/src/bin/load/session.rs b/crates/cordial-runtime/src/bin/load/session.rs
+index 6073a86a..8adff63d 100644
+--- a/crates/cordial-runtime/src/bin/load/session.rs
++++ b/crates/cordial-runtime/src/bin/load/session.rs
+@@ -55,7 +55,7 @@ fn register_input_connection(up: &Bringup) {
+             tracing::debug!(target: "input::text", "InputConnection registered with the engine")
+         }
+         Ok(None) => {
+-            tracing::warn!(target: "input::text", "setInputConnectionNative not registered yet; IME state will not reach Cordial")
++            tracing::warn!(target: "input::text", "setInputConnectionNative not registered yet; IME state will not reach XylarBlox")
+         }
+         Err(e) => {
+             tracing::warn!(target: "input::text", "setInputConnectionNative failed: {e}")
+diff --git a/crates/cordial-runtime/src/bionic/trace.rs b/crates/cordial-runtime/src/bionic/trace.rs
+index 45b4a004..49464ed5 100644
+--- a/crates/cordial-runtime/src/bionic/trace.rs
++++ b/crates/cordial-runtime/src/bionic/trace.rs
+@@ -108,7 +108,7 @@ extern "C" fn t_syscall(num: c_long, a: u64, b: u64, c: u64, d: u64, e: u64, f:
+ const ABORT_REPORT: &str = "\n*** Roblox called abort() ***";
+ 
+ const STACK_CHK_REPORT: &str = "\n*** stack protector tripped inside Roblox ***\n    \
+-     A callee wrote past its frame. If Cordial provided that callee,\n    \
++     A callee wrote past its frame. If XylarBlox provided that callee,\n    \
+      its signature or a struct layout is wrong — see bionic::pthread.";
+ 
+ /// What `__android_log_assert` prints, as one block.
+diff --git a/crates/cordial-runtime/src/crash_handler.rs b/crates/cordial-runtime/src/crash_handler.rs
+index cb336fcd..00d33a34 100644
+--- a/crates/cordial-runtime/src/crash_handler.rs
++++ b/crates/cordial-runtime/src/crash_handler.rs
+@@ -119,7 +119,7 @@ unsafe fn report(signal: c_int, info: &libc::siginfo_t, context: &libc::ucontext
+     let out = &mut scratch.text;
+ 
+     let name = SIGNALS.iter().find(|(s, _)| *s == signal).map_or("signal", |(_, n)| n);
+-    let _ = write!(out, "*** Cordial crashed: {name} (signal {signal}, code {}), ", info.si_code);
++    let _ = write!(out, "*** XylarBlox Android crashed: {name} (signal {signal}, code {}), ", info.si_code);
+     let _ = match info.si_code {
+         SI_KERNEL => write!(out, "no address given"),
+         // SAFETY: a positive code is a fault, which fills in the address.
+diff --git a/crates/cordial-runtime/src/deeplink.rs b/crates/cordial-runtime/src/deeplink.rs
+index c46ed7a5..3e74f3b0 100644
+--- a/crates/cordial-runtime/src/deeplink.rs
++++ b/crates/cordial-runtime/src/deeplink.rs
+@@ -166,7 +166,7 @@ pub fn validate(raw: &str) -> Result<JoinUrl, String> {
+     let scheme = SCHEMES
+         .iter()
+         .find(|s| **s == lower)
+-        .ok_or_else(|| format!("--join-url has scheme {lower:?}; Cordial handles {}", SCHEMES.join(" and ")))?;
++        .ok_or_else(|| format!("--join-url has scheme {lower:?}; XylarBlox handles {}", SCHEMES.join(" and ")))?;
+     Ok(JoinUrl { raw: raw.to_string(), scheme })
+ }
+ 
+@@ -303,7 +303,7 @@ pub fn translate(url: &JoinUrl) -> Translated {
+ 
+     if !blocking.is_empty() {
+         return Translated::Refused(format!(
+-            "its placelauncherurl carries {} in a form Cordial cannot pass on safely; carrying \
++            "its placelauncherurl carries {} in a form XylarBlox cannot pass on safely; carrying \
+              only the place id would join a different server from the one clicked",
+             blocking.join(", ")
+         ));
+@@ -315,7 +315,7 @@ pub fn translate(url: &JoinUrl) -> Translated {
+     // the link by formatting safe.
+     if place.is_empty() || place.len() > 20 || !place.bytes().all(|b| b.is_ascii_digit()) {
+         return Translated::Refused(
+-            "its placelauncherurl's placeId is not a number, and Cordial will not invent one".into(),
++            "its placelauncherurl's placeId is not a number, and XylarBlox will not invent one".into(),
+         );
+     }
+ 
+@@ -341,7 +341,7 @@ pub fn translate(url: &JoinUrl) -> Translated {
+         // Unreachable as long as the digit check above holds, and reported
+         // rather than unwrapped because a panic here would be a browser click
+         // taking the client down.
+-        Err(e) => Translated::Refused(format!("the link it translates to is not one Cordial takes: {e}")),
++        Err(e) => Translated::Refused(format!("the link it translates to is not one XylarBlox takes: {e}")),
+     }
+ }
+ 
+@@ -420,7 +420,7 @@ pub fn deliver(lib: linker::Library, url: &JoinUrl, app_starts: u32) -> Outcome
+                 // explains it is always in this list.
+                 tracing::debug!(
+                     target: "deeplink",
+-                    "its launcher URL also carried {}, which Cordial does not carry \
++                    "its launcher URL also carried {}, which XylarBlox does not carry \
+                      across",
+                     dropped.join(", ")
+                 );
+@@ -805,11 +805,11 @@ pub fn publish_hybrid_game_launch(launch: &HybridLaunch<'_>) -> Result<(), Strin
+         return Err("no engine library armed yet for a live publish (arm_live was never called)".to_string());
+     };
+     if place_id.is_empty() || place_id.len() > 20 || !place_id.bytes().all(|b| b.is_ascii_digit()) {
+-        return Err("placeId is not a number, and Cordial will not invent one".to_string());
++        return Err("placeId is not a number, and XylarBlox will not invent one".to_string());
+     }
+ 
+     let (url, carried, dropped) = hybrid_launch_url(launch);
+-    let joined = validate(&url).map_err(|e| format!("the built link is not one Cordial takes: {e}"))?;
++    let joined = validate(&url).map_err(|e| format!("the built link is not one XylarBlox takes: {e}"))?;
+     tracing::debug!(target: "deeplink", "live hybrid launch: carrying {}", carried.join(", "));
+     if !dropped.is_empty() {
+         tracing::debug!(
+diff --git a/crates/cordial-runtime/src/lib.rs b/crates/cordial-runtime/src/lib.rs
+index a9336556..2444198b 100644
+--- a/crates/cordial-runtime/src/lib.rs
++++ b/crates/cordial-runtime/src/lib.rs
+@@ -14,7 +14,7 @@
+ 
+ /// Window title, naming the graphics API so a screenshot says which was used.
+ pub fn window_title(backend: &str) -> String {
+-    format!("Cordial {} ({backend})", env!("CARGO_PKG_VERSION"))
++    format!("XylarBlox Android {} ({backend})", env!("CARGO_PKG_VERSION"))
+ }
+ 
+ pub mod android;
+diff --git a/crates/cordial-runtime/src/old_cpu.rs b/crates/cordial-runtime/src/old_cpu.rs
+index c5862ecd..f4130d76 100644
+--- a/crates/cordial-runtime/src/old_cpu.rs
++++ b/crates/cordial-runtime/src/old_cpu.rs
+@@ -43,7 +43,7 @@ pub fn install() -> Result<(), String> {
+     // The crash report's, for an illegal instruction that is not one of these.
+     crate::bionic::signal::hold_sigill(&previous);
+     EMULATING.store(true, Ordering::Relaxed);
+-    tracing::info!(target: "startup", "no SSE4.2 or POPCNT here, so Cordial emulates them for the engine; expect it to be slower");
++    tracing::info!(target: "startup", "no SSE4.2 or POPCNT here, so XylarBlox emulates them for the engine; expect it to be slower");
+     Ok(())
+ }
+ 
+diff --git a/crates/cordial-runtime/src/unimplemented.rs b/crates/cordial-runtime/src/unimplemented.rs
+index 852bbc7b..0f94c424 100644
+--- a/crates/cordial-runtime/src/unimplemented.rs
++++ b/crates/cordial-runtime/src/unimplemented.rs
+@@ -136,9 +136,9 @@ fn render_from(seen: &BTreeMap<(Kind, String), u64>) -> String {
+     }
+ 
+     let mut out = String::new();
+-    out.push_str("=== what Cordial did not answer this run ===\n");
++    out.push_str("=== what XylarBlox did not answer this run ===\n");
+     out.push_str(
+-        "Each line is a question the engine asked that Cordial answered badly or not at\n\
++        "Each line is a question the engine asked that XylarBlox answered badly or not at\n\
+          all. This is a work queue, not a diagnosis: a gap here is not evidence that it\n\
+          is the gap that broke anything. Only what was reached this run is listed.\n\n",
+     );
+diff --git a/crates/cordial-runtime/src/webview.rs b/crates/cordial-runtime/src/webview.rs
+index d3c2db3b..202e812a 100644
+--- a/crates/cordial-runtime/src/webview.rs
++++ b/crates/cordial-runtime/src/webview.rs
+@@ -558,7 +558,7 @@ pub fn captcha_url(payload: &str) -> Result<String, String> {
+         Some("username") => "username",
+         Some("email") => "email",
+         Some("phone_number") => "phonenumber",
+-        Some(_) => return Err("the login check's credential type is not one Cordial knows".into()),
++        Some(_) => return Err("the login check's credential type is not one XylarBlox knows".into()),
+         None => return Err("the login check has no credential type".into()),
+     };
+     let credential = object.get("cvalue").and_then(|v| v.as_str()).ok_or("the login check has no credential value")?;
+diff --git a/crates/cordial-window/src/host_window.rs b/crates/cordial-window/src/host_window.rs
+index 00d37acc..5e2754ca 100644
+--- a/crates/cordial-window/src/host_window.rs
++++ b/crates/cordial-window/src/host_window.rs
+@@ -51,6 +51,11 @@ pub fn disable_gtk_inspector(window: &impl IsA<gtk::Window>) {
+ /// tools find the desktop entry by it, and drift shows only as a missing icon.
+ /// Pinned by `tests::app_id_matches_the_desktop_entry`.
+ pub const APP_ID: &str = "Cordial";
++const XYLARBLOX_ID: &str = "org.xylarblox.XylarBlox";
++
++fn launcher_title() -> Option<String> {
++    std::env::var("XYLARBLOX_ANDROID_TITLE").ok().filter(|title| title.starts_with("XylarBlox v"))
++}
+ 
+ /// The id WebKit and the desktop portals know this program by, not [`APP_ID`].
+ ///
+@@ -82,7 +87,7 @@ pub fn title() -> String {
+     // The name rather than a literal, so the twice-a-year joke reaches the one
+     // place a user actually reads it. See `branding`: decided once, never
+     // polled, and never applied to anything in the repository.
+-    format!("{} {}", crate::branding::current().name(), crate::version::full())
++    launcher_title().unwrap_or_else(|| format!("{} {}", crate::branding::current().name(), crate::version::full()))
+ }
+ 
+ /// Clamp a requested window size to something that fits on one monitor.
+@@ -140,7 +145,7 @@ pub fn init_wayland() -> Result<(), String> {
+             .map_err(|e| format!("could not force GDK_BACKEND=wayland: {e}"))?;
+     }
+     gtk::gdk::set_allowed_backends("wayland");
+-    glib::set_prgname(Some(APP_ID));
++    glib::set_prgname(Some(if launcher_title().is_some() { XYLARBLOX_ID } else { APP_ID }));
+     claim_webkit_application_id();
+     adw::init().map_err(|e| format!("libadwaita would not initialise: {e}"))?;
+     unmute_waylands_own_errors();
+@@ -679,7 +684,8 @@ impl HostWindow {
+         }
+         // A bar the compositor draws has an icon in it. `APP_ID` is not the
+         // desktop file's name, so KWin found none and drew the Wayland logo.
+-        host.window.set_icon_name(Some(crate::branding::current().icon()));
++        let icon = if launcher_title().is_some() { XYLARBLOX_ID } else { crate::branding::current().icon() };
++        host.window.set_icon_name(Some(icon));
+ 
+         // Hide the header bar while fullscreen, and restore it only if the saved
+         // preference does not hide it too. Through `set_reveal_top_bars`: the
+@@ -2339,7 +2345,7 @@ mod tests {
+         let t = title();
+         // Whichever face today wears -- the version has to follow the name
+         // either way, and on two days a year the name is not "Cordial".
+-        let name = crate::branding::current().name();
++        let name = if launcher_title().is_some() { "XylarBlox" } else { crate::branding::current().name() };
+         assert!(t.starts_with(&format!("{name} ")), "{t}");
+         for backend in ["OpenGL", "GLES", "Vulkan"] {
+             assert!(!t.contains(backend), "{t} names a graphics backend");
+diff --git a/crates/cordial-window/src/webview.rs b/crates/cordial-window/src/webview.rs
+index ad964f36..03a1a160 100644
+--- a/crates/cordial-window/src/webview.rs
++++ b/crates/cordial-window/src/webview.rs
+@@ -1846,7 +1846,7 @@ fn install_scheme_probe() {
+                 );
+                 let mut err = glib::Error::new(
+                     gtk4::gio::IOErrorEnum::Failed,
+-                    "Cordial's nav probe observed this request; it is not actually handled",
++                    "XylarBlox's nav probe observed this request; it is not actually handled",
+                 );
+                 request.finish_error(&mut err);
+             });
+diff --git a/crates/cordial-window/src/x11_editor.rs b/crates/cordial-window/src/x11_editor.rs
+index 41171b54..40be8003 100644
+--- a/crates/cordial-window/src/x11_editor.rs
++++ b/crates/cordial-window/src/x11_editor.rs
+@@ -267,7 +267,7 @@ impl X11Editor {
+             gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 1,
+         );
+ 
+-        let window = gtk::Window::builder().decorated(false).title("Cordial text editor").build();
++        let window = gtk::Window::builder().decorated(false).title("XylarBlox text editor").build();
+         crate::host_window::disable_gtk_inspector(&window);
+         window.add_css_class("cordial-x11-editor");
+         window.set_child(Some(core.widget()));
+diff --git a/packaging/appimage/build-appimage.sh b/packaging/appimage/build-appimage.sh
+index c1ba8ffb..809e53ef 100755
+--- a/packaging/appimage/build-appimage.sh
++++ b/packaging/appimage/build-appimage.sh
+@@ -623,13 +623,15 @@ FLOOREOF
+ fi
+ 
+ echo "==> appimagetool"
+-outfile="$outdir/Cordial-${CORDIAL_DESCRIBE}-${appimage_arch}.AppImage"
++mv "$appdir/usr/bin/cordial-run" "$appdir/usr/bin/xylarblox-android"
++ln -s xylarblox-android "$appdir/usr/bin/cordial-run"
++outfile="$outdir/XylarBlox-Android-${CORDIAL_DESCRIBE}-${appimage_arch}.AppImage"
+ mkdir -p "$outdir"
+ # Tells AppImage updaters where newer releases are. Tags only: any other build
+ # would offer to "update" itself to the latest release, which may be older.
+ update_args=()
+ if [[ ${GITHUB_REF:-} == refs/tags/v* ]]; then
+-    update_args=(-u "gh-releases-zsync|${GITHUB_REPOSITORY/\//|}|latest|Cordial-*-${appimage_arch}.AppImage.zsync")
++    update_args=(-u "gh-releases-zsync|${GITHUB_REPOSITORY/\//|}|latest|XylarBlox-Android-*-${appimage_arch}.AppImage.zsync")
+ fi
+ ARCH="$appimage_arch" "$tools_dir/appimagetool-${appimage_arch}.AppImage" \
+     --runtime-file "$tools_dir/runtime-${appimage_arch}" "${update_args[@]}" "$appdir" "$outfile"

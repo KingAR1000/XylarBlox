@@ -1526,6 +1526,10 @@ msgid "Runs Roblox in its own small display that you control. Not used for Studi
 msgstr "Lässt Roblox in einem eigenen kleinen Bildschirm laufen, den du steuerst. Gilt nicht für Studio oder VR"
 
 #: src/pages/settings/gamescope.rs
+msgid "Runs Roblox in its own small display that you control. Web pages, such as sign-in or buying Robux, can't open there, so Roblox starts without it until you've signed in"
+msgstr "Lässt Roblox in einem eigenen kleinen Bildschirm laufen, den du steuerst. Webseiten, etwa zum Anmelden oder Kaufen von Robux, können sich dort nicht öffnen. Deshalb startet Roblox ohne ihn, bis du angemeldet bist"
+
+#: src/pages/settings/gamescope.rs
 msgid "Needs the gamescope package, which isn't installed"
 msgstr "Braucht das Paket gamescope, das nicht installiert ist"
 
@@ -1616,6 +1620,14 @@ msgstr "Adaptive Sync (VRR)"
 #: src/pages/settings/gamescope.rs
 msgid "Needs a screen and a desktop that support it"
 msgstr "Braucht einen Bildschirm und einen Desktop, die es unterstützen"
+
+#: src/pages/settings/gamescope.rs
+msgid "Scroll with the touchpad"
+msgstr "Mit dem Touchpad scrollen"
+
+#: src/pages/settings/gamescope.rs
+msgid "The picture can tear while the camera moves"
+msgstr "Das Bild kann reißen, wenn sich die Kamera bewegt"
 
 #: src/pages/settings/gamescope.rs
 #: src/pages/settings/performance.rs
@@ -3063,3 +3075,139 @@ msgstr "Dein eigenes Video"
 #: src/xylarblox.rs
 msgid "Servers"
 msgstr "Server"
+
+msgid "Fetching the Android runtime {version}"
+msgstr "Android-Laufzeit {version} wird geladen"
+
+msgid "Setting up the Android runtime"
+msgstr "Android-Laufzeit wird eingerichtet"
+
+msgid "Fetching Roblox for Android {version}"
+msgstr "Roblox für Android {version} wird geladen"
+
+msgid "Setting up Roblox for Android {version}"
+msgstr "Roblox für Android {version} wird eingerichtet"
+
+msgid "What runs Roblox"
+msgstr "Womit Roblox läuft"
+
+msgid "Runs Roblox's Android app with XylarBlox {version}, a community project. Roblox doesn't support it, so your account could be at risk. You sign in separately from Rosemary."
+msgstr "Startet die Android-App von Roblox mit XylarBlox {version}, einem Community-Projekt. Roblox unterstützt das nicht, dein Konto könnte also gefährdet sein. Du meldest dich getrennt von Rosemary an."
+
+msgid "Installed version"
+msgstr "Installierte Version"
+
+msgid "Roblox {roblox}. Updates arrive when you play."
+msgstr "Roblox {roblox}. Updates kommen, wenn du spielst."
+
+msgid "Not on this computer yet"
+msgstr "Noch nicht auf diesem Computer"
+
+msgid "Remove the Android runtime?"
+msgstr "Android-Laufzeit entfernen?"
+
+msgid "Your sign-in and Roblox settings stay. You can install it again whenever you like."
+msgstr "Deine Anmeldung und die Roblox-Einstellungen bleiben. Du kannst sie jederzeit wieder installieren."
+
+msgid "Automatic uses Vulkan and falls back to OpenGL ES when it isn't available."
+msgstr "Automatisch nutzt Vulkan und weicht auf OpenGL ES aus, wenn es nicht verfügbar ist."
+
+msgid "Frame pacing"
+msgstr "Bildausgabe"
+
+msgid "Smooth edges"
+msgstr "Kanten glätten"
+
+msgid "Turn it off for more FPS with Vulkan. Edges look more jagged."
+msgstr "Für mehr FPS mit Vulkan ausschalten. Kanten wirken dann stufiger."
+
+msgid "Below 100 the game is less sharp but lighter on the graphics card."
+msgstr "Unter 100 ist das Spiel weniger scharf, belastet die Grafikkarte aber weniger."
+
+msgid "Slow Roblox down in the background"
+msgstr "Roblox im Hintergrund verlangsamen"
+
+msgid "Saves power while you aren't looking at the game."
+msgstr "Spart Strom, während du nicht auf das Spiel schaust."
+
+msgid "Sound delay"
+msgstr "Tonverzögerung"
+
+msgid "Go back to Normal if the sound crackles."
+msgstr "Geh zurück auf Normal, wenn der Ton knackt."
+
+msgid "Window, sound &amp; controllers"
+msgstr "Fenster, Ton und Controller"
+
+msgid "You turned these on for Rosemary, and Android can't keep them: {options}"
+msgstr "Du hast sie für Rosemary eingeschaltet, und Android kann sie nicht einhalten: {options}"
+
+msgid "Hiding files, blocking the microphone, telemetry and voice chat only work with Rosemary."
+msgstr "Dateien verbergen sowie Mikrofon, Telemetrie und Sprachchat blockieren geht nur mit Rosemary."
+
+msgid "Type flags as NAME=value. Roblox may ignore the ones outside its allowlist."
+msgstr "Schreibe Flags als NAME=Wert. Roblox ignoriert eventuell alle, die nicht auf seiner Liste stehen."
+
+msgid "Works with Vulkan"
+msgstr "Funktioniert mit Vulkan"
+
+msgid "Needs Vulkan, chosen under Graphics"
+msgstr "Braucht Vulkan, wählbar unter Grafik"
+
+msgid "Short"
+msgstr "Kurz"
+
+msgid "Shortest"
+msgstr "Am kürzesten"
+
+msgid "Compact"
+msgstr "Kompakt"
+
+msgid "Hidden"
+msgstr "Ausgeblendet"
+
+msgid "When it's hidden"
+msgstr "Wenn es verdeckt ist"
+
+msgid "When I use another window"
+msgstr "Wenn ich ein anderes Fenster benutze"
+
+msgid "Never"
+msgstr "Nie"
+
+msgid "Studio always runs with Rosemary"
+msgstr "Studio läuft immer mit Rosemary"
+
+msgid "Even frame timing at 60 FPS"
+msgstr "Gleichmäßige Bildausgabe bei 60 FPS"
+
+msgid "With Vulkan and automatic frame pacing, holds early frames for up to 4 ms. This can add input delay."
+msgstr "Bei Vulkan mit automatischer Bildausgabe werden frühe Bilder bis zu 4 ms zurückgehalten. Das kann die Eingabeverzögerung erhöhen."
+
+msgid "LOADING {percent}%"
+msgstr "LÄDT {percent}%"
+
+msgid "INITIALIZING"
+msgstr "INITIALISIERUNG"
+
+#: src/pages/settings/account.rs
+msgid "The Android runtime keeps this sign-in. Sign out from inside Roblox"
+msgstr "Die Android-Laufzeit verwaltet diese Anmeldung. Melde dich in Roblox selbst ab"
+
+msgid "An update is ready to install"
+msgstr "Ein Update ist bereit zur Installation"
+
+msgid "Shows FPS and frame times inside the Roblox window. It can cost some FPS."
+msgstr "Zeigt FPS und Bildzeiten im Roblox-Fenster an. Kann ein paar FPS kosten."
+
+msgid "Lighter graphics"
+msgstr "Leichtere Grafik"
+
+msgid "Stops Roblox from raising its graphics by itself. More FPS, less detail."
+msgstr "Hindert Roblox daran, die Grafik von selbst zu erhöhen. Mehr FPS, weniger Details."
+
+msgid "Lower input delay"
+msgstr "Geringere Eingabeverzögerung"
+
+msgid "With Vulkan, the mouse and keys answer sooner. Costs some FPS."
+msgstr "Mit Vulkan reagieren Maus und Tasten schneller. Kostet ein paar FPS."

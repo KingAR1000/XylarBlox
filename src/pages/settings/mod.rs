@@ -6,6 +6,8 @@ mod account;
 mod advanced;
 #[cfg(target_os = "linux")]
 mod ai_tools;
+#[cfg(target_os = "linux")]
+mod android;
 mod bound_rows;
 #[cfg(target_os = "linux")]
 mod butter_access;

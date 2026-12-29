@@ -28,6 +28,8 @@ pub mod logs_dialog;
 pub mod open_link_dialog;
 #[cfg(not(target_os = "macos"))]
 pub mod play_action;
+#[cfg(target_os = "linux")]
+pub mod roblox_splash;
 pub mod roblox_status;
 pub mod scenery;
 pub mod settings_search;

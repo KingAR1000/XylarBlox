@@ -1526,6 +1526,10 @@ msgid "Runs Roblox in its own small display that you control. Not used for Studi
 msgstr "Runs Roblox in its own small display that you control. Not used for Studio or VR, gubby"
 
 #: src/pages/settings/gamescope.rs
+msgid "Runs Roblox in its own small display that you control. Web pages, such as sign-in or buying Robux, can't open there, so Roblox starts without it until you've signed in"
+msgstr "Runs Roblox in its own small display that you control. Web pages, such as sign-in or buying Robux, can't open there, so Roblox starts without it until you've signed in, gubby"
+
+#: src/pages/settings/gamescope.rs
 msgid "Needs the gamescope package, which isn't installed"
 msgstr "Needs the gamescope package, which isn't gubstalled"
 
@@ -1616,6 +1620,14 @@ msgstr "Adaptive sync (VRR) gub"
 #: src/pages/settings/gamescope.rs
 msgid "Needs a screen and a desktop that support it"
 msgstr "Needs a gubscreen and a desktop that support it"
+
+#: src/pages/settings/gamescope.rs
+msgid "Scroll with the touchpad"
+msgstr "Scroll with the gubpad"
+
+#: src/pages/settings/gamescope.rs
+msgid "The picture can tear while the camera moves"
+msgstr "The gubpicture can tear while the camera moves"
 
 #: src/pages/settings/gamescope.rs
 #: src/pages/settings/performance.rs
@@ -3063,3 +3075,139 @@ msgstr "Your own gubvideo"
 #: src/xylarblox.rs
 msgid "Servers"
 msgstr "Gubservers"
+
+msgid "Fetching the Android runtime {version}"
+msgstr "Gubfetching the Android runtime {version}"
+
+msgid "Setting up the Android runtime"
+msgstr "Gubsetting up the Android runtime"
+
+msgid "Fetching Roblox for Android {version}"
+msgstr "Gubfetching Roblox for Android {version}"
+
+msgid "Setting up Roblox for Android {version}"
+msgstr "Gubsetting up Roblox for Android {version}"
+
+msgid "What runs Roblox"
+msgstr "Gubwhat runs Roblox"
+
+msgid "Runs Roblox's Android app with XylarBlox {version}, a community project. Roblox doesn't support it, so your account could be at risk. You sign in separately from Rosemary."
+msgstr "Gubruns Roblox's Android app with XylarBlox {version}, a community project. Roblox doesn't support it, so gubyour account could be at risk. You sign in gubseparately from Rosemary."
+
+msgid "Installed version"
+msgstr "Gubinstalled version"
+
+msgid "Roblox {roblox}. Updates arrive when you play."
+msgstr "Roblox {roblox}. Gubupdates arrive when you play."
+
+msgid "Not on this computer yet"
+msgstr "Not on gubthis computer yet"
+
+msgid "Remove the Android runtime?"
+msgstr "Gubremove the Android runtime?"
+
+msgid "Your sign-in and Roblox settings stay. You can install it again whenever you like."
+msgstr "Gubyour sign-in and Roblox settings stay. You can install it gubagain whenever you like."
+
+msgid "Automatic uses Vulkan and falls back to OpenGL ES when it isn't available."
+msgstr "Gubautomatic uses Vulkan and falls back to OpenGL ES when it isn't gubavailable."
+
+msgid "Frame pacing"
+msgstr "Gubframe pacing"
+
+msgid "Smooth edges"
+msgstr "Gubsmooth edges"
+
+msgid "Turn it off for more FPS with Vulkan. Edges look more jagged."
+msgstr "Gubturn it off for more FPS with Vulkan. Edges look more gubjagged."
+
+msgid "Below 100 the game is less sharp but lighter on the graphics card."
+msgstr "Gubbelow 100 the game is less sharp but lighter on the gubgraphics card."
+
+msgid "Slow Roblox down in the background"
+msgstr "Gubslow Roblox down in the background"
+
+msgid "Saves power while you aren't looking at the game."
+msgstr "Gubsaves power while you aren't looking at the game."
+
+msgid "Sound delay"
+msgstr "Gubsound delay"
+
+msgid "Go back to Normal if the sound crackles."
+msgstr "Go gubback to Normal if the sound crackles."
+
+msgid "Window, sound &amp; controllers"
+msgstr "Gubwindow, sound &amp; controllers"
+
+msgid "You turned these on for Rosemary, and Android can't keep them: {options}"
+msgstr "You gubturned these on for Rosemary, and Android can't keep them: {options}"
+
+msgid "Hiding files, blocking the microphone, telemetry and voice chat only work with Rosemary."
+msgstr "Gubhiding files, blocking the microphone, telemetry and gubvoice chat only work with Rosemary."
+
+msgid "Type flags as NAME=value. Roblox may ignore the ones outside its allowlist."
+msgstr "Gubtype flags as NAME=value. Roblox may ignore the ones guboutside its allowlist."
+
+msgid "Works with Vulkan"
+msgstr "Gubworks with Vulkan"
+
+msgid "Needs Vulkan, chosen under Graphics"
+msgstr "Gubneeds Vulkan, chosen under Graphics"
+
+msgid "Short"
+msgstr "Gubshort"
+
+msgid "Shortest"
+msgstr "Gubshortest"
+
+msgid "Compact"
+msgstr "Gubcompact"
+
+msgid "Hidden"
+msgstr "Gubhidden"
+
+msgid "When it's hidden"
+msgstr "Gubwhen it's hidden"
+
+msgid "When I use another window"
+msgstr "Gubwhen I use another window"
+
+msgid "Never"
+msgstr "Gubnever"
+
+msgid "Studio always runs with Rosemary"
+msgstr "Gubstudio always runs with Rosemary"
+
+msgid "Even frame timing at 60 FPS"
+msgstr "Steady frames at 60 FPS"
+
+msgid "With Vulkan and automatic frame pacing, holds early frames for up to 4 ms. This can add input delay."
+msgstr "Vulkan with automatic pacing waits up to 4 ms for early frames. Your controls might feel slower."
+
+msgid "LOADING {percent}%"
+msgstr "GUBLOADING {percent}%"
+
+msgid "INITIALIZING"
+msgstr "GUBITIALIZING"
+
+#: src/pages/settings/account.rs
+msgid "The Android runtime keeps this sign-in. Sign out from inside Roblox"
+msgstr "Gubby Android keeps this sign-in. Sign out from inside Roblox"
+
+msgid "An update is ready to install"
+msgstr "An update is gubready to install"
+
+msgid "Shows FPS and frame times inside the Roblox window. It can cost some FPS."
+msgstr "Shows FPS and frame times inside the Roblox gubwindow. It can cost some FPS."
+
+msgid "Lighter graphics"
+msgstr "Gublighter graphics"
+
+msgid "Stops Roblox from raising its graphics by itself. More FPS, less detail."
+msgstr "Stops Roblox from raising its gubgraphics by itself. More FPS, less detail."
+
+msgid "Lower input delay"
+msgstr "Lower gubinput delay"
+
+msgid "With Vulkan, the mouse and keys answer sooner. Costs some FPS."
+msgstr "With Vulkan, the gubmouse and keys answer sooner. Costs some FPS."

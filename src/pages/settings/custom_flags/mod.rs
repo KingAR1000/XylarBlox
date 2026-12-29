@@ -11,6 +11,8 @@ use gtk::glib;
 #[derive(Clone, Copy)]
 pub enum FlagsFor {
     Player,
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    Android,
     Studio,
 }
 
@@ -18,6 +20,7 @@ impl FlagsFor {
     fn property(self) -> &'static str {
         match self {
             Self::Player => "fast-flags",
+            Self::Android => "android-fast-flags",
             Self::Studio => "studio-fast-flags",
         }
     }
@@ -38,6 +41,9 @@ impl FlagsFor {
         match self {
             Self::Player => {
                 tr("Type any flag as NAME=value. Flags outside the allowlist do nothing.")
+            }
+            Self::Android => {
+                tr("Type flags as NAME=value. Roblox may ignore the ones outside its allowlist.")
             }
             Self::Studio => tr("Type Studio flags as NAME=value."),
         }

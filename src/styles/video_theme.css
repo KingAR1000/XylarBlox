@@ -5,7 +5,7 @@ window, popover, tooltip {
   --surface: color-mix(in srgb, #0b0b0c 88%, var(--wallpaper-accent));
   --edge: color-mix(in srgb, transparent 74%, var(--wallpaper-accent));
 }
-headerbar viewswitcher, inline-view-switcher toggle-group {
+headerbar viewswitcher, inline-view-switcher toggle-group, .runtime-chooser {
   background-color: color-mix(in srgb, transparent 22%, var(--surface));
   border-color: var(--edge);
 }

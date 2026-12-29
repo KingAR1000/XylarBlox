@@ -1,4 +1,4 @@
-use crate::state::FastFlags;
+use crate::state::{FastFlagValue, FastFlags};
 
 const FEWEST_CORES_TO_SPARE: usize = 6;
 const LONG_SPINS: &str = "10000";
@@ -11,6 +11,12 @@ const RENDERER_FLAGS: [&str; 4] = [
     "FFlagDebugGraphicsPreferD3D11",
     "FFlagDebugGraphicsDisableMetal",
 ];
+
+const TEXTURE_LEVEL_IS_CHOSEN_FLAG: &str = "DFFlagTextureQualityOverrideEnabled";
+const TEXTURE_LEVEL_FLAG: &str = "DFIntTextureQualityOverride";
+const SHARPEST_TEXTURE_LEVEL: i64 = 3;
+const LIGHTER_TEXTURE_LEVEL: i64 = 2;
+const LEAST_MEMORY_FOR_THE_SHARPEST_TEXTURES_MIB: u64 = 7 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BoostEffect {
@@ -64,6 +70,26 @@ impl Tuning {
 
 pub fn fastest_useful_refresh_rate(rate: u32) -> u32 {
     rate.min(FASTEST_USEFUL_REFRESH_RATE)
+}
+
+pub fn with_textures_opengl_would_blur(flags: FastFlags, total_memory_mib: u64) -> FastFlags {
+    let is_already_chosen = [TEXTURE_LEVEL_IS_CHOSEN_FLAG, TEXTURE_LEVEL_FLAG]
+        .iter()
+        .any(|name| flags.0.contains_key(*name));
+    if is_already_chosen {
+        return flags;
+    }
+    let level = if total_memory_mib >= LEAST_MEMORY_FOR_THE_SHARPEST_TEXTURES_MIB {
+        SHARPEST_TEXTURE_LEVEL
+    } else {
+        LIGHTER_TEXTURE_LEVEL
+    };
+    flags
+        .with(
+            TEXTURE_LEVEL_IS_CHOSEN_FLAG,
+            Some(FastFlagValue::Toggle(true)),
+        )
+        .with(TEXTURE_LEVEL_FLAG, Some(FastFlagValue::Number(level)))
 }
 
 pub fn without_renderer_flags(mut flags: FastFlags) -> (FastFlags, Vec<&'static str>) {
@@ -141,6 +167,20 @@ mod tests {
         assert_eq!(removed, ["FFlagDebugGraphicsPreferOpenGL"]);
         assert_eq!(flags.0.len(), 1);
         assert!(flags.get("FFlagDebugSkyGray").is_some());
+    }
+
+    #[test]
+    fn opengl_gets_sharp_textures_unless_the_player_chose_a_level() {
+        let level = |flags: &FastFlags| flags.0.get(TEXTURE_LEVEL_FLAG).cloned();
+        let sharpest = with_textures_opengl_would_blur(FastFlags::default(), 16_000);
+        assert_eq!(level(&sharpest), Some(FastFlagValue::Number(3)));
+        let lighter = with_textures_opengl_would_blur(FastFlags::default(), 4_000);
+        assert_eq!(level(&lighter), Some(FastFlagValue::Number(2)));
+        let chosen = FastFlags::default().with(TEXTURE_LEVEL_FLAG, Some(FastFlagValue::Number(0)));
+        assert_eq!(
+            with_textures_opengl_would_blur(chosen.clone(), 16_000),
+            chosen
+        );
     }
 
     #[test]

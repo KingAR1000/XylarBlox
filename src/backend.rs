@@ -190,7 +190,7 @@ pub fn initialize(state: &AppState) {
             Box::new(return_to_menu::follower(state)),
         ],
     );
-    gpus::refresh(state);
+    gpus::list_once_gtk_has_its_renderer(state);
     refresh(state);
     refresh_desktop_entries();
     if state.first_launch() {

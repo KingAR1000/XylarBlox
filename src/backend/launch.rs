@@ -76,6 +76,7 @@ pub fn start_roblox(
         crate::platform::FEATURES.rosemary,
         "Rosemary launching is unavailable"
     );
+    gpus::list_before_launching(state);
     let vr_session = vr.and_then(|vr| vr.as_ref().ok());
     let renderer = match vr_session {
         Some(_) => Renderer::OpenGl,
@@ -84,6 +85,9 @@ pub fn start_roblox(
     let (chosen_flags, removed_flags) = flags_for_renderer(renderer, state.fast_flags());
     let fast_flags = match vr_session {
         Some(_) => vr::with_opengl_renderer(chosen_flags),
+        None if renderer == Renderer::OpenGl => {
+            performance::with_textures_opengl_would_blur(chosen_flags, total_memory_mib())
+        }
         None => chosen_flags,
     };
     fast_flags::write_client_settings(&fast_flags)?;

@@ -2,24 +2,63 @@ use super::background::run_quietly;
 use crate::state::{AUTOMATIC_GPU, AppState};
 use anyhow::Context;
 use ash::vk;
-use std::cell::RefCell;
+use gtk::glib;
+use gtk::prelude::*;
+use std::cell::{Cell, RefCell};
+use std::time::{Duration, Instant};
 
 thread_local! {
+    static LISTING_HAS_STARTED: Cell<bool> = const { Cell::new(false) };
     static DISCRETE_GPUS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
 const OLDER_BUILT_IN_AMD_DRIVERS: [&str; 2] = ["RADV RENOIR", "RADV RAVEN"];
 
 const NVIDIA_VENDOR: &str = "10de:";
+const BETWEEN_LOOKS_AT_THE_WINDOWS: Duration = Duration::from_millis(20);
+const LONGEST_WAIT_FOR_A_WINDOW: Duration = Duration::from_secs(1);
 
 struct Gpu {
     label: String,
     is_discrete: bool,
 }
 
-pub fn refresh(state: &AppState) {
+pub fn list_once_gtk_has_its_renderer(state: &AppState) {
     let state = state.clone();
-    run_quietly(vulkan_gpus, move |gpus| match gpus {
+    let started = Instant::now();
+    glib::timeout_add_local(BETWEEN_LOOKS_AT_THE_WINDOWS, move || {
+        if LISTING_HAS_STARTED.get() {
+            return glib::ControlFlow::Break;
+        }
+        if gtk_has_its_renderer() || started.elapsed() >= LONGEST_WAIT_FOR_A_WINDOW {
+            refresh(&state);
+            return glib::ControlFlow::Break;
+        }
+        glib::ControlFlow::Continue
+    });
+}
+
+fn gtk_has_its_renderer() -> bool {
+    gtk::Window::list_toplevels()
+        .iter()
+        .filter_map(|window| window.native())
+        .any(|window| window.renderer().is_some())
+}
+
+pub fn list_before_launching(state: &AppState) {
+    if !LISTING_HAS_STARTED.replace(true) {
+        show(state, vulkan_gpus());
+    }
+}
+
+fn refresh(state: &AppState) {
+    LISTING_HAS_STARTED.set(true);
+    let state = state.clone();
+    run_quietly(vulkan_gpus, move |gpus| show(&state, gpus));
+}
+
+fn show(state: &AppState, gpus: anyhow::Result<Vec<Gpu>>) {
+    match gpus {
         Ok(gpus) => {
             DISCRETE_GPUS.set(
                 gpus.iter()
@@ -34,7 +73,7 @@ pub fn refresh(state: &AppState) {
             );
         }
         Err(error) => eprintln!("Couldn't list the Vulkan GPUs: {error:#}"),
-    });
+    }
 }
 
 pub fn is_discrete(chosen_gpu: &str) -> bool {

@@ -189,10 +189,6 @@ msgid "Flatpak keeps this copy up to date"
 msgstr "È Flatpak a tenere aggiornata questa copia"
 
 #: src/backend/updater.rs
-msgid "Your package manager keeps this copy up to date"
-msgstr "È il gestore di pacchetti a tenere aggiornata questa copia"
-
-#: src/backend/updater.rs
 #: src/backend/windows/updates.rs
 msgid "Looking for updates…"
 msgstr "Cerco aggiornamenti…"
@@ -559,7 +555,7 @@ msgstr "Cerca un'impostazione"
 
 #: src/components/settings_search.rs
 msgid "Ctrl+F"
-msgstr ""
+msgstr "CTRL + F"
 
 #: src/components/settings_search.rs
 msgid "Nothing found"
@@ -780,7 +776,7 @@ msgstr "Non in vendita"
 #: src/pages/roblox_menu/mod.rs
 #: src/xylarblox.rs
 msgid "Home"
-msgstr ""
+msgstr "Inizio"
 
 #: src/pages/roblox_menu/mod.rs
 msgid "Games"
@@ -788,11 +784,11 @@ msgstr "Giochi"
 
 #: src/pages/roblox_menu/mod.rs
 msgid "Marketplace"
-msgstr ""
+msgstr "Negozio"
 
 #: src/pages/roblox_menu/mod.rs
 msgid "Avatar"
-msgstr ""
+msgstr "Avatar"
 
 #: src/pages/roblox_menu/mod.rs
 msgid "Activity"
@@ -960,7 +956,7 @@ msgstr "Account Roblox"
 
 #: src/pages/settings/account.rs
 msgid "Account"
-msgstr ""
+msgstr "Account"
 
 #: src/pages/settings/account.rs
 msgid "Play side by side"
@@ -1209,7 +1205,7 @@ msgstr "Generali"
 
 #: src/pages/settings/desktop.rs
 msgid "Privacy"
-msgstr ""
+msgstr "Privacy"
 
 #: src/pages/settings/desktop.rs
 msgid "Mods"
@@ -1369,7 +1365,7 @@ msgstr "Distanza di dettaglio dei modelli, dal livello 3 al 4"
 
 #: src/pages/settings/fast_flag_allowlist.rs
 msgid "Rendering"
-msgstr ""
+msgstr "Renderizzazione"
 
 #: src/pages/settings/fast_flag_allowlist.rs
 msgid "Let Roblox handle Alt+Enter"
@@ -1493,7 +1489,7 @@ msgstr "Super+F la cambia mentre giochi, se il tuo desktop non usa già quei tas
 
 #: src/pages/settings/gamescope.rs
 msgid "Upscaling"
-msgstr ""
+msgstr "Ridimensionamento"
 
 #: src/pages/settings/gamescope.rs
 msgid "Roblox draws at one size and Gamescope shows it at another"
@@ -1544,12 +1540,12 @@ msgid "Same"
 msgstr "Uguale"
 
 #: src/pages/settings/gamescope.rs
-msgid "Always capture the mouse"
-msgstr "Cattura sempre il mouse"
+msgid "Let the mouse leave the game"
+msgstr "Lascia uscire il mouse dal gioco"
 
 #: src/pages/settings/gamescope.rs
-msgid "Try this if the camera stops at the edge of the screen"
-msgstr "Provalo se la visuale si blocca al bordo dello schermo"
+msgid "For a second screen. The camera and shift lock can jump"
+msgstr "Per chi ha un secondo schermo. Visuale e shift lock possono saltare"
 
 #: src/pages/settings/gamescope.rs
 msgid "Adaptive sync (VRR)"
@@ -2091,7 +2087,7 @@ msgstr "Massimo"
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Comfort"
-msgstr ""
+msgstr "Comfort"
 
 #: src/pages/settings/roblox_settings/choices.rs
 #: src/state/process_priority.rs
@@ -2185,7 +2181,7 @@ msgstr "Statistiche sulle prestazioni"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Audio"
-msgstr ""
+msgstr "Audio"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Master volume (%)"
@@ -2253,7 +2249,7 @@ msgstr "Terza persona, verticale"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Gamepad"
-msgstr ""
+msgstr "Gamepad"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Gamepad camera speed"
@@ -2269,7 +2265,7 @@ msgstr "Schermo e chat"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Chat"
-msgstr ""
+msgstr "Chat"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Player list"
@@ -2377,7 +2373,7 @@ msgstr "Altro"
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Renderer"
-msgstr ""
+msgstr "Motore grafico"
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Which graphics card renders the game."
@@ -2498,11 +2494,11 @@ msgstr "Scegli il file di un runner…"
 #: src/pages/settings/rosemary_runtime.rs
 #: src/pages/settings/studio.rs
 msgid "Runner"
-msgstr ""
+msgstr "Runner"
 
 #: src/pages/settings/rosemary_runtime.rs
 msgid "Prefix"
-msgstr ""
+msgstr "Prefisso"
 
 #: src/pages/settings/rosemary_runtime.rs
 msgid "The Darwin filesystem Roblox runs in."
@@ -2878,15 +2874,15 @@ msgstr "Alta"
 
 #: src/state/roblox_people.rs
 msgid "Offline"
-msgstr ""
+msgstr "Non in linea"
 
 #: src/state/roblox_people.rs
 msgid "Online"
-msgstr ""
+msgstr "In linea"
 
 #: src/state/roblox_people.rs
 msgid "In Studio"
-msgstr ""
+msgstr "Su Roblox Studio"
 
 #: src/state/roblox_people.rs
 msgid "Playing"
@@ -2902,7 +2898,7 @@ msgstr "Immediato (senza V-Sync)"
 
 #: src/state/rosemary_options.rs
 msgid "FIFO (V-Sync)"
-msgstr ""
+msgstr "FIFO (V-Sync)"
 
 #: src/state/rosemary_options.rs
 msgid "FIFO relaxed (adaptive V-Sync)"
@@ -2982,23 +2978,8 @@ msgstr "Il tuo schermo ({fps})"
 msgid "Adaptive sync ({fps})"
 msgstr "Sincronia adattiva ({fps})"
 
-msgid "Video theme"
-msgstr "Tema video"
-
 msgid "Your video"
 msgstr "Il tuo video"
-
-msgid "Find a video"
-msgstr "Trova un video"
-
-msgid "Plays a video behind XylarBlox, without sound. It pauses when you use another window and is unloaded while you play."
-msgstr "Mostra un video dietro XylarBlox, senza audio. Va in pausa quando usi un'altra finestra e si chiude mentre giochi."
-
-msgid "Opens MoeWalls in your browser. Download the one you like, then pick it above"
-msgstr "Apre MoeWalls nel browser. Scarica quello che ti piace, poi sceglilo qui sopra"
-
-msgid "{size} MB on moewalls.com"
-msgstr "{size} MB su moewalls.com"
 
 msgid "This video is no longer there. Pick another one."
 msgstr "Questo video non c'è più. Scegline un altro."
@@ -3008,3 +2989,51 @@ msgstr "Il GTK del tuo sistema non riproduce video. L'AppImage di XylarBlox sì.
 
 msgid "This video can't be played here. Try an MP4 or WebM, or install GStreamer's video plugins (gst-plugins-good and gst-libav)."
 msgstr "Questo video qui non si può riprodurre. Prova un MP4 o un WebM, oppure installa i plugin video di GStreamer (gst-plugins-good e gst-libav)."
+
+msgid "Get the video"
+msgstr "Prendi il video"
+
+msgid "{theme} needs its video once ({size} MB)"
+msgstr "{theme} ha bisogno del suo video una volta sola ({size} MB)"
+
+msgid "Waiting for the download. The theme starts by itself when it's done"
+msgstr "In attesa del download. Il tema parte da solo quando ha finito"
+
+msgid "Opens its page on MoeWalls. Press Download there and XylarBlox does the rest"
+msgstr "Apre la sua pagina su MoeWalls. Premi Download lì e XylarBlox fa il resto"
+
+msgid "Opens its page on MoeWalls. Download the video there, then pick the file here"
+msgstr "Apre la sua pagina su MoeWalls. Scarica lì il video, poi scegli il file qui"
+
+msgid "Your own video"
+msgstr "Un tuo video"
+
+msgid "Downloads"
+msgstr "Download"
+
+msgid "Download"
+msgstr "Download"
+
+msgid "Download speed"
+msgstr "Velocità di download"
+
+msgid "Writing to disk"
+msgstr "Scrittura"
+
+msgid "Storage"
+msgstr "Archiviazione"
+
+msgid "Nothing is downloading"
+msgstr "Nessun download in corso"
+
+msgid "Downloading  {percent}%  {time}"
+msgstr "Download in corso  {percent}%  {time}"
+
+msgid "Downloaded {done} of {size}"
+msgstr "Scaricati {done} di {size}"
+
+msgid "Written {size}"
+msgstr "Scritti {size}"
+
+msgid "{free} free of {size}"
+msgstr "{free} liberi su {size}"

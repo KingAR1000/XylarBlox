@@ -46,7 +46,7 @@ You can also [build it yourself](docs/building.md) as a Flatpak or with Nix.
 
 ## Themes
 
-Eight looks, five of them with a live background. The motion pauses while you play and follows your system's reduced animation setting.
+Seven drawn looks everywhere, plus 13 video themes on Linux. The motion pauses while you play and follows your system's reduced animation setting.
 
 <img src="assets/screenshots/themes.webp" alt="The XylarBlox themes side by side" width="860">
 
@@ -59,7 +59,8 @@ Eight looks, five of them with a live background. The motion pauses while you pl
 | **White Sakura** | A white tree over misty water, with falling petals |
 | **Event Horizon** | A black hole and its spinning disk |
 | **Paper Tide** | Layers of gray paper moving like waves |
-| **Video** (*Linux*) | Your own video, up to 4K, with links to anime wallpapers. |
+| **9 video themes** (*Linux*) | Moving 4K wallpapers: Femme Soule, Marin Kitagawa, Weathering with You, 5 Centimeters per Second, Kyojuro Rengoku, Son Goku, Raphtalia, Doctor Doom and Mercedes SL65. The first time, XylarBlox opens the video's page on MoeWalls and picks up your download |
+| **Your own video** (*Linux*) | Any MP4, WebM or MKV |
 
 Pick yours in **Settings → General → App theme**. Right below it, **Font → Wide** gives titles and buttons a broader look.
 
@@ -127,6 +128,17 @@ Want XylarBlox in your language? [Translate it on Crowdin](https://crowdin.com/p
 | | |
 | :---: | :---: |
 | [<img src="https://github.com/mrmariixx.png?size=96" width="64" alt=""><br>**Mrmariix**](https://github.com/mrmariixx) | [<img src="https://github.com/KingAR1000.png?size=96" width="64" alt=""><br>**KingAR1000**](https://github.com/KingAR1000) |
+
+Translated by:
+
+| Who | Language |
+| --- | --- |
+| [Benja Notto Contrera (KrossStars)](https://crowdin.com/profile/KrossStars) | Spanish and Argentine Spanish |
+| [May&lt;3 (mayonezzexe)](https://crowdin.com/profile/mayonezzexe) | Polish |
+| [Ninjas Dibo (ItzMulti)](https://crowdin.com/profile/ItzMulti) | German |
+| [Lutz Müller (Horst12309)](https://crowdin.com/profile/Horst12309) | German |
+| [Miki ciaoSonoMichi2022 (michitaliano131l)](https://crowdin.com/profile/michitaliano131l) | Italian |
+| [Cloaker](https://crowdin.com/profile/Cloaker) | Turkish |
 
 ## Credits
 

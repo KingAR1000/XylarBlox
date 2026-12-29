@@ -184,10 +184,6 @@ msgid "Flatpak keeps this copy up to date"
 msgstr ""
 
 #: src/backend/updater.rs
-msgid "Your package manager keeps this copy up to date"
-msgstr ""
-
-#: src/backend/updater.rs
 #: src/backend/windows/updates.rs
 msgid "Looking for updates…"
 msgstr ""
@@ -289,6 +285,7 @@ msgid "That runner isn't on this computer yet. Install it first."
 msgstr ""
 
 #: src/components/cancel_button.rs
+#: src/pages/downloads/mod.rs
 #: src/pages/settings/account.rs
 #: src/pages/settings/custom_flags/transfer.rs
 msgid "Cancel"
@@ -635,6 +632,47 @@ msgstr ""
 
 #: src/localization.rs
 msgid "System language"
+msgstr ""
+
+#: src/pages/downloads/mod.rs
+msgid "Download"
+msgstr ""
+
+#: src/pages/downloads/mod.rs
+msgid "Writing to disk"
+msgstr ""
+
+#: src/pages/downloads/mod.rs
+msgid "Download speed"
+msgstr ""
+
+#: src/pages/downloads/mod.rs
+msgid "Storage"
+msgstr ""
+
+#: src/pages/downloads/mod.rs
+msgid "Nothing is downloading"
+msgstr ""
+
+#: src/pages/downloads/mod.rs
+#: src/xylarblox.rs
+msgid "Downloads"
+msgstr ""
+
+#: src/pages/downloads/mod.rs
+msgid "Downloading  {percent}%  {time}"
+msgstr ""
+
+#: src/pages/downloads/mod.rs
+msgid "Downloaded {done} of {size}"
+msgstr ""
+
+#: src/pages/downloads/mod.rs
+msgid "Written {size}"
+msgstr ""
+
+#: src/pages/downloads/mod.rs
+msgid "{free} free of {size}"
 msgstr ""
 
 #: src/pages/home/join_box.rs
@@ -1556,11 +1594,11 @@ msgid "Same"
 msgstr ""
 
 #: src/pages/settings/gamescope.rs
-msgid "Always capture the mouse"
+msgid "Let the mouse leave the game"
 msgstr ""
 
 #: src/pages/settings/gamescope.rs
-msgid "Try this if the camera stops at the edge of the screen"
+msgid "For a second screen. The camera and shift lock can jump"
 msgstr ""
 
 #: src/pages/settings/gamescope.rs
@@ -2703,27 +2741,27 @@ msgid "Version"
 msgstr ""
 
 #: src/pages/settings/video_theme.rs
-msgid "Plays a video behind XylarBlox, without sound. It pauses when you use another window and is unloaded while you play."
-msgstr ""
-
-#: src/pages/settings/video_theme.rs
-msgid "Video theme"
-msgstr ""
-
-#: src/pages/settings/video_theme.rs
 msgid "Your video"
 msgstr ""
 
 #: src/pages/settings/video_theme.rs
-msgid "Find a video"
+msgid "Get the video"
 msgstr ""
 
 #: src/pages/settings/video_theme.rs
-msgid "Opens MoeWalls in your browser. Download the one you like, then pick it above"
+msgid "{theme} needs its video once ({size} MB)"
 msgstr ""
 
 #: src/pages/settings/video_theme.rs
-msgid "{size} MB on moewalls.com"
+msgid "Waiting for the download. The theme starts by itself when it's done"
+msgstr ""
+
+#: src/pages/settings/video_theme.rs
+msgid "Opens its page on MoeWalls. Press Download there and XylarBlox does the rest"
+msgstr ""
+
+#: src/pages/settings/video_theme.rs
+msgid "Opens its page on MoeWalls. Download the video there, then pick the file here"
 msgstr ""
 
 #: src/pages/settings/vkbasalt.rs
@@ -3008,6 +3046,10 @@ msgstr ""
 
 #: src/state.rs
 msgid "{path} couldn't be opened ({error}), so everything starts from the defaults."
+msgstr ""
+
+#: src/theme.rs
+msgid "Your own video"
 msgstr ""
 
 #: src/xylarblox.rs

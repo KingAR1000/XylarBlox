@@ -86,14 +86,14 @@ pub fn use_language(chosen_name: &str) {
 
 fn language_for(system_code: &str) -> Option<&'static Language> {
     let system_code = system_code.split(['.', '@']).next()?.replace('_', "-");
-    let language_of = |code: &str| code.split('-').next().map(str::to_owned);
-    LANGUAGES
-        .iter()
-        .find(|language| language.code == system_code)
+    let spoken = system_code.split('-').next()?;
+    let with_code = |code: &str| LANGUAGES.iter().find(|language| language.code == code);
+    with_code(&system_code)
+        .or_else(|| with_code(&format!("{spoken}-{}", spoken.to_uppercase())))
         .or_else(|| {
             LANGUAGES
                 .iter()
-                .find(|language| language_of(language.code) == language_of(&system_code))
+                .find(|language| language.code.split('-').next() == Some(spoken))
         })
 }
 
@@ -182,6 +182,8 @@ mod tests {
         assert_eq!(language_for("it_IT.UTF-8").unwrap().code, "it-IT");
         assert_eq!(language_for("it_CH").unwrap().code, "it-IT");
         assert_eq!(language_for("en_GB").unwrap().code, "en-US");
+        assert_eq!(language_for("es_AR.UTF-8").unwrap().code, "es-AR");
+        assert_eq!(language_for("es_MX.UTF-8").unwrap().code, "es-ES");
         assert!(language_for("C").is_none());
     }
 
@@ -195,6 +197,17 @@ mod tests {
                     "{}: {source}",
                     language.code
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn translations_never_break_the_markup_of_a_row() {
+        for language in LANGUAGES {
+            for (source, translation) in parse_catalog(language.translations) {
+                let has_stray_markup = translation.contains('<')
+                    || translation.matches('&').count() != translation.matches("&amp;").count();
+                assert!(!has_stray_markup, "{}: {source}", language.code);
             }
         }
     }

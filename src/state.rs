@@ -34,7 +34,9 @@ pub use mods::CursorStyle;
 pub use process_priority::ProcessPriority;
 pub use regions::{Region, Regions, country_and_city_of};
 pub use roblox_people::{Friendship, Person, Presence, RobloxPeople};
-pub use roblox_settings::{RobloxSetting, RobloxSettings, SettingKind, SettingValue};
+pub use roblox_settings::{
+    PendingFrameRates, RobloxSetting, RobloxSettings, SettingKind, SettingValue,
+};
 pub use rosemary_options::{
     CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar, VrRefreshRate,
 };
@@ -229,6 +231,8 @@ mod imp {
             gamescope_extra_options: String,
             gamescope_presets: GamescopePresets,
             refresh_rate: u32 = USE_MONITOR_REFRESH_RATE,
+            #[serde(skip_serializing_if = "PendingFrameRates::is_empty")]
+            pending_rosemary_fps: PendingFrameRates,
             show_menu_bar: bool = true,
             #[serde(rename = "ctrl_edit_shortcuts")]
             ctrl_for_edit_shortcuts: bool = true,

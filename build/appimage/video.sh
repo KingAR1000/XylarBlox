@@ -17,6 +17,26 @@ if [ ! -e /etc/apt/sources.list.d/sources-for-video.sources ]; then
         > /etc/apt/sources.list.d/sources-for-video.sources
     apt-get update
 fi
+
+if ! pkg-config --atleast-version=4.24.2 gtk4; then
+    apt-get -y --no-install-recommends -B -Pnocheck build-dep gtk4
+    (
+        cd "$work"
+        curl -fsSL --retry 5 -O https://download.gnome.org/sources/gtk/4.24/gtk-4.24.2.tar.xz
+        echo '05561abc25d1b1400136bf79ab68830cb4b053d1922ae97e551b3f19755bf3cb  gtk-4.24.2.tar.xz' | sha256sum -c -
+        tar -xf gtk-4.24.2.tar.xz
+        meson setup gtk-build gtk-4.24.2 --prefix=/usr --buildtype=release --wrap-mode=nodownload \
+            -Dbroadway-backend=true -Dcloudproviders=enabled -Dcolord=enabled -Dsysprof=enabled \
+            -Dmedia-gstreamer=enabled -Dintrospection=disabled -Dbuild-demos=false \
+            -Dbuild-testsuite=false -Dbuild-tests=false -Dbuild-examples=false
+        ninja -C gtk-build gtk/libgtk-4.so.1.2400.2
+        library="$appdir/usr/lib/libgtk-4.so.1"
+        install -m644 gtk-build/gtk/libgtk-4.so.1.2400.2 "$library"
+        strip --strip-unneeded "$library"
+        patchelf --set-rpath '$ORIGIN' "$library"
+    )
+fi
+
 (cd "$work" && apt-get source --download-only ffmpeg && dpkg-source -x ffmpeg_*.dsc source)
 (
     cd "$work/source"

@@ -126,6 +126,13 @@ pub fn start_roblox(
         }
         None => chosen_flags,
     };
+    if let Err(error) = super::roblox_settings::apply_pending_frame_rate(state) {
+        eprintln!("{error:#}");
+    }
+    let fast_flags = fast_flags::with_frame_rate(
+        fast_flags,
+        super::roblox_settings::pending_frame_rate(state),
+    );
     fast_flags::write_client_settings(&fast_flags)?;
     if let Some(prefix_directory) = prefix::directory_for(&state.prefix()) {
         release_channel::keep_player_on_production(&prefix_directory);
@@ -1059,7 +1066,7 @@ mod tests {
             value: prefix.to_str().unwrap().into(),
             enabled: true,
         }]));
-        for (requested, expected) in [(-1, 60), (120, 120), (144, 144)] {
+        for (requested, expected) in [(-1, 60), (120, 120), (144, 144), (173, 173), (237, 237)] {
             super::super::roblox_settings::change(
                 &state,
                 RobloxSetting::integer("FramerateCap"),

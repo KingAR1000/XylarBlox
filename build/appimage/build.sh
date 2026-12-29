@@ -71,3 +71,4 @@ getconf GNU_LIBC_VERSION | cut -d' ' -f2 > "$older_systems/glibc-version"
 cat older-systems-hook.sh >> "$gtk_hook"
 
 linuxdeploy-x86_64.AppImage --appdir "$appdir" --output appimage
+python3 ../../tests/video_theme/check_gtk.py "$appdir"

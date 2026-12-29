@@ -511,6 +511,8 @@ pub fn load_regions(state: &AppState) {
     });
 }
 
+pub use roblox_settings::pending_frame_rate;
+
 pub fn reload_roblox_settings(state: &AppState) {
     roblox_settings::refresh(state);
 }

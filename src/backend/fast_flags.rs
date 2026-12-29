@@ -7,6 +7,17 @@ use std::path::{Path, PathBuf};
 
 const CLIENT_SETTINGS_INSIDE_APP: &str = "Contents/MacOS/ClientSettings/ClientAppSettings.json";
 
+pub const FRAME_RATE_FLAG: &str = "DFIntTaskSchedulerTargetFps";
+
+pub fn with_frame_rate(flags: FastFlags, frame_rate: Option<i64>) -> FastFlags {
+    match frame_rate {
+        Some(frame_rate) if frame_rate > 0 && flags.get(FRAME_RATE_FLAG).is_none() => {
+            flags.with(FRAME_RATE_FLAG, Some(FastFlagValue::Number(frame_rate)))
+        }
+        _ => flags,
+    }
+}
+
 pub fn initialize(state: &AppState) {
     state.follow_properties(&["fast-flags"], |state| {
         if let Err(error) = remember(&state.fast_flags()) {

@@ -9,6 +9,36 @@ use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+const FRAME_RATE: RobloxSetting = RobloxSetting::integer("FramerateCap");
+
+pub fn pending_frame_rate(state: &AppState) -> Option<i64> {
+    state
+        .pending_rosemary_fps()
+        .0
+        .get(&player_directory(state)?)
+        .copied()
+        .filter(|&fps| fps > 0)
+        .map(i64::from)
+}
+
+fn remember_frame_rate(state: &AppState, fps: Option<i32>) -> anyhow::Result<()> {
+    let directory =
+        player_directory(state).context("This prefix has no Roblox settings file so far.")?;
+    let mut pending = state.pending_rosemary_fps();
+    match fps {
+        Some(value) => {
+            pending.0.insert(directory, value);
+        }
+        None => {
+            pending.0.remove(&directory);
+        }
+    }
+    if pending != state.pending_rosemary_fps() {
+        state.set_pending_rosemary_fps(pending);
+    }
+    Ok(())
+}
+
 pub fn refresh(state: &AppState) {
     let settings =
         file_of_the_runtime(state).map_or(RobloxSettings::NotCreated, |file| file::load(&file));
@@ -30,6 +60,14 @@ fn try_change(state: &AppState, setting: RobloxSetting, value: SettingValue) -> 
     if state.running() {
         bail!("Quit Roblox first. It rewrites its settings when it closes.");
     }
+    if state.runtime() == Runtime::Rosemary
+        && setting == FRAME_RATE
+        && let SettingValue::Integer(fps) = value
+    {
+        let fps = i32::try_from(fps)?;
+        let pending = !save_frame_rate_if_available(state, fps.into())? && fps > 0;
+        return remember_frame_rate(state, pending.then_some(fps));
+    }
     let file =
         file_of_the_runtime(state).context("This prefix has no Roblox settings file so far.")?;
     file::save(&file, setting, value)
@@ -44,6 +82,10 @@ fn file_of_the_runtime(state: &AppState) -> Option<PathBuf> {
 }
 
 pub fn player_file(state: &AppState) -> Option<PathBuf> {
+    file::newest_in(&player_directory(state)?)
+}
+
+fn player_directory(state: &AppState) -> Option<PathBuf> {
     let variables = state.environment_variables();
     let user_value = |name: &str| {
         variables
@@ -64,9 +106,14 @@ pub fn player_file(state: &AppState) -> Option<PathBuf> {
     }
     if home_mode.as_deref() == Some("host".as_ref()) {
         let home = user_value("HOME").or_else(|| std::env::var_os("HOME"))?;
-        return file::newest_in(&Path::new(&home).join("Library/Roblox"));
+        return Some(Path::new(&home).join("Library/Roblox"));
     }
-    settings_file(&prefix, &glib::user_name())
+    Some(
+        prefix
+            .join("root/Users")
+            .join(glib::user_name())
+            .join("Library/Roblox"),
+    )
 }
 
 pub fn start_from_the_same(state: &AppState, prefix_directory: &Path) -> anyhow::Result<()> {
@@ -92,11 +139,36 @@ fn settings_file(prefix: &Path, username: &std::ffi::OsStr) -> Option<PathBuf> {
     file::newest_in(&users.join(username).join("Library/Roblox"))
 }
 
+fn save_frame_rate_if_available(state: &AppState, fps: i64) -> anyhow::Result<bool> {
+    let Some(path) = player_file(state) else {
+        return Ok(false);
+    };
+    if file::load(&path).get(FRAME_RATE).is_none() {
+        return Ok(false);
+    }
+    file::save(&path, FRAME_RATE, SettingValue::Integer(fps))
+        .with_context(|| format!("Saving Roblox's settings to {} failed", path.display()))?;
+    Ok(true)
+}
+
+pub fn apply_pending_frame_rate(state: &AppState) -> anyhow::Result<()> {
+    if let Some(fps) = pending_frame_rate(state)
+        && save_frame_rate_if_available(state, fps)?
+    {
+        refresh(state);
+        remember_frame_rate(state, None)?;
+    }
+    Ok(())
+}
+
 pub fn launch_settings(state: &AppState) -> (Option<i64>, String) {
+    if let Some(fps) = pending_frame_rate(state) {
+        return (Some(fps), format!("Pending Player FramerateCap={fps}"));
+    }
     let Some(path) = player_file(state) else {
         return (None, "Player settings file unavailable".into());
     };
-    let value = file::load(&path).get(RobloxSetting::integer("FramerateCap"));
+    let value = file::load(&path).get(FRAME_RATE);
     let cap = match value {
         Some(SettingValue::Integer(value)) => Some(value),
         _ => None,
@@ -110,6 +182,59 @@ pub fn launch_settings(state: &AppState) -> (Option<i64>, String) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::state::{EnvironmentVariable, EnvironmentVariables};
+
+    #[test]
+    fn a_custom_cap_waits_for_the_right_player_file_and_leaves_other_settings_intact() {
+        let root =
+            std::env::temp_dir().join(format!("xylar-pending-fps-{}", glib::uuid_string_random()));
+        let state: AppState = glib::Object::new();
+        let select = |name: &str| {
+            let variables = [
+                ("ROSEMARY_PREFIX", root.join(name).display().to_string()),
+                ("ROSEMARY_PREFIX_HOME", "prefix".into()),
+            ];
+            state.set_environment_variables(EnvironmentVariables(
+                variables
+                    .into_iter()
+                    .map(|(name, value)| EnvironmentVariable {
+                        name: name.into(),
+                        value,
+                        enabled: true,
+                    })
+                    .collect(),
+            ));
+        };
+        select("first");
+        try_change(&state, FRAME_RATE, SettingValue::Integer(173)).unwrap();
+        assert_eq!(launch_settings(&state).0, Some(173));
+        assert!(!root.exists());
+        select("other");
+        assert_eq!(launch_settings(&state).0, None);
+        select("first");
+        let directory = player_directory(&state).unwrap();
+        fs::create_dir_all(&directory).unwrap();
+        let path = directory.join("GlobalBasicSettings_13.xml");
+        let xml = r#"<roblox><Item class="UserGameSettings"><Properties><int name="Other">42</int></Properties></Item></roblox>"#;
+        fs::write(&path, xml).unwrap();
+        apply_pending_frame_rate(&state).unwrap();
+        assert_eq!(pending_frame_rate(&state), Some(173));
+        assert_eq!(fs::read_to_string(&path).unwrap(), xml);
+        let ready = xml.replace(
+            "</Properties>",
+            r#"<int name="FramerateCap">-1</int></Properties>"#,
+        );
+        fs::write(&path, &ready).unwrap();
+        apply_pending_frame_rate(&state).unwrap();
+        assert_eq!(pending_frame_rate(&state), None);
+        assert_eq!(launch_settings(&state).0, Some(173));
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            ready.replace(">-1<", ">173<")
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn resolves_the_active_home_before_comparing_player_file_versions() {
         let root = std::env::temp_dir().join(format!("xylar-fps-prefix-{}", std::process::id()));

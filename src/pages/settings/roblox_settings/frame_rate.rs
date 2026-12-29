@@ -1,5 +1,6 @@
 use super::choices::FRAME_RATES;
-use super::rows::{PROPERTIES_THAT_DECIDE_ROWS, change, saved_number};
+use super::rows::saved_number;
+use crate::backend;
 use crate::localization::{tr, tr_format, translatable};
 use crate::state::{AppState, RobloxSetting, SettingValue};
 use adw::prelude::*;
@@ -83,7 +84,15 @@ pub fn frame_rate_rows(state: &AppState) -> (adw::ComboRow, adw::ActionRow) {
     });
 
     state.follow_properties(
-        &PROPERTIES_THAT_DECIDE_ROWS,
+        &[
+            "roblox-settings",
+            "running",
+            "busy",
+            "runtime",
+            "prefix",
+            "environment-variables",
+            "pending-rosemary-fps",
+        ],
         glib::clone!(
             #[weak]
             widgets,
@@ -110,7 +119,7 @@ pub fn frame_rate_rows(state: &AppState) -> (adw::ComboRow, adw::ActionRow) {
                 .map(|preset| preset.frame_rate);
             progress.custom_was_picked.set(frame_rate.is_none());
             if let Some(frame_rate) = frame_rate {
-                change(&state, SETTING, SettingValue::Integer(frame_rate));
+                save(&state, frame_rate);
             }
             show(&state, &widgets, &progress);
             if progress.custom_was_picked.get() {
@@ -157,8 +166,28 @@ fn focus_once_the_menu_is_closed(entry: &gtk::Entry) {
     });
 }
 
+fn is_rosemary(state: &AppState) -> bool {
+    cfg!(target_os = "linux") && state.runtime() == crate::state::Runtime::Rosemary
+}
+
+fn current_frame_rate(state: &AppState) -> Option<i64> {
+    #[cfg(target_os = "linux")]
+    if is_rosemary(state) {
+        return backend::pending_frame_rate(state)
+            .or_else(|| saved_number(state, SETTING))
+            .or(Some(-1));
+    }
+    saved_number(state, SETTING)
+}
+
+fn save(state: &AppState, fps: i64) {
+    if current_frame_rate(state) != Some(fps) {
+        backend::change_roblox_setting(state, SETTING, SettingValue::Integer(fps));
+    }
+}
+
 fn show(state: &AppState, widgets: &Widgets, progress: &Progress) {
-    let saved = saved_number(state, SETTING);
+    let saved = current_frame_rate(state);
     let is_editable = saved.is_some() && !state.running() && !state.busy();
     widgets.preset_row.set_sensitive(is_editable);
     widgets.custom_row.set_sensitive(is_editable);
@@ -181,17 +210,16 @@ fn show(state: &AppState, widgets: &Widgets, progress: &Progress) {
         widgets.preset_row.set_selected(position as u32);
         progress.is_selecting_saved_value.set(false);
     }
-    if !shows_custom {
-        widgets.entry.set_text("");
-    }
-    widgets.custom_row.set_visible(shows_custom);
+    widgets
+        .custom_row
+        .set_visible(is_rosemary(state) || shows_custom);
 }
 
 fn commit(state: &AppState, widgets: &Widgets, progress: &Progress) {
     if state.running() || state.busy() {
         return;
     }
-    let saved = saved_number(state, SETTING);
+    let saved = current_frame_rate(state);
     let text = widgets.entry.text();
     match commit_of(&progress.presets, &text, saved) {
         Commit::Nothing => {
@@ -204,7 +232,10 @@ fn commit(state: &AppState, widgets: &Widgets, progress: &Progress) {
         Commit::Reject => show_validity(widgets, false),
         Commit::Apply(frame_rate) => {
             progress.custom_was_picked.set(false);
-            change(state, SETTING, SettingValue::Integer(frame_rate));
+            save(state, frame_rate);
+            widgets
+                .entry
+                .set_text(&custom_text(&progress.presets, current_frame_rate(state)));
             show(state, widgets, progress);
         }
     }
@@ -283,6 +314,22 @@ fn show_validity(widgets: &Widgets, is_valid: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn rosemary_accepts_custom_fps_before_the_first_game_without_expert_options() {
+        let state: AppState = glib::Object::new();
+        assert!(!state.advanced_settings_visible());
+        assert!(is_rosemary(&state));
+        assert_eq!(current_frame_rate(&state), Some(-1));
+        assert_eq!(
+            commit_of(&presets_for(None), "173", current_frame_rate(&state)),
+            Commit::Apply(173)
+        );
+        state.set_runtime(crate::state::Runtime::Android);
+        assert!(!is_rosemary(&state));
+        assert_eq!(current_frame_rate(&state), None);
+    }
 
     #[test]
     fn accepts_only_positive_whole_numbers_that_fit_the_setting() {

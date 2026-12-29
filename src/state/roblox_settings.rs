@@ -1,6 +1,19 @@
 use gtk::glib;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::sync::Arc;
+
+#[derive(Debug, Default, Clone, PartialEq, Eq, glib::Boxed, Serialize, Deserialize)]
+#[boxed_type(name = "XylarBloxPendingFrameRates")]
+#[serde(transparent)]
+pub struct PendingFrameRates(pub BTreeMap<PathBuf, i32>);
+
+impl PendingFrameRates {
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum SettingKind {

@@ -1,6 +1,7 @@
 use super::bound_rows::{choice_row, named_choice_row, number_entry, switch_row};
 use super::controller_access::{connected_controllers_row, controller_access_row, deadzone_row};
 use super::mangohud::mangohud_row;
+use super::roblox_settings::frame_rate_rows;
 use crate::backend;
 use crate::localization::tr;
 use crate::state::{AppState, CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar};
@@ -52,6 +53,9 @@ pub fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&gpu_row);
     group.add(&presentation_mode_row);
     group.add(&swap_interval_row);
+    let (presets, custom) = frame_rate_rows(state);
+    group.add(&presets);
+    group.add(&custom);
     group.add(&refresh_rate_row(state));
     group.add(&mangohud_row(state));
 

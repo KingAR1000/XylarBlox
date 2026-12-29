@@ -1,5 +1,5 @@
 use super::{compat, engine, roblox, web_helpers};
-use crate::backend::fast_flags::write_if_changed;
+use crate::backend::fast_flags::{FRAME_RATE_FLAG, with_frame_rate, write_if_changed};
 use crate::backend::{gamescope, gpus, launch, mangohud, paths, session_vault, vkbasalt};
 use crate::localization::tr;
 use crate::settings_file;
@@ -20,7 +20,6 @@ const OPENGL_WITHOUT_SCREEN_SYNC: [(&str, &str); 2] =
     [("vblank_mode", "0"), ("__GL_SYNC_TO_VBLANK", "0")];
 const OPENGL_ON_THE_DISPLAY_OF_GAMESCOPE: [&str; 2] = ["EGL_PLATFORM", "x11"];
 const FRAME_SPACING: &str = "XYLARBLOX_ANDROID_FRAME_SPACING";
-const FRAME_RATE_FLAG: &str = "DFIntTaskSchedulerTargetFps";
 const FRAME_RATE_SETTING: RobloxSetting = RobloxSetting::integer("FramerateCap");
 const EDGE_SMOOTHING_FLAG: &str = "FIntDebugForceMSAASamples";
 const WITHOUT_EDGE_SMOOTHING: i64 = 1;
@@ -209,15 +208,6 @@ fn with_lighter_graphics(flags: FastFlags, lighter: bool) -> FastFlags {
         return flags;
     }
     flags.with(QUALITY_FLAG, Some(FastFlagValue::Number(LIGHTER_QUALITY)))
-}
-
-fn with_frame_rate(flags: FastFlags, frame_rate: Option<i64>) -> FastFlags {
-    match frame_rate {
-        Some(frame_rate) if frame_rate > 0 && flags.get(FRAME_RATE_FLAG).is_none() => {
-            flags.with(FRAME_RATE_FLAG, Some(FastFlagValue::Number(frame_rate)))
-        }
-        _ => flags,
-    }
 }
 
 fn is_roblox_link(link: &str) -> bool {

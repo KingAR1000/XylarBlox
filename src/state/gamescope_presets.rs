@@ -17,7 +17,7 @@ pub struct GamescopeValues {
     pub limits_fps: bool,
     pub fps_limit: u32,
     pub unfocused_fps_limit: u32,
-    pub grabs_mouse: bool,
+    pub frees_mouse: bool,
     pub adaptive_sync: bool,
     pub extra_options: String,
 }
@@ -35,7 +35,7 @@ impl GamescopeValues {
         "gamescope-limits-fps",
         "gamescope-fps-limit",
         "gamescope-unfocused-fps-limit",
-        "gamescope-grabs-mouse",
+        "gamescope-frees-mouse",
         "gamescope-adaptive-sync",
         "gamescope-extra-options",
     ];
@@ -53,7 +53,7 @@ impl GamescopeValues {
             limits_fps: state.gamescope_limits_fps(),
             fps_limit: state.gamescope_fps_limit(),
             unfocused_fps_limit: state.gamescope_unfocused_fps_limit(),
-            grabs_mouse: state.gamescope_grabs_mouse(),
+            frees_mouse: state.gamescope_frees_mouse(),
             adaptive_sync: state.gamescope_adaptive_sync(),
             extra_options: state.gamescope_extra_options(),
         }
@@ -71,7 +71,7 @@ impl GamescopeValues {
         state.set_gamescope_limits_fps(self.limits_fps);
         state.set_gamescope_fps_limit(self.fps_limit);
         state.set_gamescope_unfocused_fps_limit(self.unfocused_fps_limit);
-        state.set_gamescope_grabs_mouse(self.grabs_mouse);
+        state.set_gamescope_frees_mouse(self.frees_mouse);
         state.set_gamescope_adaptive_sync(self.adaptive_sync);
         state.set_gamescope_extra_options(self.extra_options.as_str());
     }
@@ -141,7 +141,7 @@ mod tests {
             limits_fps: true,
             fps_limit: 90,
             unfocused_fps_limit: 30,
-            grabs_mouse: true,
+            frees_mouse: true,
             adaptive_sync: true,
             extra_options: "-e".to_owned(),
         };

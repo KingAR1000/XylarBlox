@@ -97,12 +97,14 @@ pub fn gamescope_group(state: &AppState) -> adw::PreferencesGroup {
         tr("Same"),
     );
 
-    let grab_row = switch_row(
+    let free_mouse_row = switch_row(
         state,
-        "gamescope-grabs-mouse",
-        tr("Always capture the mouse"),
+        "gamescope-frees-mouse",
+        tr("Let the mouse leave the game"),
     );
-    grab_row.set_subtitle(tr("Try this if the camera stops at the edge of the screen"));
+    free_mouse_row.set_subtitle(tr(
+        "For a second screen. The camera and shift lock can jump",
+    ));
     let adaptive_sync_row = switch_row(state, "gamescope-adaptive-sync", tr("Adaptive sync (VRR)"));
     adaptive_sync_row.set_subtitle(tr("Needs a screen and a desktop that support it"));
     let extra_options_row = extra_options_row(state);
@@ -118,7 +120,7 @@ pub fn gamescope_group(state: &AppState) -> adw::PreferencesGroup {
         window_row.upcast(),
         upscaling_row.upcast(),
         limiter_row.upcast(),
-        grab_row.upcast(),
+        free_mouse_row.upcast(),
         adaptive_sync_row.upcast(),
         extra_options_row.upcast(),
     ];

@@ -207,7 +207,7 @@ mod imp {
             gamescope_limits_fps: bool,
             gamescope_fps_limit: u32 = 60,
             gamescope_unfocused_fps_limit: u32 = NO_FPS_LIMIT,
-            gamescope_grabs_mouse: bool,
+            gamescope_frees_mouse: bool,
             gamescope_adaptive_sync: bool,
             neural_rendering: bool,
             #[serde(skip_serializing_if = "String::is_empty")]

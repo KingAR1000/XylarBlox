@@ -160,7 +160,7 @@ fn options(state: &AppState, screen: Option<Screen>) -> anyhow::Result<Vec<Strin
             .gamescope_option()
             .map(str::to_owned),
     );
-    if state.gamescope_grabs_mouse() {
+    if !state.gamescope_frees_mouse() {
         options.push("--force-grab-cursor".to_owned());
     }
     if state.gamescope_adaptive_sync() {
@@ -253,9 +253,9 @@ mod tests {
         let state: AppState = glib::Object::new();
         assert_eq!(
             options_for(&state, Some(FULL_HD)),
-            "-W 1920 -H 1080 -w 1920 -h 1080 -f"
+            "-W 1920 -H 1080 -w 1920 -h 1080 -f --force-grab-cursor"
         );
-        assert_eq!(options_for(&state, None), "-f");
+        assert_eq!(options_for(&state, None), "-f --force-grab-cursor");
     }
 
     #[test]
@@ -267,7 +267,7 @@ mod tests {
         state.set_gamescope_sharpness(18);
         assert_eq!(
             options_for(&state, Some(FULL_HD)),
-            "-W 1920 -H 1080 -w 1280 -h 720 -F fsr --sharpness 2 -f"
+            "-W 1920 -H 1080 -w 1280 -h 720 -F fsr --sharpness 2 -f --force-grab-cursor"
         );
 
         state.set_gamescope_game_width(854);
@@ -279,12 +279,12 @@ mod tests {
         state.set_gamescope_limits_fps(true);
         state.set_gamescope_fps_limit(144);
         state.set_gamescope_unfocused_fps_limit(30);
-        state.set_gamescope_grabs_mouse(true);
+        state.set_gamescope_frees_mouse(true);
         state.set_gamescope_adaptive_sync(true);
         state.set_gamescope_extra_options("-F sgsr");
         assert_eq!(
             options_for(&state, Some(FULL_HD)),
-            "-W 2560 -H 1440 -w 854 -h 480 -r 144 -o 30 -S integer -b --force-grab-cursor --adaptive-sync -F sgsr"
+            "-W 2560 -H 1440 -w 854 -h 480 -r 144 -o 30 -S integer -b --adaptive-sync -F sgsr"
         );
     }
 
@@ -298,7 +298,7 @@ mod tests {
         state.set_gamescope_window(GamescopeWindow::Windowed);
         assert_eq!(
             options_for(&state, Some(FULL_HD)),
-            "-W 1920 -H 1080 -w 1920 -h 1080 -F linear"
+            "-W 1920 -H 1080 -w 1920 -h 1080 -F linear --force-grab-cursor"
         );
     }
 

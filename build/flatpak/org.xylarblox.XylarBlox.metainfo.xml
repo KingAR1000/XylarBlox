@@ -43,6 +43,17 @@
     <display_length compare="ge">768</display_length>
   </supports>
   <releases>
+    <release version="0.54.5" date="2026-12-29">
+      <description>
+        <ul>
+          <li>Play the Android version of Roblox, with its own settings</li>
+          <li>Pressing Play installs the newest Rosemary by itself</li>
+          <li>The touchpad scrolls inside Gamescope and the picture no longer tears</li>
+          <li>Shift lock and the camera no longer jump inside Gamescope</li>
+          <li>Video themes, and more languages: German, Turkish, Spanish and Polish</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.54.4" date="2026-12-28">
       <description>
         <ul>

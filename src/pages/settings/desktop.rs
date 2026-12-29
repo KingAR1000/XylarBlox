@@ -13,7 +13,11 @@ use crate::localization::tr;
 use crate::state::AppState;
 use crate::utils::{is_running_in_flatpak, scrollable_filled_once_shown};
 use adw::prelude::*;
+use gtk::glib;
 use std::rc::Rc;
+use std::time::Duration;
+
+const WINDOW_HAS_SETTLED: Duration = Duration::from_millis(700);
 
 struct Sections<'a> {
     state: &'a AppState,
@@ -112,5 +116,8 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
     );
 
     let Sections { stack, fills, .. } = sections;
+    if let Some(fill_first_section) = fills.first().cloned() {
+        glib::timeout_add_local_once(WINDOW_HAS_SETTLED, move || fill_first_section());
+    }
     crate::shell::settings(&stack, move || fills.iter().for_each(|fill| fill()))
 }

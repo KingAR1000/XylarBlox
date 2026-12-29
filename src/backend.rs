@@ -66,8 +66,10 @@ mod sign_in_watch;
 mod steamvr;
 mod studio_mcp;
 mod touchpad;
+pub mod transfer;
 mod unpack;
 mod updater;
+pub mod video_themes;
 mod vkbasalt;
 mod vpn_guard;
 mod vr;
@@ -169,6 +171,7 @@ pub fn initialize(state: &AppState) {
     state.connect_notify_local(Some("environment-variables"), |state, _| {
         roblox_settings::refresh(state)
     });
+    video_themes::follow(state);
     updater::initialize(state);
     xylarblox_rosemary::look_for_update(state);
     fast_flag_allowlist::initialize();

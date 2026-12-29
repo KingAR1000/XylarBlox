@@ -1,7 +1,13 @@
+#[cfg(target_os = "linux")]
+pub mod video_accent;
+mod wallpapers;
+
 use crate::components::scenery::Scenery;
+use crate::localization::translatable;
 use crate::state::AppFont;
 use gtk::glib;
 use serde::{Deserialize, Serialize};
+pub use wallpapers::Wallpaper;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, glib::Enum, Serialize, Deserialize)]
 #[enum_type(name = "XylarBloxTheme")]
@@ -21,12 +27,31 @@ pub enum Theme {
     EventHorizon,
     #[serde(rename = "paper_tide")]
     PaperTide,
+    #[serde(rename = "femme_soule")]
+    FemmeSoule,
+    #[serde(rename = "marin_kitagawa")]
+    MarinKitagawa,
+    #[serde(rename = "weathering_with_you")]
+    WeatheringWithYou,
+    #[serde(rename = "five_centimeters")]
+    FiveCentimeters,
+    #[serde(rename = "kyojuro_rengoku")]
+    KyojuroRengoku,
+    #[serde(rename = "son_goku")]
+    SonGoku,
+    #[serde(rename = "raphtalia")]
+    Raphtalia,
+    #[serde(rename = "doctor_doom")]
+    DoctorDoom,
+    #[serde(rename = "mercedes_sl65")]
+    MercedesSl65,
     #[serde(rename = "video")]
-    Video,
+    OwnVideo,
 }
 
 impl Theme {
-    pub const ALL: &'static [Self] = &[
+    const WITHOUT_VIDEO: usize = 7;
+    const EVERYWHERE_AND_ON_LINUX: &'static [Self] = &[
         Self::Monochrome,
         Self::MacTahoe,
         Self::Noctalia,
@@ -34,9 +59,28 @@ impl Theme {
         Self::WhiteSakura,
         Self::EventHorizon,
         Self::PaperTide,
-        #[cfg(target_os = "linux")]
-        Self::Video,
+        Self::FemmeSoule,
+        Self::MarinKitagawa,
+        Self::WeatheringWithYou,
+        Self::FiveCentimeters,
+        Self::KyojuroRengoku,
+        Self::SonGoku,
+        Self::Raphtalia,
+        Self::DoctorDoom,
+        Self::MercedesSl65,
+        Self::OwnVideo,
     ];
+    pub const ALL: &'static [Self] = if cfg!(target_os = "linux") {
+        Self::EVERYWHERE_AND_ON_LINUX
+    } else {
+        Self::EVERYWHERE_AND_ON_LINUX
+            .split_at(Self::WITHOUT_VIDEO)
+            .0
+    };
+
+    pub fn is_video(self) -> bool {
+        self == Self::OwnVideo || self.wallpaper().is_some()
+    }
 
     pub fn label(self) -> &'static str {
         match self {
@@ -47,7 +91,16 @@ impl Theme {
             Self::WhiteSakura => "White Sakura",
             Self::EventHorizon => "Event Horizon",
             Self::PaperTide => "Paper Tide",
-            Self::Video => "Video",
+            Self::FemmeSoule => "Femme Soule",
+            Self::MarinKitagawa => "Marin Kitagawa",
+            Self::WeatheringWithYou => "Weathering with You",
+            Self::FiveCentimeters => "5 Centimeters per Second",
+            Self::KyojuroRengoku => "Kyojuro Rengoku",
+            Self::SonGoku => "Son Goku",
+            Self::Raphtalia => "Raphtalia",
+            Self::DoctorDoom => "Doctor Doom",
+            Self::MercedesSl65 => "Mercedes SL65",
+            Self::OwnVideo => translatable("Your own video"),
         }
     }
 
@@ -56,19 +109,12 @@ impl Theme {
             Self::Monochrome => "monochrome",
             Self::MacTahoe => "mac-tahoe",
             Self::Noctalia => "noctalia",
-            Self::TopoDrift
-            | Self::WhiteSakura
-            | Self::EventHorizon
-            | Self::PaperTide
-            | Self::Video => "scenery",
+            _ => "scenery",
         }
     }
 
     fn logo_tone(self) -> LogoTone {
         let (filter, glow) = match self {
-            Self::Monochrome | Self::Video => {
-                ("brightness(1)", "0 0 22px rgba(255, 255, 255, 0.16)")
-            }
             Self::MacTahoe => (
                 "invert(0.84) sepia(0.35) hue-rotate(185deg)",
                 "0 6px 14px rgba(20, 22, 30, 0.28)",
@@ -93,17 +139,18 @@ impl Theme {
                 "brightness(0.86) sepia(0.3)",
                 "0 8px 18px rgba(0, 0, 0, 0.4)",
             ),
+            _ => ("brightness(1)", "0 0 22px rgba(255, 255, 255, 0.16)"),
         };
         LogoTone { filter, glow }
     }
 
     pub fn scenery(self) -> Option<Scenery> {
         match self {
-            Self::Monochrome | Self::MacTahoe | Self::Noctalia | Self::Video => None,
             Self::TopoDrift => Some(Scenery::TopoDrift),
             Self::WhiteSakura => Some(Scenery::WhiteSakura),
             Self::EventHorizon => Some(Scenery::EventHorizon),
             Self::PaperTide => Some(Scenery::PaperTide),
+            _ => None,
         }
     }
 }
@@ -125,13 +172,13 @@ impl LogoTone {
 
 pub struct ThemeProvider {
     css: gtk::CssProvider,
-    selected: std::cell::Cell<(Theme, AppFont)>,
+    selected: std::cell::RefCell<(Theme, AppFont, String)>,
 }
 
 pub fn install() -> std::rc::Rc<ThemeProvider> {
     let provider = std::rc::Rc::new(ThemeProvider {
         css: gtk::CssProvider::new(),
-        selected: std::cell::Cell::default(),
+        selected: std::cell::RefCell::default(),
     });
     if let Some(display) = gtk::gdk::Display::default() {
         gtk::style_context_add_provider_for_display(
@@ -144,16 +191,18 @@ pub fn install() -> std::rc::Rc<ThemeProvider> {
         let weak = std::rc::Rc::downgrade(&provider);
         settings.connect_gtk_enable_animations_notify(move |_| {
             if let Some(provider) = weak.upgrade() {
-                let (theme, font) = provider.selected.get();
-                apply(&provider, theme, font);
+                let (theme, font, accent) = provider.selected.borrow().clone();
+                apply(&provider, theme, font, &accent);
             }
         });
     }
     provider
 }
 
-pub fn apply(provider: &ThemeProvider, theme: Theme, font: AppFont) {
-    provider.selected.set((theme, font));
+pub fn apply(provider: &ThemeProvider, theme: Theme, font: AppFont, wallpaper_accent: &str) {
+    provider
+        .selected
+        .replace((theme, font, wallpaper_accent.to_owned()));
     adw::StyleManager::default().set_color_scheme(if theme == Theme::MacTahoe {
         adw::ColorScheme::ForceLight
     } else {
@@ -169,6 +218,10 @@ pub fn apply(provider: &ThemeProvider, theme: Theme, font: AppFont) {
     if theme.css_class() == "scenery" {
         css.push_str(include_str!("styles/scenery.css"));
     }
+    #[cfg(target_os = "linux")]
+    if theme.is_video() && !wallpaper_accent.is_empty() {
+        css.push_str(&video_accent::css(wallpaper_accent));
+    }
     if font == AppFont::Wide {
         css.push_str(include_str!("styles/wide_font.css"));
     }
@@ -182,6 +235,7 @@ pub fn apply(provider: &ThemeProvider, theme: Theme, font: AppFont) {
              .client-surface button.play-launch.pill image { transition: none; }",
         );
     }
+    css.push_str(include_str!("styles/downloads.css"));
     css.push_str(include_str!("styles/window_controls.css"));
     provider.css.load_from_string(&css);
 }
@@ -189,6 +243,21 @@ pub fn apply(provider: &ThemeProvider, theme: Theme, font: AppFont) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_linux_offers_the_video_themes() {
+        let (still, video) = Theme::EVERYWHERE_AND_ON_LINUX.split_at(Theme::WITHOUT_VIDEO);
+        assert!(still.iter().all(|theme| !theme.is_video()));
+        assert!(video.iter().all(|theme| theme.is_video()));
+    }
+
+    #[test]
+    fn every_wallpaper_page_names_the_file_it_gives() {
+        for wallpaper in Theme::ALL.iter().filter_map(|theme| theme.wallpaper()) {
+            assert!(wallpaper.page.contains(wallpaper.word_in_file_name));
+            assert!(wallpaper.megabytes > 0);
+        }
+    }
+
     #[test]
     fn themes_preserve_legacy_preferences_and_roundtrip() {
         for name in ["monochrome", "grid", "adwaita"] {

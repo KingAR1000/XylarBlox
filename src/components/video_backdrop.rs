@@ -1,11 +1,14 @@
 use crate::localization::tr;
-use crate::state::{AppState, Theme};
+use crate::state::AppState;
+use crate::theme::video_accent::look_of;
 use gtk::prelude::*;
-use gtk::{gdk, glib};
-use std::cell::RefCell;
+use gtk::{gdk, glib, graphene};
+use std::cell::{Cell, RefCell};
 use std::path::Path;
 use std::rc::Rc;
 
+const SAMPLE_WIDTH: usize = 64;
+const SAMPLE_HEIGHT: usize = 36;
 const DIMMED_FOR_READABLE_TEXT: f64 = 0.65;
 const GTK_WITHOUT_VIDEO_SUPPORT: &str = "GtkNoMediaFile";
 
@@ -50,8 +53,8 @@ struct Projector {
 
 impl Projector {
     fn update(&self, backdrop: &gtk::Picture, state: &AppState) {
-        let file = state.video_theme_file();
-        let chosen = state.theme() == Theme::Video && !file.is_empty();
+        let file = state.theme_video();
+        let chosen = !file.is_empty();
         let playback = Surroundings {
             chosen,
             roblox_running: state.running(),
@@ -65,6 +68,8 @@ impl Projector {
                 self.unload();
                 backdrop.set_paintable(None::<&gdk::Paintable>);
                 state.set_video_theme_problem("");
+                state.set_wallpaper_accent("");
+                backdrop.set_opacity(DIMMED_FOR_READABLE_TEXT);
             }
             Playback::StillPicture => {
                 if let Some(video) = self.unload() {
@@ -109,6 +114,7 @@ impl Projector {
                 });
             }
         });
+        adapt_to_the_first_picture(&video, backdrop, state);
         backdrop.set_paintable(Some(&video));
         self.video.replace(Some((file.to_owned(), video.clone())));
         video
@@ -119,6 +125,48 @@ impl Projector {
         video.pause();
         Some(video)
     }
+}
+
+fn adapt_to_the_first_picture(video: &gtk::MediaFile, backdrop: &gtk::Picture, state: &AppState) {
+    let is_adapted = Rc::new(Cell::new(false));
+    video.connect_invalidate_contents(glib::clone!(
+        #[weak]
+        backdrop,
+        #[weak]
+        state,
+        move |video| {
+            if is_adapted.get() {
+                return;
+            }
+            let picture = video.current_image();
+            let is_adapted = is_adapted.clone();
+            glib::idle_add_local_once(move || {
+                if is_adapted.get() {
+                    return;
+                }
+                if let Some(look) = sample(&picture, &backdrop).as_deref().and_then(look_of) {
+                    is_adapted.set(true);
+                    backdrop.set_opacity(look.opacity);
+                    state.set_wallpaper_accent(look.accent);
+                }
+            });
+        }
+    ));
+}
+
+fn sample(picture: &gdk::Paintable, backdrop: &gtk::Picture) -> Option<Vec<u8>> {
+    let renderer = backdrop.native()?.renderer()?;
+    let (width, height) = (SAMPLE_WIDTH as f32, SAMPLE_HEIGHT as f32);
+    let snapshot = gtk::Snapshot::new();
+    picture.snapshot(&snapshot, width.into(), height.into());
+    let small = renderer.render_texture(
+        snapshot.to_node()?,
+        Some(&graphene::Rect::new(0.0, 0.0, width, height)),
+    );
+    let mut downloader = gdk::TextureDownloader::new(&small);
+    downloader.set_format(gdk::MemoryFormat::R8g8b8a8);
+    let (pixels, _) = downloader.download_bytes();
+    Some(pixels.to_vec())
 }
 
 pub fn video_backdrop(state: &AppState) -> gtk::Picture {
@@ -155,7 +203,7 @@ pub fn video_backdrop(state: &AppState) -> gtk::Picture {
         let update = update.clone();
         settings.connect_gtk_enable_animations_notify(move |_| update());
     }
-    state.follow_properties(&["theme", "video-theme-file", "running"], move |_| update());
+    state.follow_properties(&["theme-video", "running"], move |_| update());
     backdrop
 }
 

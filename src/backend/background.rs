@@ -5,8 +5,11 @@ use std::cell::{Cell, RefCell};
 use std::fmt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 const TASK_STOPPED_UNEXPECTEDLY: &str = "A background job ended before it was done.";
+
+const BETWEEN_TRANSFER_REPORTS: Duration = Duration::from_millis(100);
 
 thread_local! {
     static RUNNING_TASK_IS_CANCELLED: RefCell<Arc<AtomicBool>> = RefCell::default();
@@ -26,12 +29,14 @@ impl std::error::Error for Cancelled {}
 enum ProgressUpdate {
     Step(String),
     Fraction(f64),
+    Transferred { done: u64, size: u64 },
     CanBeCancelled(bool),
 }
 
 pub struct Progress {
     updates: async_channel::Sender<ProgressUpdate>,
     last_reported_percent: Cell<Option<u32>>,
+    last_reported_transfer: Cell<Option<Instant>>,
     is_cancelled: Arc<AtomicBool>,
 }
 
@@ -61,6 +66,20 @@ impl Progress {
         let _ = self
             .updates
             .send_blocking(ProgressUpdate::Step(description.into()));
+    }
+
+    pub fn transferred(&self, done: u64, size: u64) {
+        self.fraction(done as f64 / size as f64);
+        let is_due = self
+            .last_reported_transfer
+            .get()
+            .is_none_or(|earlier| earlier.elapsed() >= BETWEEN_TRANSFER_REPORTS);
+        if is_due || done == size {
+            self.last_reported_transfer.set(Some(Instant::now()));
+            let _ = self
+                .updates
+                .send_blocking(ProgressUpdate::Transferred { done, size });
+        }
     }
 
     pub fn fraction(&self, fraction: f64) {
@@ -95,6 +114,7 @@ pub fn run_task<T: Send + 'static>(
         let progress = Progress {
             updates: update_sender,
             last_reported_percent: Cell::new(None),
+            last_reported_transfer: Cell::new(None),
             is_cancelled,
         };
         let result = work(&progress);
@@ -109,8 +129,12 @@ pub fn run_task<T: Send + 'static>(
                 ProgressUpdate::Step(description) => {
                     state.set_task_description(description);
                     state.set_task_progress(0.0);
+                    state.set_transfer_name("");
                 }
                 ProgressUpdate::Fraction(fraction) => state.set_task_progress(fraction),
+                ProgressUpdate::Transferred { done, size } => {
+                    state.show_transfer(&state.task_description(), done, size)
+                }
                 ProgressUpdate::CanBeCancelled(can_be_cancelled) => {
                     state.set_task_can_be_cancelled(can_be_cancelled)
                 }
@@ -122,6 +146,7 @@ pub fn run_task<T: Send + 'static>(
             .await
             .unwrap_or_else(|_| Err(anyhow!(TASK_STOPPED_UNEXPECTEDLY)));
 
+        state.set_transfer_name("");
         state.set_task_description("");
         state.set_task_progress(0.0);
         state.set_task_can_be_cancelled(false);

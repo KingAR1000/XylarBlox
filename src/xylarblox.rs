@@ -9,6 +9,7 @@ use crate::components::play_action::PlayAction;
 use crate::components::switch_roblox_dialog::ask_before_switching;
 use crate::components::tray::{TrayIcon, TrayRequest};
 use crate::components::update_banner::update_banner;
+use crate::components::workspace_slide::workspace_slide;
 #[cfg(target_os = "linux")]
 use crate::custom_ui::CustomUi;
 use crate::localization::tr;
@@ -45,6 +46,8 @@ enum Page {
     Home,
     Servers,
     Settings,
+    #[cfg(target_os = "linux")]
+    Downloads,
 }
 
 impl Page {
@@ -53,6 +56,8 @@ impl Page {
             Self::Home => "home",
             Self::Servers => "servers",
             Self::Settings => "settings",
+            #[cfg(target_os = "linux")]
+            Self::Downloads => "downloads",
         }
     }
 }
@@ -449,27 +454,53 @@ fn pages(state: &AppState) -> ViewStack {
         "emblem-system-symbolic",
     );
 
-    pages.connect_visible_child_notify(|pages| {
-        if let Some(page) = pages.visible_child() {
-            fade_in_page(&page);
-        }
-    });
-    if let Some(page) = pages.visible_child() {
-        fade_in_page(&page);
-    }
+    #[cfg(target_os = "linux")]
+    add_downloads_page(&pages, state);
 
     pages
 }
 
-fn fade_in_page(page: &gtk::Widget) {
-    crate::shell::animate_page(page);
+#[cfg(target_os = "linux")]
+fn add_downloads_page(pages: &ViewStack, state: &AppState) {
+    let page = pages.add_titled_with_icon(
+        &crate::pages::downloads::downloads_page(state),
+        Some(Page::Downloads.name()),
+        tr("Downloads"),
+        "folder-download-symbolic",
+    );
+    let show_while_useful = glib::clone!(
+        #[weak]
+        pages,
+        #[weak]
+        state,
+        move || {
+            let is_open = pages.visible_child_name().as_deref() == Some(Page::Downloads.name());
+            page.set_visible(is_open || !state.transfer_name().is_empty());
+        }
+    );
+    show_while_useful();
+    pages.connect_visible_child_notify({
+        let show_while_useful = show_while_useful.clone();
+        move |_| show_while_useful()
+    });
+    state.connect_properties_notify(&["transfer-name"], move |_| show_while_useful());
 }
 
 fn window(app: &Application, state: &AppState, pages: &ViewStack) -> ApplicationWindow {
     let toolbar_view = ToolbarView::new();
     toolbar_view.add_top_bar(&bar(pages, state));
     toolbar_view.add_top_bar(&update_banner(state));
-    toolbar_view.set_content(Some(pages));
+    toolbar_view.set_content(Some(&workspace_slide(pages, state)));
+
+    #[cfg(target_os = "linux")]
+    toolbar_view.add_bottom_bar(&crate::components::download_bar::download_bar(
+        state,
+        glib::clone!(
+            #[weak]
+            pages,
+            move || pages.set_visible_child_name(Page::Downloads.name())
+        ),
+    ));
 
     let backdrop = crate::shell::surface(&toolbar_view, state);
 

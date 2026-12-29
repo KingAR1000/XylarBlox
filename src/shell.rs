@@ -61,11 +61,14 @@ pub fn surface(content: &impl IsA<gtk::Widget>, state: &crate::state::AppState) 
     );
     #[cfg(target_os = "linux")]
     backgrounds.add_named(
-        &crate::components::video_backdrop::video_backdrop(state),
+        &crate::components::drifting::drifting_with_the_pages(
+            &crate::components::video_backdrop::video_backdrop(state),
+            state,
+        ),
         Some("video"),
     );
     state.follow_properties(
-        &["theme"],
+        &["theme", "theme-video"],
         gtk::glib::clone!(
             #[weak]
             backgrounds,
@@ -74,7 +77,8 @@ pub fn surface(content: &impl IsA<gtk::Widget>, state: &crate::state::AppState) 
                     Theme::Monochrome => "monochrome",
                     Theme::MacTahoe | Theme::Noctalia => "glass",
                     #[cfg(target_os = "linux")]
-                    Theme::Video => "video",
+                    theme if theme.is_video() && !state.theme_video().is_empty() => "video",
+                    theme if theme.is_video() => "monochrome",
                     _ => "scenery",
                 });
             }
@@ -100,6 +104,7 @@ pub fn surface(content: &impl IsA<gtk::Widget>, state: &crate::state::AppState) 
     overlay
 }
 
+#[cfg(target_os = "macos")]
 pub fn animate_page(page: &gtk::Widget) {
     if !gtk::Settings::default().is_some_and(|settings| settings.is_gtk_enable_animations()) {
         page.set_opacity(1.0);

@@ -292,6 +292,13 @@ mod imp {
             custom_ui_page: String,
         }
         unsaved {
+            transfer_name: String,
+            transfer_done: u64,
+            transfer_size: u64,
+            theme_video: String,
+            wallpaper_accent: String,
+            page_position: f64,
+            theme_video_awaited: bool,
             video_theme_problem: String,
             available_languages: Vec<String>,
             available_runners: Vec<String>,
@@ -442,6 +449,21 @@ impl AppState {
     pub fn follow_properties(&self, properties: &[&str], handler: impl Fn(&Self) + 'static) {
         handler(self);
         self.connect_properties_notify(properties, handler);
+    }
+
+    pub fn transfer_fraction(&self) -> f64 {
+        match self.transfer_size() {
+            0 => 0.0,
+            size => (self.transfer_done() as f64 / size as f64).min(1.0),
+        }
+    }
+
+    pub fn show_transfer(&self, name: &str, done: u64, size: u64) {
+        if self.transfer_name() != name {
+            self.set_transfer_name(name);
+        }
+        self.set_transfer_size(size);
+        self.set_transfer_done(done);
     }
 
     pub fn reset_custom_ui(&self) {
@@ -760,6 +782,20 @@ fn keep_copy_of_damaged_settings(path: &Path) -> Option<PathBuf> {
     }
 }
 
+pub fn saved_theme() -> Theme {
+    fs::read_to_string(settings_path())
+        .map(|settings| theme_in(&settings))
+        .unwrap_or_default()
+}
+
+fn theme_in(settings: &str) -> Theme {
+    toml::from_str::<toml::Table>(settings)
+        .ok()
+        .and_then(|mut settings| settings.remove("theme"))
+        .and_then(|theme| theme.try_into().ok())
+        .unwrap_or_default()
+}
+
 fn read_saved_settings() -> LoadedSettings {
     let path = settings_path();
 
@@ -1011,6 +1047,16 @@ mod tests {
         assert!(problem.is_none());
         assert_eq!(loaded.runner, "Butter");
         assert_eq!(loaded.studio_launch_wrapper, "");
+    }
+
+    #[test]
+    fn the_saved_theme_is_known_before_everything_else_is_loaded() {
+        assert_eq!(
+            theme_in("gpu = \"x\"\ntheme = \"son_goku\""),
+            Theme::SonGoku
+        );
+        assert_eq!(theme_in("theme = \"unknown\""), Theme::default());
+        assert_eq!(theme_in("not settings"), Theme::default());
     }
 
     #[test]

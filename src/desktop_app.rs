@@ -8,11 +8,18 @@ use std::rc::Rc;
 
 use crate::APP_ID;
 
+#[cfg(target_os = "linux")]
+const RENDERER_VARIABLE: &str = "GSK_RENDERER";
+#[cfg(target_os = "linux")]
+const OPENGL_RENDERER: &str = "gl";
+
 pub fn run() -> glib::ExitCode {
     if let Some(exit_code) = command_line::run_report_if_requested() {
         return exit_code;
     }
     keep_libadwaita_styles();
+    #[cfg(target_os = "linux")]
+    draw_videos_without_copying_them();
 
     let app = Application::builder()
         .application_id(APP_ID)
@@ -29,8 +36,13 @@ pub fn run() -> glib::ExitCode {
             backend::initialize(&state);
             utils::register_bundled_fonts();
             let provider = crate::theme::install();
-            state.follow_properties(&["theme", "app-font"], move |state| {
-                crate::theme::apply(&provider, state.theme(), state.app_font())
+            state.follow_properties(&["theme", "app-font", "wallpaper-accent"], move |state| {
+                crate::theme::apply(
+                    &provider,
+                    state.theme(),
+                    state.app_font(),
+                    &state.wallpaper_accent(),
+                )
             });
             app.connect_shutdown(glib::clone!(
                 #[strong]
@@ -75,4 +87,12 @@ pub fn run() -> glib::ExitCode {
 
 fn keep_libadwaita_styles() {
     unsafe { glib::unsetenv("GTK_THEME") };
+}
+
+#[cfg(target_os = "linux")]
+fn draw_videos_without_copying_them() {
+    let is_undecided = std::env::var_os(RENDERER_VARIABLE).is_none();
+    if is_undecided && crate::state::saved_theme().is_video() {
+        let _ = unsafe { glib::setenv(RENDERER_VARIABLE, OPENGL_RENDERER, false) };
+    }
 }

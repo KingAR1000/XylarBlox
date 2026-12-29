@@ -55,7 +55,26 @@ pub fn file_row(
     row
 }
 
+#[cfg(target_os = "linux")]
+pub fn pick_file_button(
+    extensions: &'static [&'static str],
+    when_picked: impl Fn(PathBuf) + Clone + 'static,
+) -> gtk::Button {
+    button_for(Pick::File(extensions), when_picked)
+}
+
 fn pick_button(state: &AppState, property: &'static str, pick: Pick) -> gtk::Button {
+    button_for(
+        pick,
+        glib::clone!(
+            #[weak]
+            state,
+            move |path: PathBuf| state.set_property(property, path.display().to_string())
+        ),
+    )
+}
+
+fn button_for(pick: Pick, when_picked: impl Fn(PathBuf) + Clone + 'static) -> gtk::Button {
     let (icon_name, tooltip) = match pick {
         Pick::File(_) => ("document-open-symbolic", tr("Pick a file")),
         Pick::Folder => ("folder-open-symbolic", tr("Pick a folder")),
@@ -67,27 +86,24 @@ fn pick_button(state: &AppState, property: &'static str, pick: Pick) -> gtk::But
         .valign(gtk::Align::Center)
         .build();
 
-    button.connect_clicked(glib::clone!(
-        #[weak]
-        state,
-        move |button| {
-            let window = button.root().and_downcast::<gtk::Window>();
-            let on_chosen = move |chosen: Result<gio::File, glib::Error>| {
-                if let Some(path) = chosen.ok().and_then(|file| file.path()) {
-                    state.set_property(property, path.display().to_string());
-                }
-            };
-            match pick {
-                Pick::File(extensions) => {
-                    dialog_for(extensions).open(window.as_ref(), gio::Cancellable::NONE, on_chosen)
-                }
-                Pick::Folder => gtk::FileDialog::builder()
-                    .modal(true)
-                    .build()
-                    .select_folder(window.as_ref(), gio::Cancellable::NONE, on_chosen),
+    button.connect_clicked(move |button| {
+        let window = button.root().and_downcast::<gtk::Window>();
+        let when_picked = when_picked.clone();
+        let on_chosen = move |chosen: Result<gio::File, glib::Error>| {
+            if let Some(path) = chosen.ok().and_then(|file| file.path()) {
+                when_picked(path);
             }
+        };
+        match pick {
+            Pick::File(extensions) => {
+                dialog_for(extensions).open(window.as_ref(), gio::Cancellable::NONE, on_chosen)
+            }
+            Pick::Folder => gtk::FileDialog::builder()
+                .modal(true)
+                .build()
+                .select_folder(window.as_ref(), gio::Cancellable::NONE, on_chosen),
         }
-    ));
+    });
 
     button
 }

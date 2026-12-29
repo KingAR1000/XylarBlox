@@ -6,6 +6,10 @@ pub mod close_roblox_dialog;
 pub mod command_dialog;
 #[cfg(target_os = "linux")]
 pub mod custom_ui;
+#[cfg(target_os = "linux")]
+pub mod download_bar;
+#[cfg(target_os = "linux")]
+pub mod drifting;
 #[cfg(not(target_os = "macos"))]
 pub mod error_dialog;
 #[cfg(not(target_os = "macos"))]
@@ -27,6 +31,8 @@ pub mod play_action;
 pub mod roblox_status;
 pub mod scenery;
 pub mod settings_search;
+#[cfg(target_os = "linux")]
+pub mod speed_graph;
 #[cfg(not(target_os = "macos"))]
 pub mod switch_roblox_dialog;
 #[cfg(not(target_os = "macos"))]
@@ -36,3 +42,5 @@ pub mod update_banner;
 #[cfg(target_os = "linux")]
 pub mod video_backdrop;
 pub mod window_controls;
+#[cfg(not(target_os = "macos"))]
+pub mod workspace_slide;

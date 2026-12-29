@@ -1,0 +1,22 @@
+window, popover, tooltip {
+  --accent-bg-color: var(--wallpaper-accent);
+  --accent-fg-color: #111111;
+  --accent-color: var(--wallpaper-accent);
+  --surface: color-mix(in srgb, #0b0b0c 88%, var(--wallpaper-accent));
+  --edge: color-mix(in srgb, transparent 74%, var(--wallpaper-accent));
+}
+headerbar viewswitcher, inline-view-switcher toggle-group {
+  background-color: color-mix(in srgb, transparent 22%, var(--surface));
+  border-color: var(--edge);
+}
+.scenery .app-header viewswitcher button:checked,
+.settings-sidebar row:selected { background-color: var(--wallpaper-accent); color: #111111; }
+.client-surface { background-color: color-mix(in srgb, transparent 24%, var(--surface)); border-color: var(--edge); }
+.settings-sidebar { background-color: color-mix(in srgb, transparent 16%, var(--surface)); border-color: var(--edge); }
+list.boxed-list, .card { background-color: color-mix(in srgb, transparent 9%, var(--surface)); border-color: var(--edge); }
+popover > contents { background-color: var(--surface); border-color: var(--edge); }
+switch:checked { background-color: var(--wallpaper-accent); border-color: var(--wallpaper-accent); }
+checkbutton > check:checked, checkbutton > radio:checked { background-color: var(--wallpaper-accent); border-color: var(--wallpaper-accent); }
+scale > trough > highlight, progressbar > trough > progress { background-color: var(--wallpaper-accent); }
+button.suggested-action:not(.flat):not(.link):not(.tab),
+.client-surface button.play-launch.pill:not(.flat):not(.link):not(.tab):not(.destructive-action) { background-color: var(--wallpaper-accent); color: #111111; }

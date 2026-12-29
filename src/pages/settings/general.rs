@@ -16,7 +16,7 @@ use super::session::session_group;
 use super::support::support_group;
 use super::updates::launcher_version_row;
 #[cfg(target_os = "linux")]
-use super::video_theme::video_theme_group;
+use super::video_theme::video_theme_rows;
 #[cfg(target_os = "linux")]
 use super::vkbasalt::vkbasalt_group;
 #[cfg(target_os = "windows")]
@@ -30,6 +30,10 @@ use adw::prelude::*;
 pub fn general_section(state: &AppState) -> gtk::Box {
     let group = adw::PreferencesGroup::builder().title("XylarBlox").build();
     group.add(&choice_row::<Theme>(state, "theme", tr("App theme")));
+    #[cfg(target_os = "linux")]
+    for row in video_theme_rows(state) {
+        group.add(&row);
+    }
     let font_row = choice_row::<AppFont>(state, "app-font", tr("Font"));
     font_row.set_subtitle(tr(
         "Wide stretches titles and buttons. Works with every theme",
@@ -61,8 +65,6 @@ pub fn general_section(state: &AppState) -> gtk::Box {
 
     let section = gtk::Box::new(gtk::Orientation::Vertical, 12);
     section.append(&group);
-    #[cfg(target_os = "linux")]
-    section.append(&video_theme_group(state));
     section.append(&discord_group(state));
     #[cfg(target_os = "linux")]
     section.append(&rosemary_runtime_group(state));

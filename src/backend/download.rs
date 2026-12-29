@@ -65,7 +65,7 @@ fn download(
                 inspect(chunk);
                 downloaded_size += chunk.len() as u64;
                 if let Some(total_size) = total_size {
-                    progress.fraction(downloaded_size as f64 / total_size as f64);
+                    progress.transferred(downloaded_size, total_size);
                 }
                 Ok(())
             },

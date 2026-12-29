@@ -489,8 +489,8 @@ pub fn install_update(state: &AppState) {
     updater::install(state);
 }
 
-pub fn can_update_itself() -> bool {
-    updater::can_update_itself()
+pub fn looks_for_updates() -> bool {
+    updater::looks_for_updates()
 }
 
 pub fn restart_into_settings(state: &AppState) {

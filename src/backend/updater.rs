@@ -14,6 +14,7 @@ use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+const RELEASE_PAGES: &str = "https://github.com/XylarBloxHQ/XylarBlox/releases/tag/v";
 const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 const VARIABLES_THE_APPIMAGE_RUNTIME_SETS: [&str; 4] = ["APPIMAGE", "APPDIR", "ARGV0", "OWD"];
 
@@ -25,18 +26,15 @@ thread_local! {
 
 pub fn initialize(state: &AppState) {
     match INSTALL_KIND.with(Clone::clone) {
-        InstallKind::AppImage(_) => check(state),
+        InstallKind::AppImage(_) | InstallKind::Other => check(state),
         InstallKind::Flatpak => {
             state.set_update_status(tr("Flatpak keeps this copy up to date"));
-        }
-        InstallKind::Other => {
-            state.set_update_status(tr("Your package manager keeps this copy up to date"));
         }
     }
 }
 
-pub fn can_update_itself() -> bool {
-    matches!(INSTALL_KIND.with(Clone::clone), InstallKind::AppImage(_))
+pub fn looks_for_updates() -> bool {
+    INSTALL_KIND.with(|kind| *kind != InstallKind::Flatpak)
 }
 
 pub fn running_appimage() -> Option<PathBuf> {
@@ -47,7 +45,7 @@ pub fn running_appimage() -> Option<PathBuf> {
 }
 
 pub fn check(state: &AppState) {
-    if !can_update_itself() || CHECKING.replace(true) {
+    if !looks_for_updates() || CHECKING.replace(true) {
         return;
     }
     state.set_update_status(tr("Looking for updates…"));
@@ -81,15 +79,37 @@ pub fn check(state: &AppState) {
 }
 
 pub fn install(state: &AppState) {
+    match INSTALL_KIND.with(Clone::clone) {
+        InstallKind::AppImage(appimage) => replace_appimage(state, appimage),
+        InstallKind::Other => open_release_page(state),
+        InstallKind::Flatpak => {}
+    }
+}
+
+fn open_release_page(state: &AppState) {
+    let version = state.available_update();
+    if version.is_empty() {
+        return;
+    }
+    let state = state.clone();
+    gtk::UriLauncher::new(&format!("{RELEASE_PAGES}{version}")).launch(
+        gtk::Window::NONE,
+        gtk::gio::Cancellable::NONE,
+        move |opened| {
+            if let Err(error) = opened {
+                state.report_error(&error.to_string());
+            }
+        },
+    );
+}
+
+fn replace_appimage(state: &AppState, running_appimage: PathBuf) {
     if state.busy() || state.running() {
         state.report_error(tr(
             "Updating has to wait until Roblox is closed and XylarBlox is idle.",
         ));
         return;
     }
-    let InstallKind::AppImage(running_appimage) = INSTALL_KIND.with(Clone::clone) else {
-        return;
-    };
     let Some(update) = AVAILABLE_UPDATE.with_borrow(Clone::clone) else {
         return;
     };

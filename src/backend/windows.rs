@@ -228,7 +228,7 @@ fn start(state: &AppState, client: Client, arguments: Vec<OsString>) {
     );
 }
 
-pub fn can_update_itself() -> bool {
+pub fn looks_for_updates() -> bool {
     true
 }
 

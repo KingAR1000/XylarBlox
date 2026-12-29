@@ -62,9 +62,9 @@ fn show_update_row(
         format!("v{VERSION}\n{status}")
     });
 
-    let can_update_itself = backend::can_update_itself();
-    check_button.set_visible(can_update_itself);
+    let looks_for_updates = backend::looks_for_updates();
+    check_button.set_visible(looks_for_updates);
     check_button.set_sensitive(!state.busy());
-    update_button.set_visible(can_update_itself && !state.available_update().is_empty());
+    update_button.set_visible(looks_for_updates && !state.available_update().is_empty());
     update_button.set_sensitive(!state.busy());
 }

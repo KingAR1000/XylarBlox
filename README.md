@@ -30,13 +30,14 @@ Download the file for your system from the [latest release](https://github.com/X
 | System | File | How to install it |
 | --- | --- | --- |
 | Fedora 44 or newer | `.rpm` | `sudo dnf install ./XylarBlox-v*-x86_64.rpm` |
-| Ubuntu 24.04 or newer, Linux Mint 22 or newer | `.deb` | `sudo apt install ./XylarBlox-v*-amd64.deb` |
 | Arch, CachyOS, EndeavourOS and Manjaro | `.pkg.tar.zst` | `sudo pacman -U ./XylarBlox-v*-x86_64.pkg.tar.zst` |
-| Linux Mint 21, Ubuntu 22.04 and most other distributions | `.AppImage` | `chmod +x XylarBlox-v*.AppImage`, then open it |
+| Ubuntu, Linux Mint and most other distributions | `.AppImage` | `chmod +x XylarBlox-v*.AppImage`, then open it |
 | Windows 10 and 11 | `Windows-x64.zip` | Unpack it and open `XylarBlox\bin\XylarBlox.exe`. Needs Roblox from [roblox.com](https://www.roblox.com/download) |
 | Linux, by hand | `.tar.gz` | Unpack it and run `bin/xylarblox`. Needs GTK 4.18 and libadwaita 1.9 |
 
 Then start XylarBlox and press **Get Roblox**.
+
+A `.deb` for Ubuntu 24.04, Linux Mint 22 and newer comes with the next release. Until then, use the AppImage there.
 
 **The Windows version is experimental.** It has its own [pre-release](https://github.com/XylarBloxHQ/XylarBlox/releases/tag/v0.55.0-alpha.1), which isn't signed yet, and it isn't in the latest release. [XylarBlox on Windows](docs/windows.md) explains what it changes and how to remove it.
 
@@ -46,7 +47,7 @@ You can also [build it yourself](docs/building.md) as a Flatpak or with Nix.
 
 ## Themes
 
-Seven drawn looks everywhere, plus 13 video themes on Linux. The motion pauses while you play and follows your system's reduced animation setting.
+Seven drawn looks everywhere, plus 9 video themes on Linux from the next release. The motion pauses while you play and follows your system's reduced animation setting.
 
 <img src="assets/screenshots/themes.webp" alt="The XylarBlox themes side by side" width="860">
 
@@ -59,7 +60,7 @@ Seven drawn looks everywhere, plus 13 video themes on Linux. The motion pauses w
 | **White Sakura** | A white tree over misty water, with falling petals |
 | **Event Horizon** | A black hole and its spinning disk |
 | **Paper Tide** | Layers of gray paper moving like waves |
-| **9 video themes** (*Linux*) | Moving 4K wallpapers: Femme Soule, Marin Kitagawa, Weathering with You, 5 Centimeters per Second, Kyojuro Rengoku, Son Goku, Raphtalia, Doctor Doom and Mercedes SL65. The first time, XylarBlox opens the video's page on https://github.com/XylarBloxHQ/Community-Themes and picks up your download |
+| **9 video themes** (*Linux*) | Moving 4K wallpapers: Femme Soule, Marin Kitagawa, Weathering with You, 5 Centimeters per Second, Kyojuro Rengoku, Son Goku, Raphtalia, Doctor Doom and Mercedes SL65. The videos come from [Community-Themes](https://github.com/XylarBloxHQ/Community-Themes) the first time you pick one |
 | **Your own video** (*Linux*) | Any MP4, WebM or MKV |
 
 Pick yours in **Settings → General → App theme**. Right below it, **Font → Wide** gives titles and buttons a broader look.
@@ -73,6 +74,7 @@ Most of these work on both systems. The ones marked *Linux* need Rosemary or Lin
 - Opens Roblox links from your browser, and place files from your file manager (*Linux*)
 - Search a game from Home, paste a link, or jump back into a recent one (*Linux*)
 - Recent servers, with one click to go back
+- Choose the region of your servers. [RoValra](https://github.com/NotValra/RoValra) finds them: it learns the game and the region, never your account
 - Several accounts, each with its own sign-in and files, side by side if you like (*Linux*)
 - Controllers: see which ones are connected, give Roblox access to them and set a deadzone for sticks that drift (*Linux*)
 - VR through OpenXR (*Linux*)
@@ -94,6 +96,8 @@ Most of these work on both systems. The ones marked *Linux* need Rosemary or Lin
 - Custom sounds, cursors, fonts and textures. The classic Roblox footsteps and pointers are on *Linux*
 - Mods are switched off automatically if they make Roblox crash
 - Discord status, playtime counter and system tray
+- English and Italian, and from the next release German, Polish, Turkish, Spanish and Argentine Spanish. Gubbyglish and UwUish too, if you must
+- Search the settings to find any option
 
 **Stay private** (all optional, in **Settings → Privacy**)
 - Hide your personal files from Roblox, which can otherwise see your whole disk (*Linux*)

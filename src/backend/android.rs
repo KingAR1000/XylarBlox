@@ -6,7 +6,6 @@ mod roblox;
 mod session;
 mod signature;
 mod web_helpers;
-mod window_name;
 
 use super::background::{Progress, run_quietly, run_task};
 use super::destination::Destination;
@@ -24,10 +23,6 @@ pub use session::{
 
 thread_local! {
     static CHECKING: Cell<bool> = const { Cell::new(false) };
-}
-
-pub fn has_own_engine() -> bool {
-    engine::native()
 }
 
 pub fn installed_roblox_version() -> Option<String> {

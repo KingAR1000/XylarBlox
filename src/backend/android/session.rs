@@ -1,4 +1,4 @@
-use super::{compat, engine, roblox, web_helpers, window_name};
+use super::{compat, engine, roblox, web_helpers};
 use crate::backend::fast_flags::write_if_changed;
 use crate::backend::{gamescope, gpus, launch, mangohud, paths, session_vault, vkbasalt};
 use crate::localization::tr;
@@ -116,7 +116,13 @@ pub fn start(state: &AppState, helpers: &[OsString], link: Option<&str>) -> anyh
     }
     words.extend_from_slice(helpers);
     let mut environment = environment_of_the_engine();
-    environment.extend(preloaded_libraries(state)?);
+    if let Some(variable) = state
+        .environment_variables()
+        .enabled()
+        .find(|variable| variable.name == PRELOAD_VARIABLE)
+    {
+        environment.push((variable.name.clone(), variable.value.clone()));
+    }
     if inside_gamescope {
         environment.push(OPENGL_ON_THE_DISPLAY_OF_GAMESCOPE.map(str::to_owned).into());
     }
@@ -140,7 +146,7 @@ pub fn start(state: &AppState, helpers: &[OsString], link: Option<&str>) -> anyh
     if !inside_gamescope {
         settings.extend(overlay_inside_roblox(state, mangohud_can_find_a_keyboard()));
     }
-    compat::configure(&mut command, engine::native(), settings);
+    compat::configure(&mut command, settings);
     command.env("XYLARBLOX_ANDROID_TITLE", crate::APP_TITLE);
     launch::run_android(state, command, &description_of(state))
 }
@@ -264,25 +270,6 @@ fn environment_of_the_engine() -> Vec<(String, String)> {
     .map(|(name, value)| (name.to_owned(), value))
     .chain([cache])
     .collect()
-}
-
-fn preloaded_libraries(state: &AppState) -> anyhow::Result<Option<(String, String)>> {
-    let chosen_by_user = state
-        .environment_variables()
-        .enabled()
-        .find(|variable| variable.name == PRELOAD_VARIABLE)
-        .map(|variable| variable.value.clone());
-    let title_library = if engine::native() {
-        None
-    } else {
-        window_name::library()?
-    };
-    let libraries: Vec<String> = title_library
-        .map(|library| library.display().to_string())
-        .into_iter()
-        .chain(chosen_by_user)
-        .collect();
-    Ok((!libraries.is_empty()).then(|| (PRELOAD_VARIABLE.to_owned(), libraries.join(":"))))
 }
 
 fn environment_chosen_in(

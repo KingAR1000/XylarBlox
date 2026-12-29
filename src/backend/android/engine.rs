@@ -1,4 +1,3 @@
-use super::compat;
 use super::release::{Component, Release};
 use crate::backend::background::Progress;
 use crate::backend::download::{
@@ -17,28 +16,21 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-const RELEASE_API: Option<&str> = option_env!("XYLARBLOX_ANDROID_RELEASE_API");
-const NATIVE: bool = RELEASE_API.is_some();
+const REPOSITORY: &str = "XylarBloxHQ/XylarBlox-Android";
+const PROGRAM: &str = "usr/bin/xylarblox-android";
+const RECORD: &str = "xylarblox-engine.toml";
 const CHECKSUMS_NAME: &str = "SHA256SUMS";
 const ARCHIVE_EXTENSION: &str = ".AppImage";
 const EXTRACT_ARGUMENT: &str = "--appimage-extract";
 const EXTRACTED_DIRECTORY: &str = "squashfs-root";
 
-fn executable(native: bool) -> &'static str {
-    if native {
-        "usr/bin/xylarblox-android"
-    } else {
-        compat::PROGRAM
-    }
+fn release_api() -> String {
+    format!("https://api.github.com/repos/{REPOSITORY}/releases/latest")
 }
 
-fn https_url(url: &str) -> anyhow::Result<&str> {
-    let parsed = url.parse::<ureq::http::Uri>()?;
-    ensure!(
-        parsed.scheme_str() == Some("https") && parsed.host().is_some(),
-        "XYLARBLOX_ANDROID_RELEASE_API (HTTPS)"
-    );
-    Ok(url)
+fn executable_in(root: &Path) -> bool {
+    let path = root.join(PROGRAM);
+    !path.is_symlink() && is_executable_file(&path)
 }
 
 #[derive(Deserialize)]
@@ -69,19 +61,9 @@ impl Release for EngineRelease {
 pub fn component() -> Component<EngineRelease> {
     Component {
         name: "Android runtime",
-        record: paths::android_directory().join(if NATIVE {
-            "xylarblox-engine.toml"
-        } else {
-            "engine.toml"
-        }),
-        is_complete: || is_executable_file(&directory().join(executable(NATIVE))),
-        newest: || {
-            release_in(
-                get_json(https_url(RELEASE_API.unwrap_or(compat::RELEASE_API))?)?,
-                ARCH,
-                NATIVE,
-            )
-        },
+        record: paths::android_directory().join(RECORD),
+        is_complete: || executable_in(&directory()),
+        newest: || release_in(get_json(&release_api())?, ARCH),
         install,
     }
 }
@@ -94,53 +76,55 @@ pub fn local_directory() -> Option<PathBuf> {
     std::env::var_os("XYLARBLOX_ANDROID_LOCAL_ENGINE").map(PathBuf::from)
 }
 
-pub fn native() -> bool {
-    NATIVE || local_directory().is_some()
-}
-
 pub fn local_version(root: &Path) -> anyhow::Result<String> {
     ensure!(
         root.is_absolute() && is_executable_file(&root.join("xylarblox-android")),
         "XYLARBLOX_ANDROID_LOCAL_ENGINE/xylarblox-android"
     );
-    super::release::recorded_version(&root.join("xylarblox-engine.toml"))
+    super::release::recorded_version(&root.join(RECORD))
         .filter(|version| !version.trim().is_empty())
         .context("XYLARBLOX_ANDROID_LOCAL_ENGINE/xylarblox-engine.toml")
 }
 
 pub fn program() -> PathBuf {
     local_directory().map_or_else(
-        || directory().join(executable(NATIVE)),
+        || directory().join(PROGRAM),
         |root| root.join("xylarblox-android"),
     )
 }
 
-fn release_in(
-    release: GithubRelease,
-    architecture: &str,
-    native: bool,
-) -> anyhow::Result<EngineRelease> {
-    let version = release.tag_name.trim_start_matches('v').to_owned();
-    let find = |is_wanted: &dyn Fn(&str) -> bool| {
-        release.assets.iter().find(|asset| is_wanted(&asset.name))
+fn release_in(release: GithubRelease, architecture: &str) -> anyhow::Result<EngineRelease> {
+    let tag = &release.tag_name;
+    let version = tag.strip_prefix('v').unwrap_or_default();
+    ensure!(
+        version.split('.').count() == 3
+            && version
+                .split('.')
+                .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit())),
+        "Invalid XylarBlox Android release tag {tag:?}"
+    );
+    ensure!(
+        matches!(architecture, "x86_64" | "aarch64"),
+        "Unsupported Android architecture {architecture}"
+    );
+    let asset_url = |name: &str| -> anyhow::Result<String> {
+        let expected = format!("https://github.com/{REPOSITORY}/releases/download/{tag}/{name}");
+        let mut matches = release.assets.iter().filter(|asset| asset.name == name);
+        let asset = matches
+            .next()
+            .with_context(|| format!("Missing {name} in {REPOSITORY} {tag}"))?;
+        ensure!(
+            matches.next().is_none() && asset.browser_download_url == expected,
+            "Invalid release asset {name}"
+        );
+        Ok(expected)
     };
-    let archive_ending = format!("-{architecture}{ARCHIVE_EXTENSION}");
-    let archive = find(&|name| {
-        name.ends_with(&archive_ending)
-            && !name.contains(['/', '\\'])
-            && (!native || name.starts_with("XylarBlox-Android-"))
-    })
-    .with_context(|| {
-        format!("XylarBlox's Android engine {version} has no build for {architecture} computers.")
-    })?;
-    let checksums = find(&|name| name == CHECKSUMS_NAME).with_context(|| {
-        format!("XylarBlox's Android engine {version} has no checksums, so it wasn't installed.")
-    })?;
+    let archive_name = format!("XylarBlox-Android-{version}-{architecture}{ARCHIVE_EXTENSION}");
     Ok(EngineRelease {
-        archive_name: archive.name.clone(),
-        archive_url: https_url(&archive.browser_download_url)?.to_owned(),
-        checksums_url: https_url(&checksums.browser_download_url)?.to_owned(),
-        version,
+        archive_url: asset_url(&archive_name)?,
+        archive_name,
+        checksums_url: asset_url(CHECKSUMS_NAME)?,
+        version: version.to_owned(),
     })
 }
 
@@ -190,28 +174,12 @@ fn unpack(archive: &Path) -> anyhow::Result<()> {
         "The Android runtime couldn't be extracted."
     );
     let contents = unpacking.join(EXTRACTED_DIRECTORY);
-    prepare_extracted(&contents, NATIVE)?;
+    ensure!(
+        executable_in(&contents),
+        "{PROGRAM} is missing from the Android runtime."
+    );
     replace_directory(&contents, &directory())?;
     remove_directory_if_present(&unpacking)
-}
-
-fn prepare_extracted(contents: &Path, native: bool) -> anyhow::Result<()> {
-    let program = executable(native);
-    let path = contents.join(program);
-    ensure!(
-        is_executable_file(&path) && !(native && path.is_symlink()),
-        "{program} is missing from the Android runtime."
-    );
-    if native {
-        let alias = contents.join(compat::PROGRAM);
-        if alias.is_symlink() || alias.exists() {
-            fs::remove_file(alias)?;
-        }
-    }
-    for program in compat::LAUNCHERS {
-        let _ = fs::remove_file(contents.join(program));
-    }
-    Ok(())
 }
 
 #[cfg(test)]
@@ -226,78 +194,105 @@ mod tests {
         let binary = root.join("xylarblox-android");
         fs::write(&binary, []).unwrap();
         fs::set_permissions(&binary, Permissions::from_mode(0o600)).unwrap();
-        let record = root.join("xylarblox-engine.toml");
-        fs::write(&record, r#"version = "0.37.6-local""#).unwrap();
+        let record = root.join(RECORD);
+        fs::write(&record, r#"version = "0.54.5-local""#).unwrap();
         assert!(local_version(&root).is_err());
         fs::set_permissions(&binary, Permissions::from_mode(0o700)).unwrap();
-        assert_eq!(local_version(&root).unwrap(), "0.37.6-local");
+        assert_eq!(local_version(&root).unwrap(), "0.54.5-local");
         fs::write(&record, r#"version = " ""#).unwrap();
         assert!(local_version(&root).is_err());
         fs::remove_dir_all(root).unwrap();
     }
 
+    const X86: &str = "XylarBlox-Android-0.54.5-x86_64.AppImage";
+    const ARM: &str = "XylarBlox-Android-0.54.5-aarch64.AppImage";
+
     fn release(names: &[&str]) -> GithubRelease {
         GithubRelease {
-            tag_name: "v0.37.6".to_owned(),
-            assets: names
-                .iter()
-                .map(|name| GithubAsset {
-                    name: (*name).to_owned(),
-                    browser_download_url: format!("https://example.com/{name}"),
-                })
-                .collect(),
+            tag_name: "v0.54.5".to_owned(),
+            assets: names.iter().map(|name| GithubAsset {
+                name: (*name).to_owned(),
+                browser_download_url: format!("https://github.com/XylarBloxHQ/XylarBlox-Android/releases/download/v0.54.5/{name}"),
+            }).collect(),
         }
     }
 
     #[test]
-    fn picks_the_build_of_this_processor_and_needs_its_checksums() {
+    fn only_the_official_tagged_build_for_this_cpu_is_selected() {
+        assert_eq!(
+            release_api(),
+            "https://api.github.com/repos/XylarBloxHQ/XylarBlox-Android/releases/latest"
+        );
         let names = [
-            "XylarBlox-Android-0.37.6-aarch64.AppImage",
-            "XylarBlox-Android-0.37.6-x86_64.AppImage.zsync",
-            "XylarBlox-Android-0.37.6-x86_64.AppImage",
-            "SHA256SUMS",
+            ARM,
+            "XylarBlox-Android-0.54.5-x86_64.AppImage.zsync",
+            X86,
+            CHECKSUMS_NAME,
         ];
-        let found = release_in(release(&names), "x86_64", true).unwrap();
-        assert_eq!(found.version, "0.37.6");
-        assert_eq!(found.archive_name, names[2]);
-        assert!(release_in(release(&names), "riscv64", true).is_err());
-        assert!(release_in(release(&names[..3]), "x86_64", true).is_err());
-    }
-
-    #[test]
-    fn native_and_legacy_downloads_are_distinct() {
-        let names = ["engine-x86_64.AppImage", "SHA256SUMS"];
-        assert!(release_in(release(&names), "x86_64", false).is_ok());
-        assert!(release_in(release(&names), "x86_64", true).is_err());
-        let mut insecure = release(&names);
-        insecure.assets[1].browser_download_url = "http://example.org/SHA256SUMS".to_owned();
-        assert!(release_in(insecure, "x86_64", false).is_err());
-        let traversal = ["XylarBlox-Android-../../game-x86_64.AppImage", "SHA256SUMS"];
-        assert!(release_in(release(&traversal), "x86_64", true).is_err());
-        assert_eq!(https_url(compat::RELEASE_API).unwrap(), compat::RELEASE_API);
-        assert!(https_url("https://example.org/releases/latest").is_ok());
-        for url in ["", "http://example.org", "https://", "file:///local"] {
-            assert!(https_url(url).is_err());
+        for (cpu, file) in [("aarch64", ARM), ("x86_64", X86)] {
+            let found = release_in(release(&names), cpu).unwrap();
+            assert_eq!(found.version, "0.54.5");
+            assert_eq!(found.archive_name, file);
+            assert!(found.archive_url.ends_with(file));
+            assert!(found.checksums_url.ends_with("/v0.54.5/SHA256SUMS"));
         }
+        assert!(release_in(release(&names), "riscv64").is_err());
+        assert!(release_in(release(&names[..3]), "x86_64").is_err());
+        assert!(release_in(release(&[X86, X86, CHECKSUMS_NAME]), "x86_64").is_err());
     }
 
     #[test]
-    fn branded_updates_require_the_native_binary_before_removing_the_alias() {
-        let staging = std::env::temp_dir().join(format!("xylarblox-engine-{}", std::process::id()));
-        fs::create_dir(&staging).unwrap();
-        fs::create_dir_all(staging.join("usr/bin")).unwrap();
-        let legacy = staging.join(executable(false));
-        let native = staging.join(executable(true));
-        fs::write(&legacy, []).unwrap();
-        fs::set_permissions(&legacy, Permissions::from_mode(0o755)).unwrap();
-        assert!(prepare_extracted(&staging, true).is_err());
-        assert!(prepare_extracted(&staging, false).is_ok());
-        fs::rename(&legacy, &native).unwrap();
-        std::os::unix::fs::symlink(native.file_name().unwrap(), &legacy).unwrap();
-        prepare_extracted(&staging, true).unwrap();
-        assert!(is_executable_file(&native));
-        assert!(!legacy.is_symlink());
-        assert!(prepare_extracted(&staging, false).is_err());
-        fs::remove_dir_all(staging).unwrap();
+    fn assets_must_match_the_repository_tag_and_filename() {
+        for tag in [
+            "v",
+            "v..",
+            "0.54.5",
+            "v0.54.5-beta",
+            "v../0.54.5",
+            "v0.54.6",
+        ] {
+            let mut data = release(&[X86, CHECKSUMS_NAME]);
+            data.tag_name = tag.to_owned();
+            assert!(release_in(data, "x86_64").is_err());
+        }
+        for index in 0..2 {
+            for (from, to) in [
+                ("https:", "http:"),
+                ("XylarBloxHQ", "different"),
+                ("v0.54.5", "v0.54.6"),
+                ("github.com", "github.com.example.org"),
+            ] {
+                let mut data = release(&[X86, CHECKSUMS_NAME]);
+                let url = &mut data.assets[index].browser_download_url;
+                *url = url.replace(from, to);
+                assert!(release_in(data, "x86_64").is_err());
+            }
+        }
+        assert!(
+            release_in(
+                release(&["../game-x86_64.AppImage", CHECKSUMS_NAME]),
+                "x86_64"
+            )
+            .is_err()
+        );
+        assert!(ensure_same("wrong", "expected").is_err());
+    }
+
+    #[test]
+    fn extracted_runtime_requires_a_real_executable() {
+        let root = std::env::temp_dir().join(format!("xylarblox-engine-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        fs::create_dir_all(root.join("usr/bin")).unwrap();
+        let executable = root.join(PROGRAM);
+        let other = root.join("other");
+        fs::write(&other, []).unwrap();
+        fs::set_permissions(&other, Permissions::from_mode(0o755)).unwrap();
+        assert!(!executable_in(&root));
+        std::os::unix::fs::symlink(&other, &executable).unwrap();
+        assert!(!executable_in(&root));
+        fs::remove_file(&executable).unwrap();
+        fs::rename(&other, &executable).unwrap();
+        assert!(executable_in(&root));
+        fs::remove_dir_all(root).unwrap();
     }
 }

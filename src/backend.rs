@@ -102,7 +102,6 @@ mod windows_process_tuning;
 
 pub use android::{
     PRIVACY_PROPERTIES_IT_IGNORES as PRIVACY_PROPERTIES_ANDROID_IGNORES,
-    has_own_engine as has_own_android_engine,
     installed_engine_version as installed_android_engine_version,
     installed_roblox_version as installed_android_roblox_version,
     privacy_options_it_ignores as privacy_options_android_ignores,

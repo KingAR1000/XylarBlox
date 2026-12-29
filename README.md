@@ -149,7 +149,7 @@ Translated by:
 - [Quadra](https://github.com/QuadraHQ/Quadra), the MIT-licensed launcher XylarBlox is based on
 - [Rosemary](https://github.com/microlift/rosemary), which runs macOS apps on Linux
 - [Tetra](https://github.com/QuadraHQ/Tetra), whose MIT-licensed check of Roblox's Android signature XylarBlox builds on
-- [Cordial](https://github.com/luohoa97/cordial) by luohoa97 and contributors, the GPL-licensed project XylarBlox's Android engine is based on
+- [XylarBlox Android](https://github.com/XylarBloxHQ/XylarBlox-Android), our Android runtime for Linux
 - [DLSS5VKLayer](https://github.com/bmitch87/DLSS5VKLayer) by bmitch87, the separate AGPL-3.0 project the experimental DLSS 5 option can turn on. XylarBlox doesn't include it, and isn't affiliated with NVIDIA
 - [GTK](https://gtk.org) and [libadwaita](https://gnome.pages.gitlab.gnome.org/libadwaita/)
 

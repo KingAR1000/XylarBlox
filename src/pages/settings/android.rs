@@ -176,7 +176,6 @@ pub fn android_graphics_group(state: &AppState) -> adw::PreferencesGroup {
     delay_row.set_subtitle(tr(
         "With Vulkan, the mouse and keys answer sooner. Costs some FPS.",
     ));
-    delay_row.set_visible(backend::has_own_android_engine());
     state
         .bind_property("android-graphics", &delay_row, "sensitive")
         .transform_to(|_, graphics: AndroidGraphics| Some(graphics != AndroidGraphics::OpenGlEs))

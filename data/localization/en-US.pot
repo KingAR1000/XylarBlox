@@ -1388,6 +1388,10 @@ msgid "How frames get from Roblox to your screen."
 msgstr ""
 
 #: src/pages/settings/android.rs
+msgid "OpenGL ES V-Sync"
+msgstr ""
+
+#: src/pages/settings/android.rs
 msgid "Even frame timing at 60 FPS"
 msgstr ""
 
@@ -1435,6 +1439,69 @@ msgstr ""
 
 #: src/pages/settings/android.rs
 msgid "Window, sound &amp; controllers"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Skip the launch animation"
+msgstr ""
+
+#: src/pages/settings/android.rs
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Fullscreen"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Custom window size"
+msgstr ""
+
+#: src/pages/settings/android.rs
+#: src/pages/settings/resolution_row.rs
+msgid "Width"
+msgstr ""
+
+#: src/pages/settings/android.rs
+#: src/pages/settings/resolution_row.rs
+msgid "Height"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Custom interface scale"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Interface scale (%)"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Mouse"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Scroll speed (%)"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Reverse scrolling"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Lock the pointer during right or middle drag"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Worker priority reduction"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "0 keeps normal priority. Higher values give the main thread more CPU time and may cause stutter."
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Release GameMode if it limits CPU cores"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Requires an Android engine newer than 0.54.5."
 msgstr ""
 
 #: src/pages/settings/android.rs
@@ -2499,14 +2566,6 @@ msgid "Left on this computer"
 msgstr ""
 
 #: src/pages/settings/resolution_row.rs
-msgid "Width"
-msgstr ""
-
-#: src/pages/settings/resolution_row.rs
-msgid "Height"
-msgstr ""
-
-#: src/pages/settings/resolution_row.rs
 msgid "Common sizes"
 msgstr ""
 
@@ -2672,10 +2731,6 @@ msgstr ""
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Counted on a different scale from the graphics level"
-msgstr ""
-
-#: src/pages/settings/roblox_settings/mod.rs
-msgid "Fullscreen"
 msgstr ""
 
 #: src/pages/settings/roblox_settings/mod.rs
@@ -3175,51 +3230,51 @@ msgstr ""
 msgid "Download all missing videos ({size} MB)"
 msgstr ""
 
-#: src/pages/settings/vkbasalt.rs
-msgid "Sharpens and smooths the finished picture. It costs a few FPS. Scroll Lock turns it on and off while you play."
+#: src/pages/settings/vkintox.rs
+msgid "Sharpens and smooths the finished picture using SweetFX shaders."
 msgstr ""
 
-#: src/pages/settings/vkbasalt.rs
-msgid "Use vkBasalt"
+#: src/pages/settings/vkintox.rs
+msgid "Use VKIntox"
 msgstr ""
 
-#: src/pages/settings/vkbasalt.rs
+#: src/pages/settings/vkintox.rs
 msgid "Sharpness (%)"
 msgstr ""
 
-#: src/pages/settings/vkbasalt.rs
+#: src/pages/settings/vkintox.rs
 msgid "Smooth jagged edges"
 msgstr ""
 
-#: src/pages/settings/vkbasalt.rs
+#: src/pages/settings/vkintox.rs
 msgid "SMAA, before the sharpening"
 msgstr ""
 
-#: src/pages/settings/vkbasalt.rs
+#: src/pages/settings/vkintox.rs
 msgid "Shaders"
 msgstr ""
 
-#: src/pages/settings/vkbasalt.rs
+#: src/pages/settings/vkintox.rs
 msgid "Using your own effects from {file}"
 msgstr ""
 
-#: src/pages/settings/vkbasalt.rs
+#: src/pages/settings/vkintox.rs
 msgid "Works with the Metal renderer"
 msgstr ""
 
-#: src/pages/settings/vkbasalt.rs
+#: src/pages/settings/vkintox.rs
 msgid "Works with Vulkan"
 msgstr ""
 
-#: src/pages/settings/vkbasalt.rs
-msgid "Install vkBasalt with your package manager first"
+#: src/pages/settings/vkintox.rs
+msgid "Install VKIntox and the SweetFX shader package first"
 msgstr ""
 
-#: src/pages/settings/vkbasalt.rs
+#: src/pages/settings/vkintox.rs
 msgid "Needs Vulkan, chosen under Graphics"
 msgstr ""
 
-#: src/pages/settings/vkbasalt.rs
+#: src/pages/settings/vkintox.rs
 msgid "Needs the Metal renderer, chosen under Graphics"
 msgstr ""
 

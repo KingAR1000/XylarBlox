@@ -37,6 +37,8 @@ Download the file for your system from the [latest release](https://github.com/X
 
 Then start XylarBlox and press **Get Roblox**.
 
+On FreeBSD amd64, see the [experimental Linuxulator setup](docs/freebsd.md).
+
 A `.deb` for Ubuntu 24.04, Linux Mint 22 and newer comes with the next release. Until then, use the AppImage there.
 
 **The Windows version is experimental.** It has its own [pre-release](https://github.com/XylarBloxHQ/XylarBlox/releases/tag/v0.55.0-alpha.1), which isn't signed yet, and it isn't in the latest release. [XylarBlox on Windows](docs/windows.md) explains what it changes and how to remove it.
@@ -87,7 +89,7 @@ Most of these work on both systems. The ones marked *Linux* need Rosemary or Lin
 - Picks the faster renderer by itself: OpenGL on older built-in AMD graphics, Metal through Vulkan elsewhere (*Linux*)
 - Gamescope with FSR upscaling: Roblox draws fewer pixels and still fills the screen (*Linux*)
 - Optional optical flow motion blur for Rosemary and Android on Linux. Turn on Gamescope in Settings and set Motion blur to 100 for normal strength or 0 to turn it off. This uses Gamescope's ReShade FX support on X11 or Wayland. It requires a compatible Vulkan driver and can increase GPU load. Android starts outside Gamescope until you sign in. Studio, VR and custom Gamescope wrappers are excluded. A manually selected Gamescope effect takes priority.
-- vkBasalt shaders: sharpening, smoother edges or your own effects (*Linux*)
+- [VKIntox](https://github.com/VKIntox/VKIntox) shaders for Rosemary Metal and Android Vulkan (*Linux*). Install VKIntox and its SweetFX package for the launcher presets. Existing enable, sharpness and smoothing preferences carry over. Custom vkBasalt files remain available for reference. Use a VKIntox profile at `$XDG_CONFIG_HOME/xylarblox/VKIntox.conf` (defaults to `~/.config/xylarblox/VKIntox.conf`) or set `VKINTOX_CONFIG_FILE` for custom effects.
 - MangoHud overlay, Feral GameMode and your own launch wrappers (*Linux*)
 
 **Build**
@@ -95,6 +97,7 @@ Most of these work on both systems. The ones marked *Linux* need Rosemary or Lin
 
 **Make it yours**
 - Custom sounds, cursors, fonts and textures. The classic Roblox footsteps and pointers are on *Linux*
+- Android shares the **Mods** font and pointer controls. For individual files, open **Your files** in the Android Mods page and mirror the APK path beneath `assets/`, for example `content/textures/Cursors/KeyboardMouse/ArrowCursor.png`. Files in this folder take priority over presets. The APK stays unchanged.
 - Mods are switched off automatically if they make Roblox crash
 - Discord status, playtime counter and system tray
 - English and Italian, and from the next release German, Polish, Turkish, Spanish and Argentine Spanish. Gubbyglish and UwUish too, if you must
@@ -151,6 +154,7 @@ Translated by:
 - [Quadra](https://github.com/QuadraHQ/Quadra), the MIT-licensed launcher XylarBlox is based on
 - [Rosemary](https://github.com/microlift/rosemary), which runs macOS apps on Linux
 - [Tetra](https://github.com/QuadraHQ/Tetra), whose MIT-licensed check of Roblox's Android signature XylarBlox builds on
+- [Nightcap](https://github.com/CoderDayton/nightcap/blob/f77701a305b70bae3253eb6dbcde78b9df353dba/docs/PERFORMANCE.md) by CoderDayton for the idea of withdrawing GameMode when it restricts CPU affinity
 - [XylarBlox Android](https://github.com/XylarBloxHQ/XylarBlox-Android), our Android runtime for Linux
 - [DLSS5VKLayer](https://github.com/bmitch87/DLSS5VKLayer) by bmitch87, the separate AGPL-3.0 project the experimental DLSS 5 option can turn on. XylarBlox doesn't include it, and isn't affiliated with NVIDIA
 - [GTK](https://gtk.org) and [libadwaita](https://gnome.pages.gitlab.gnome.org/libadwaita/)

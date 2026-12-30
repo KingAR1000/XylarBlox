@@ -2228,6 +2228,7 @@ dependencies = [
  "sha2",
  "shlex",
  "tar",
+ "tempfile",
  "toml",
  "ureq",
  "windows-sys 0.61.2",

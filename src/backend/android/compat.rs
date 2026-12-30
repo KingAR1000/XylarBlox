@@ -2,7 +2,7 @@ use std::process::Command;
 
 const LEGACY: &str = "CORDIAL_";
 const NATIVE: &str = "XYLARBLOX_ANDROID_";
-const SETTINGS: [&str; 18] = [
+const SETTINGS: [&str; 24] = [
     "PROFILE_ROOT",
     "SHELL_CONFIG",
     "PLUGIN_DIR",
@@ -21,6 +21,12 @@ const SETTINGS: [&str; 18] = [
     "FRAMES_AHEAD",
     "GL_OVERLAY",
     "FULLSCREEN",
+    "RESOLUTION",
+    "DPI_SCALE",
+    "WHEEL_SCALE",
+    "NO_DRAG_LOCK",
+    "DRAG_LOCK",
+    "WORKER_NICE",
 ];
 
 fn key(name: &str) -> Option<&str> {

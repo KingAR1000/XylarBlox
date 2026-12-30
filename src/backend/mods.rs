@@ -23,6 +23,44 @@ const CONTENT_INSIDE_APP: &str = if cfg!(windows) {
     "Contents/Resources/content"
 };
 
+#[cfg(target_os = "linux")]
+mod android;
+#[cfg(target_os = "linux")]
+pub use android::{android_overlay_folder, prepare_android};
+
+trait AssetFiles {
+    fn read(&mut self, relative: &std::path::Path) -> io::Result<Vec<u8>>;
+    fn list(&self, directory: &std::path::Path) -> Vec<PathBuf>;
+    fn place_bytes(&mut self, relative: &std::path::Path, bytes: &[u8]) -> io::Result<()>;
+    fn place_file(
+        &mut self,
+        relative: &std::path::Path,
+        source: &std::path::Path,
+    ) -> io::Result<()>;
+}
+
+impl AssetFiles for ContentFiles {
+    fn read(&mut self, relative: &std::path::Path) -> io::Result<Vec<u8>> {
+        ContentFiles::read(self, relative)
+    }
+
+    fn list(&self, directory: &std::path::Path) -> Vec<PathBuf> {
+        ContentFiles::list(self, directory)
+    }
+
+    fn place_bytes(&mut self, relative: &std::path::Path, bytes: &[u8]) -> io::Result<()> {
+        ContentFiles::place_bytes(self, relative, bytes)
+    }
+
+    fn place_file(
+        &mut self,
+        relative: &std::path::Path,
+        source: &std::path::Path,
+    ) -> io::Result<()> {
+        ContentFiles::place_file(self, relative, source)
+    }
+}
+
 pub fn prepare(settings: &ModSettings) -> anyhow::Result<()> {
     let Some(release) = roblox::installed_release(Client::Player) else {
         return Ok(());

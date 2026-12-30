@@ -1,4 +1,4 @@
-use super::content_files::ContentFiles;
+use super::AssetFiles;
 use super::settings::ModSettings;
 use crate::state::CursorStyle;
 use std::ffi::OsStr;
@@ -23,7 +23,7 @@ macro_rules! cursor {
     };
 }
 
-pub fn apply(files: &mut ContentFiles, settings: &ModSettings) -> io::Result<()> {
+pub fn apply(files: &mut impl AssetFiles, settings: &ModSettings) -> io::Result<()> {
     match settings.cursor_style {
         CursorStyle::Stock => Ok(()),
         CursorStyle::Custom => apply_custom(files, &settings.custom_cursor),
@@ -59,7 +59,7 @@ fn preset_of(style: CursorStyle) -> Vec<Cursor> {
     }
 }
 
-fn apply_custom(files: &mut ContentFiles, chosen: &Path) -> io::Result<()> {
+fn apply_custom(files: &mut impl AssetFiles, chosen: &Path) -> io::Result<()> {
     let cursor_directory = Path::new(CURSOR_DIRECTORY);
     if is_png(chosen) {
         return ARROW_CURSORS

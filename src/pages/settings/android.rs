@@ -189,6 +189,19 @@ pub fn android_graphics_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&graphics_row);
     group.add(&gpu_row);
     group.add(&pacing_row);
+    let sync = switch_row(state, "android-gl-vsync", tr("OpenGL ES V-Sync"));
+    state.follow_properties(
+        &["android-graphics", "gamescope", "gamescope-limits-fps"],
+        glib::clone!(
+            #[weak]
+            sync,
+            move |state| sync.set_sensitive(
+                state.android_graphics() != AndroidGraphics::Vulkan
+                    && !(state.gamescope() && state.gamescope_limits_fps())
+            )
+        ),
+    );
+    group.add(&sync);
     let even_frames = switch_row(
         state,
         "android-even-frames",
@@ -246,11 +259,117 @@ pub fn android_window_group(state: &AppState) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
         .title(tr("Window, sound &amp; controllers"))
         .build();
+    group.add(&switch_row(
+        state,
+        "android-skip-splash",
+        tr("Skip the launch animation"),
+    ));
     group.add(&title_bar_row);
+    let fullscreen = switch_row(state, "android-fullscreen", tr("Fullscreen"));
+    let size = switch_row(state, "android-custom-size", tr("Custom window size"));
+    let width = number_row(state, "android-width", tr("Width"), 320..=8192, 1);
+    let height = number_row(state, "android-height", tr("Height"), 240..=8192, 1);
+    state.follow_properties(
+        &["gamescope", "android-fullscreen", "android-custom-size"],
+        glib::clone!(
+            #[weak]
+            fullscreen,
+            #[weak]
+            size,
+            #[weak]
+            width,
+            #[weak]
+            height,
+            move |state| {
+                let windowed = !state.gamescope() && !state.android_fullscreen();
+                fullscreen.set_sensitive(!state.gamescope());
+                size.set_sensitive(windowed);
+                width.set_visible(windowed && state.android_custom_size());
+                height.set_visible(windowed && state.android_custom_size());
+            }
+        ),
+    );
+    group.add(&fullscreen);
+    group.add(&size);
+    group.add(&width);
+    group.add(&height);
+    group.add(&switch_row(
+        state,
+        "android-custom-density",
+        tr("Custom interface scale"),
+    ));
+    let density = number_row(
+        state,
+        "android-density",
+        tr("Interface scale (%)"),
+        50..=400,
+        5,
+    );
+    state
+        .bind_property("android-custom-density", &density, "visible")
+        .sync_create()
+        .build();
+    group.add(&density);
     group.add(&background_row);
     group.add(&sound_row);
     group.add(&gamepad_row);
     group
+}
+
+pub fn android_controls_group(state: &AppState) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder().title(tr("Mouse")).build();
+    group.add(&number_row(
+        state,
+        "android-wheel-speed",
+        tr("Scroll speed (%)"),
+        10..=500,
+        10,
+    ));
+    group.add(&switch_row(
+        state,
+        "android-reverse-scroll",
+        tr("Reverse scrolling"),
+    ));
+    group.add(&switch_row(
+        state,
+        "android-drag-lock",
+        tr("Lock the pointer during right or middle drag"),
+    ));
+    group
+}
+
+pub fn add_android_cpu_options(group: &adw::PreferencesGroup, state: &AppState) {
+    use super::bound_rows::show_for;
+    use crate::state::Runtime;
+    let workers = number_row(
+        state,
+        "android-worker-nice",
+        tr("Worker priority reduction"),
+        0..=10,
+        1,
+    );
+    workers.set_subtitle(tr("0 keeps normal priority. Higher values give the main thread more CPU time and may cause stutter."));
+    show_for(Runtime::Android, &workers, state);
+    group.add(&workers);
+    let guard = switch_row(
+        state,
+        "android-auto-gamemode",
+        tr("Release GameMode if it limits CPU cores"),
+    );
+    state.follow_properties(
+        &["game-mode", "android-engine-version"],
+        glib::clone!(
+            #[weak]
+            guard,
+            move |state| guard.set_sensitive(
+                state.game_mode()
+                    && backend::supports_android_gamemode_guard(&state.android_engine_version())
+            )
+        ),
+    );
+    show_for(Runtime::Android, &guard, state);
+    guard.set_subtitle(tr("Requires an Android engine newer than 0.54.5."));
+    group.add(&guard);
 }
 
 pub fn android_privacy_group(state: &AppState) -> adw::PreferencesGroup {

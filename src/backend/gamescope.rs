@@ -6,7 +6,6 @@ use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
 use std::ffi::OsString;
 use std::fs;
-use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 mod motion_blur;
@@ -19,33 +18,37 @@ const PROGRAM: &str = "gamescope";
 const FLATPAK_PROGRAM: &str = "/usr/lib/extensions/vulkan/gamescope/bin/gamescope";
 pub const HIDDEN_CURSOR_LETS_IT_LOCK_THE_MOUSE: (&str, &str) =
     ("SDL_MOUSE_RELATIVE_CURSOR_VISIBLE", "0");
-const EXIT_STATUS_FILE: &str = "xylarblox-gamescope-status";
+pub const SESSION_DIRECTORY: &str = "XYLARBLOX_GAMESCOPE_SESSION_DIRECTORY";
 const BACKEND_OPTION: &str = "--backend";
 const BACKEND_THAT_TEARS_BUT_HAS_TOUCHPADS_AND_VULKAN_LAYERS: &str = "sdl";
 const SUCCESS: &str = "0";
-macro_rules! run_and_save_how_roblox_ended {
-    () => {
-        r#"status_file=$1
-shift
-parent_of_reaper() { sed -n 's/^PPid:[[:space:]]*//p' "/proc/$PPID/status"; }
-gamescope=$(parent_of_reaper)
-trap 'asked_to_close=yes' TERM
-"$@"
-status=$?
-if [ "$asked_to_close" ] && [ "$(parent_of_reaper)" = "$gamescope" ]; then
-    status=0
+const RUN_AND_SAVE_EXIT_STATUS: &str = r#"directory=${XYLARBLOX_GAMESCOPE_SESSION_DIRECTORY-}
+unset XYLARBLOX_GAMESCOPE_SESSION_DIRECTORY
+if [ -n "$directory" ]; then
+    parent_of_reaper() { sed -n 's/^PPid:[[:space:]]*//p' "/proc/$PPID/status"; }
+    gamescope=$(parent_of_reaper)
+    trap 'asked_to_close=yes' TERM
+    "$@" &
+    game=$!
+    printf '%s\n' "$game" > "$directory/pid"
+    wait "$game"
+    status=$?
+    if [ "${asked_to_close-}" ]; then
+        wait "$game" 2>/dev/null
+        if [ -n "$gamescope" ] && [ "$(parent_of_reaper)" = "$gamescope" ]; then
+            status=0
+        fi
+    fi
+    rm -f -- "$directory/pid"
+    printf '%s\n' "$status" > "$directory/status"
+else
+    "$@"
+    status=$?
 fi
-echo "$status" > "$status_file"
-"#
-    };
-}
-const RUN_THEN_LET_GAMESCOPE_CLOSE: &str = concat!(
-    run_and_save_how_roblox_ended!(),
-    r#""$0" server --stop > /dev/null 2>&1
-exit "$status""#
-);
-const RUN_AND_SAVE_EXIT_STATUS: &str =
-    concat!(run_and_save_how_roblox_ended!(), r#"exit "$status""#);
+if [ -n "$0" ]; then
+    "$0" server --stop > /dev/null 2>&1
+fi
+exit "$status""#;
 const PRELOAD_VARIABLE: &str = "LD_PRELOAD";
 const PERFORMANCE_OVERLAY: &str = "mangoapp";
 
@@ -83,7 +86,7 @@ fn is_wanted_on_android(state: &AppState) -> bool {
 pub fn command_words(state: &AppState, rosemary: &Path) -> anyhow::Result<Vec<OsString>> {
     let extra = extra_options(&state.gamescope_extra_options())?;
     let options = rosemary_options(&extra, rosemary_overlay(state));
-    words_running(state, &options, RUN_THEN_LET_GAMESCOPE_CLOSE, rosemary)
+    words_running(state, &options, rosemary)
 }
 
 fn rosemary_options(extra: &[String], overlay: bool) -> Vec<&'static str> {
@@ -125,7 +128,7 @@ pub fn command_words_on_android(state: &AppState) -> anyhow::Result<Vec<OsString
     } else {
         &[]
     };
-    words_running(state, overlay, RUN_AND_SAVE_EXIT_STATUS, Path::new("sh"))
+    words_running(state, overlay, Path::new(""))
 }
 
 fn has_performance_overlay() -> bool {
@@ -135,15 +138,11 @@ fn has_performance_overlay() -> bool {
 fn words_running(
     state: &AppState,
     more_options: &[&str],
-    script: &str,
     script_name: &Path,
 ) -> anyhow::Result<Vec<OsString>> {
     let program = program().context(
         "Gamescope isn't installed. Install the gamescope package, or turn it off in Settings.",
     )?;
-    let status_file = exit_status_file();
-    forget_exit_status(&status_file)?;
-
     let neural_rendering = neural_rendering::is_used(state);
     let backend = backend_words(
         state,
@@ -178,9 +177,8 @@ fn words_running(
     words.extend(words_keeping_neural_rendering_out_of_roblox(
         neural_rendering,
     ));
-    words.extend(["sh", "-c", script].map(Into::into));
+    words.extend(["sh", "-c", RUN_AND_SAVE_EXIT_STATUS].map(Into::into));
     words.push(script_name.into());
-    words.push(status_file.into());
     Ok(words)
 }
 
@@ -245,8 +243,8 @@ pub fn refresh_rate(state: &AppState) -> Option<u32> {
     }
 }
 
-pub fn roblox_exited_cleanly(gamescope_exited_cleanly: bool) -> bool {
-    exited_cleanly(&exit_status_file(), gamescope_exited_cleanly)
+pub fn roblox_exited_cleanly(directory: &Path, gamescope_exited_cleanly: bool) -> bool {
+    exited_cleanly(&directory.join("status"), gamescope_exited_cleanly)
 }
 
 fn exited_cleanly(status_file: &Path, gamescope_exited_cleanly: bool) -> bool {
@@ -364,15 +362,18 @@ fn program() -> Option<PathBuf> {
     })
 }
 
-fn exit_status_file() -> PathBuf {
-    glib::user_runtime_dir().join(EXIT_STATUS_FILE)
-}
-
-fn forget_exit_status(status_file: &Path) -> std::io::Result<()> {
-    match fs::remove_file(status_file) {
-        Err(error) if error.kind() != ErrorKind::NotFound => Err(error),
-        _ => Ok(()),
-    }
+pub fn signal_game(directory: &Path, process_group: i32, signal: nix::sys::signal::Signal) -> bool {
+    use nix::unistd::{Pid, getpgid};
+    let Some(pid) = fs::read_to_string(directory.join("pid"))
+        .ok()
+        .and_then(|value| value.trim().parse::<i32>().ok())
+        .filter(|&value| value > 1 && value != process_group)
+        .map(Pid::from_raw)
+    else {
+        return false;
+    };
+    getpgid(Some(pid)).ok() == Some(Pid::from_raw(process_group))
+        && nix::sys::signal::kill(pid, signal).is_ok()
 }
 
 #[cfg(test)]
@@ -514,11 +515,11 @@ mod tests {
 
     #[test]
     fn androids_exit_status_survives() {
-        let status_file =
-            std::env::temp_dir().join(format!("xylarblox-gs-android-{}", std::process::id()));
+        let directory = tempfile::tempdir().unwrap();
+        let status_file = directory.path().join("status");
         let status = Command::new("sh")
-            .args(["-c", RUN_AND_SAVE_EXIT_STATUS, "sh"])
-            .arg(&status_file)
+            .args(["-c", RUN_AND_SAVE_EXIT_STATUS, ""])
+            .env(SESSION_DIRECTORY, directory.path())
             .args(["sh", "-c", "exit 5"])
             .status()
             .unwrap();
@@ -551,6 +552,51 @@ mod tests {
     }
 
     #[test]
+    fn stop_signals_the_game_and_leaves_the_wrapper_to_save_its_status() {
+        use nix::sys::signal::Signal;
+        use std::os::unix::process::CommandExt;
+        use std::time::{Duration, Instant};
+
+        let directory = tempfile::tempdir().unwrap();
+        let status_file = directory.path().join("status");
+        let pid_file = directory.path().join("pid");
+        let ready = directory.path().join("ready");
+        let mut wrapper = Command::new("sh")
+            .process_group(0)
+            .args(["-c", RUN_AND_SAVE_EXIT_STATUS, ""])
+            .env(SESSION_DIRECTORY, directory.path())
+            .args([
+                "sh",
+                "-c",
+                r#"trap 'exit 23' TERM; touch "$1"; while :; do sleep 0.02; done"#,
+                "game",
+            ])
+            .arg(&ready)
+            .spawn()
+            .unwrap();
+        let group = wrapper.id() as i32;
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while !ready.exists() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let sent = ready.exists() && signal_game(directory.path(), group, Signal::SIGTERM);
+        let status = loop {
+            if let Some(status) = wrapper.try_wait().unwrap() {
+                break status;
+            }
+            if Instant::now() >= deadline {
+                launch::signal_process_group(group, Signal::SIGKILL);
+                break wrapper.wait().unwrap();
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        };
+        assert!(sent);
+        assert_eq!(status.code(), Some(23));
+        assert_eq!(fs::read_to_string(status_file).unwrap().trim(), "23");
+        assert!(!pid_file.exists());
+    }
+
+    #[test]
     fn robloxs_exit_status_survives_and_its_server_is_stopped() {
         let folder = std::env::temp_dir().join(format!("xylarblox-gs-{}", std::process::id()));
         fs::create_dir_all(&folder).unwrap();
@@ -563,8 +609,9 @@ mod tests {
         fs::set_permissions(&rosemary, fs::Permissions::from_mode(0o755)).unwrap();
         let status_file = folder.join("status");
         let status = Command::new("sh")
-            .args(["-c", RUN_THEN_LET_GAMESCOPE_CLOSE])
-            .args([&rosemary, &status_file])
+            .args(["-c", RUN_AND_SAVE_EXIT_STATUS])
+            .arg(&rosemary)
+            .env(SESSION_DIRECTORY, &folder)
             .args(["env", "A=b"])
             .args([&rosemary, Path::new("game")])
             .status()
@@ -606,8 +653,8 @@ wait"#;
         let [status_file, started] = ["status", "started"].map(|file| folder.join(file));
         Command::new("sh")
             .args(["-c", GAMESCOPE, "gamescope"])
-            .args(["sh", "-c", RUN_AND_SAVE_EXIT_STATUS, "sh"])
-            .arg(&status_file)
+            .args(["sh", "-c", RUN_AND_SAVE_EXIT_STATUS, ""])
+            .env(SESSION_DIRECTORY, &folder)
             .args(["sh", "-c", r#"echo $$ > "$STARTED"; exec sleep 10"#])
             .env("STARTED", &started)
             .env("SURVIVES", gamescope_survives.to_string())

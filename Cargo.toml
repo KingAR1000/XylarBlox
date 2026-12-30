@@ -42,6 +42,7 @@ ksni = { version = "0.3.7", default-features = false, features = ["blocking", "a
 ring = "0.17.14"
 shlex = "2.0.1"
 sha2 = "0.11.1"
+tempfile = "3.27.0"
 toml = "1.2.0"
 zip = { version = "9.3.0", default-features = false, features = ["deflate"] }
 nix = { version = "0.32.0", features = ["net", "process", "resource", "signal", "sched"] }

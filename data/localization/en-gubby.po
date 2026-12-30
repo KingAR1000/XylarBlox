@@ -3376,3 +3376,54 @@ msgstr "High-resolution textures"
 
 msgid "Requests sharper textures for details like crosshairs. Uses more graphics memory."
 msgstr "Gubby asks for sharper textures for details like crosshairs. Uses more graphics memory."
+
+msgid "OpenGL ES V-Sync"
+msgstr "OpenGL ES sync"
+
+msgid "Custom window size"
+msgstr "Pick window size"
+
+msgid "Custom interface scale"
+msgstr "Pick UI size"
+
+msgid "Interface scale (%)"
+msgstr "UI size (%)"
+
+msgid "Mouse"
+msgstr "Mouse"
+
+msgid "Scroll speed (%)"
+msgstr "Scroll speed (%)"
+
+msgid "Reverse scrolling"
+msgstr "Scroll backwards"
+
+msgid "Keep the pointer free during right or middle drag"
+msgstr "Free mouse on right or middle drag"
+
+msgid "Worker priority reduction"
+msgstr "Lower worker priority"
+
+msgid "0 keeps normal priority. Higher values give the main thread more CPU time and may cause stutter."
+msgstr "0 is normal. Bigger numbers give the main thread more CPU time. Might stutter."
+
+msgid "Release GameMode if it limits CPU cores"
+msgstr "Stop GameMode if it limits cores"
+
+msgid "Requires an Android engine newer than 0.54.5."
+msgstr "Needs Android engine after 0.54.5."
+
+msgid "Skip the launch animation"
+msgstr "Skip startup animation"
+
+msgid "Use VKIntox"
+msgstr "Use VKIntox"
+
+msgid "Install VKIntox and the SweetFX shader package first"
+msgstr "Install VKIntox and the SweetFX shader package first"
+
+msgid "Sharpens and smooths the finished picture using SweetFX shaders."
+msgstr "Sharpens and smooths the finished picture using SweetFX shaders."
+
+msgid "Lock the pointer during right or middle drag"
+msgstr "Lock the pointer during right or middle drag"

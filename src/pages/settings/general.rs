@@ -1,5 +1,7 @@
 #[cfg(target_os = "linux")]
-use super::android::{android_graphics_group, android_runtime_group, android_window_group};
+use super::android::{
+    android_controls_group, android_graphics_group, android_runtime_group, android_window_group,
+};
 #[cfg(target_os = "linux")]
 use super::bound_rows::show_for;
 use super::bound_rows::{choice_row, switch_row};
@@ -22,7 +24,7 @@ use super::updates::launcher_version_row;
 #[cfg(target_os = "linux")]
 use super::video_theme::video_theme_rows;
 #[cfg(target_os = "linux")]
-use super::vkbasalt::vkbasalt_group;
+use super::vkintox::vkintox_group;
 #[cfg(target_os = "windows")]
 use super::windows_checkup::windows_checkup_group;
 #[cfg(target_os = "windows")]
@@ -66,7 +68,10 @@ pub fn general_section(state: &AppState) -> gtk::Box {
 
     let performance = performance_group(state);
     #[cfg(target_os = "linux")]
-    performance.add(&game_mode_row(state));
+    {
+        performance.add(&game_mode_row(state));
+        super::android::add_android_cpu_options(&performance, state);
+    }
     #[cfg(target_os = "windows")]
     for row in windows_performance_rows(state) {
         performance.add(&row);
@@ -102,7 +107,7 @@ pub fn general_section(state: &AppState) -> gtk::Box {
         state,
     );
     #[cfg(target_os = "linux")]
-    section.append(&vkbasalt_group(state));
+    section.append(&vkintox_group(state));
     #[cfg(target_os = "linux")]
     section.append(&gamescope_group(state));
     #[cfg(target_os = "linux")]
@@ -115,6 +120,13 @@ pub fn general_section(state: &AppState) -> gtk::Box {
         state,
     );
 
+    #[cfg(target_os = "linux")]
+    add_for(
+        Runtime::Android,
+        &section,
+        &android_controls_group(state),
+        state,
+    );
     section.append(&session_group(state));
     section.append(&support_group(state));
     #[cfg(target_os = "windows")]

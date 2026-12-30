@@ -2,20 +2,17 @@ use super::bound_rows::{number_row, switch_row};
 use crate::backend;
 use crate::localization::{tr, tr_format, translatable};
 use crate::state::{AndroidGraphics, AppState, Client, Renderer, Runtime};
-use crate::utils::{is_running_in_flatpak, path_for_display};
+use crate::utils::path_for_display;
 use adw::prelude::*;
 use gtk::glib;
 
-const FLATPAK_INSTALL_COMMAND: &str =
-    "flatpak install flathub org.freedesktop.Platform.VulkanLayer.vkBasalt";
 const HIGHEST_SHARPNESS: u32 = 100;
 const SHARPNESS_STEP: u32 = 5;
-const WHAT_IT_DOES: &str = translatable(
-    "Sharpens and smooths the finished picture. It costs a few FPS. Scroll Lock turns it on and off while you play.",
-);
+const WHAT_IT_DOES: &str =
+    translatable("Sharpens and smooths the finished picture using SweetFX shaders.");
 
-pub fn vkbasalt_group(state: &AppState) -> adw::PreferencesGroup {
-    let enable = switch_row(state, "vkbasalt", tr("Use vkBasalt"));
+pub fn vkintox_group(state: &AppState) -> adw::PreferencesGroup {
+    let enable = switch_row(state, "vkbasalt", tr("Use VKIntox"));
     let sharpness = number_row(
         state,
         "vkbasalt-sharpness",
@@ -26,7 +23,7 @@ pub fn vkbasalt_group(state: &AppState) -> adw::PreferencesGroup {
     let antialiasing = switch_row(state, "vkbasalt-antialiasing", tr("Smooth jagged edges"));
     antialiasing.set_subtitle(tr("SMAA, before the sharpening"));
 
-    let own_configuration = backend::vkbasalt_configuration_file();
+    let own_configuration = backend::vkintox_configuration_file();
     let group = adw::PreferencesGroup::builder()
         .title(tr("Shaders"))
         .description(tr(WHAT_IT_DOES))
@@ -82,12 +79,8 @@ fn what_it_works_with(state: &AppState) -> &'static str {
 }
 
 fn problem(state: &AppState) -> Option<&'static str> {
-    if !backend::vkbasalt_is_installed() {
-        Some(if is_running_in_flatpak() {
-            FLATPAK_INSTALL_COMMAND
-        } else {
-            tr("Install vkBasalt with your package manager first")
-        })
+    if !backend::vkintox_is_installed() {
+        Some(tr("Install VKIntox and the SweetFX shader package first"))
     } else if state.runtime() == Runtime::Android {
         (state.android_graphics() == AndroidGraphics::OpenGlEs)
             .then(|| tr("Needs Vulkan, chosen under Graphics"))

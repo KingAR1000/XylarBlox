@@ -1,6 +1,6 @@
 use super::{compat, engine, roblox, web_helpers};
 use crate::backend::fast_flags::{FRAME_RATE_FLAG, with_frame_rate, write_if_changed};
-use crate::backend::{gamescope, gpus, launch, mangohud, paths, session_vault, vkbasalt};
+use crate::backend::{gamescope, gpus, launch, mangohud, paths, session_vault, vkintox};
 use crate::localization::tr;
 use crate::settings_file;
 use crate::state::{
@@ -16,8 +16,7 @@ const PROFILE_NAME: &str = "default";
 const MANGOHUD_VARIABLE: &str = "MANGOHUD";
 const PRELOAD_VARIABLE: &str = "LD_PRELOAD";
 const ENGINE_NAME: &str = "xylarblox";
-const OPENGL_WITHOUT_SCREEN_SYNC: [(&str, &str); 2] =
-    [("vblank_mode", "0"), ("__GL_SYNC_TO_VBLANK", "0")];
+
 const OPENGL_ON_THE_DISPLAY_OF_GAMESCOPE: [&str; 2] = ["EGL_PLATFORM", "x11"];
 const FRAME_SPACING: &str = "XYLARBLOX_ANDROID_FRAME_SPACING";
 const FRAME_RATE_SETTING: RobloxSetting = RobloxSetting::integer("FramerateCap");
@@ -115,6 +114,13 @@ pub fn start(state: &AppState, helpers: &[OsString], link: Option<&str>) -> anyh
     }
     words.extend_from_slice(helpers);
     let mut environment = environment_of_the_engine();
+    if state.android_graphics() != AndroidGraphics::OpenGlEs {
+        environment.extend(
+            vkintox::environment(state)?
+                .into_iter()
+                .map(|(key, value)| (key.to_owned(), value)),
+        );
+    }
     if let Some(variable) = state
         .environment_variables()
         .enabled()
@@ -147,7 +153,19 @@ pub fn start(state: &AppState, helpers: &[OsString], link: Option<&str>) -> anyh
     }
     compat::configure(&mut command, settings);
     command.env("XYLARBLOX_ANDROID_TITLE", crate::APP_TITLE);
-    launch::run_android(state, command, &description_of(state))
+    let overlay = if command
+        .get_envs()
+        .any(|(name, _)| name == "XYLARBLOX_ANDROID_OVERLAY")
+    {
+        None
+    } else {
+        let options = crate::backend::mods::ModSettings::of(state);
+        crate::backend::mods::prepare_android(&options, &roblox::apk())?
+    };
+    if let Some(overlay) = &overlay {
+        command.env("XYLARBLOX_ANDROID_OVERLAY", overlay.path());
+    }
+    launch::run_android(state, command, &description_of(state), overlay)
 }
 
 fn overlay_inside_roblox(state: &AppState, has_keyboard: bool) -> Vec<(String, String)> {
@@ -299,7 +317,17 @@ fn environment_chosen_in(
         ),
         (MANGOHUD_VARIABLE, on_or_off(false)),
         ("XYLARBLOX_ANDROID_BRAND", ENGINE_NAME.to_owned()),
-        ("XYLARBLOX_ANDROID_GAMEMODE", on_or_off(state.game_mode())),
+        (
+            "XYLARBLOX_ANDROID_GAMEMODE",
+            if state.game_mode()
+                && state.android_auto_gamemode()
+                && super::supports_android_gamemode_guard(&state.android_engine_version())
+            {
+                "auto".to_owned()
+            } else {
+                on_or_off(state.game_mode())
+            },
+        ),
         (
             "XYLARBLOX_ANDROID_GAMEPAD",
             on_or_off(state.android_gamepad()),
@@ -345,8 +373,48 @@ fn environment_chosen_in(
             .filter_map(|(name, value)| Some((name, value?.to_owned()))),
     );
     if state.android_graphics() != AndroidGraphics::Vulkan && !gamescope_limits_fps {
-        environment
-            .extend(OPENGL_WITHOUT_SCREEN_SYNC.map(|(name, value)| (name, value.to_owned())));
+        let sync = state.android_gl_vsync();
+        environment.push(("vblank_mode", if sync { "3" } else { "0" }.to_owned()));
+        environment.push(("__GL_SYNC_TO_VBLANK", on_or_off(sync)));
+    }
+    if !inside_gamescope && state.android_fullscreen() {
+        environment.push(("XYLARBLOX_ANDROID_FULLSCREEN", on_or_off(true)));
+    } else if !inside_gamescope && state.android_custom_size() {
+        let width = state.android_width().clamp(320, 8192);
+        let height = state.android_height().clamp(240, 8192);
+        environment.push(("XYLARBLOX_ANDROID_RESOLUTION", format!("{width}x{height}")));
+    }
+    if state.android_custom_density() {
+        let scale = f64::from(state.android_density().clamp(50, 400)) / 100.0;
+        environment.push(("XYLARBLOX_ANDROID_DPI_SCALE", scale.to_string()));
+    }
+    let speed = state.android_wheel_speed();
+    if state.android_reverse_scroll() || !matches!(speed, 0 | 100) {
+        let sign = if state.android_reverse_scroll() {
+            -1.0
+        } else {
+            1.0
+        };
+        let percent = if speed == 0 {
+            100
+        } else {
+            speed.clamp(10, 500)
+        };
+        environment.push((
+            "XYLARBLOX_ANDROID_WHEEL_SCALE",
+            (sign * f64::from(percent) / 100.0).to_string(),
+        ));
+    }
+    if !state.android_drag_lock() {
+        environment.push(("XYLARBLOX_ANDROID_NO_DRAG_LOCK", on_or_off(true)));
+    } else {
+        environment.push(("XYLARBLOX_ANDROID_DRAG_LOCK", on_or_off(true)));
+    }
+    if state.android_worker_nice() > 0 {
+        environment.push((
+            "XYLARBLOX_ANDROID_WORKER_NICE",
+            state.android_worker_nice().min(10).to_string(),
+        ));
     }
     if inside_gamescope {
         let (name, value) = gamescope::HIDDEN_CURSOR_LETS_IT_LOCK_THE_MOUSE;
@@ -367,7 +435,6 @@ fn environment_chosen_in(
             .into_iter()
             .filter(|(name, _)| !name.starts_with(VARIABLES_ONLY_ROSEMARY_READS)),
     );
-    environment.extend(vkbasalt::environment(state)?);
 
     let mut environment: Vec<(String, String)> = environment
         .into_iter()
@@ -411,6 +478,65 @@ mod tests {
             value_of(&state, "XYLARBLOX_ANDROID_SECRET_STORE").unwrap(),
             "auto"
         );
+    }
+
+    #[test]
+    fn android_window_size_applies_only_in_a_regular_window() {
+        let state: AppState = glib::Object::new();
+        let size = "XYLARBLOX_ANDROID_RESOLUTION";
+        assert_eq!(value_of(&state, size), None);
+        state.set_android_custom_size(true);
+        state.set_android_width(5120);
+        state.set_android_height(1440);
+        assert_eq!(value_of(&state, size).as_deref(), Some("5120x1440"));
+        assert!(
+            !environment_chosen_in(&state, true)
+                .unwrap()
+                .iter()
+                .any(|(key, _)| key == size)
+        );
+        state.set_android_fullscreen(true);
+        assert_eq!(value_of(&state, size), None);
+        assert_eq!(
+            value_of(&state, "XYLARBLOX_ANDROID_FULLSCREEN").as_deref(),
+            Some("1")
+        );
+    }
+
+    #[test]
+    fn android_controls_are_opt_in_and_keep_the_renderer_independent() {
+        let state: AppState = glib::Object::new();
+        let get = |suffix: &str| value_of(&state, &format!("XYLARBLOX_ANDROID_{suffix}"));
+        for key in ["WHEEL_SCALE", "DRAG_LOCK", "DPI_SCALE", "WORKER_NICE"] {
+            assert_eq!(get(key), None);
+        }
+        state.set_android_reverse_scroll(true);
+        state.set_android_wheel_speed(125);
+        state.set_android_custom_density(true);
+        state.set_android_density(150);
+        assert_eq!(get("NO_DRAG_LOCK").as_deref(), Some("1"));
+        state.set_android_drag_lock(true);
+        state.set_android_worker_nice(50);
+        assert_eq!(get("WHEEL_SCALE").as_deref(), Some("-1.25"));
+        assert_eq!(get("DPI_SCALE").as_deref(), Some("1.5"));
+        assert_eq!(get("NO_DRAG_LOCK"), None);
+        assert_eq!(get("DRAG_LOCK").as_deref(), Some("1"));
+        assert_eq!(get("WORKER_NICE").as_deref(), Some("10"));
+        state.set_android_auto_gamemode(true);
+        assert_eq!(get("GAMEMODE").as_deref(), Some("0"));
+        state.set_game_mode(true);
+        state.set_android_engine_version("0.54.5");
+        assert_eq!(get("GAMEMODE").as_deref(), Some("1"));
+        state.set_android_engine_version("0.54.6");
+        assert_eq!(get("GAMEMODE").as_deref(), Some("auto"));
+        state.set_android_auto_gamemode(false);
+        assert_eq!(get("GAMEMODE").as_deref(), Some("1"));
+        state.set_android_graphics(AndroidGraphics::OpenGlEs);
+        assert_eq!(value_of(&state, "vblank_mode").as_deref(), Some("0"));
+        state.set_android_gl_vsync(true);
+        assert_eq!(value_of(&state, "vblank_mode").as_deref(), Some("3"));
+        state.set_android_graphics(AndroidGraphics::Vulkan);
+        assert_eq!(value_of(&state, "vblank_mode"), None);
     }
 
     #[test]

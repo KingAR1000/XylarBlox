@@ -19,6 +19,18 @@ const ENVIRONMENT_PREFIXES: [&str; 11] = [
 ];
 const VENDORS: [(&str, &str); 3] = [("0x10de", "NVIDIA"), ("0x1002", "AMD"), ("0x8086", "Intel")];
 
+fn renderer_line(state: &AppState) -> String {
+    #[cfg(target_os = "linux")]
+    if state.runtime() == crate::state::Runtime::Android {
+        return format!("Android renderer requested: {:?}", state.android_graphics());
+    }
+    format!(
+        "Renderer: {:?}, Roblox gets {:?}",
+        state.renderer(),
+        backend::renderer_for(state, Client::Player)
+    )
+}
+
 pub fn xylarblox_section(state: &AppState) -> String {
     let mut report = String::new();
     let _ = writeln!(report, "XylarBlox {}", env!("CARGO_PKG_VERSION"));
@@ -34,12 +46,7 @@ pub fn xylarblox_section(state: &AppState) -> String {
     );
     let _ = writeln!(report, "Runner: {}", state.runner());
     let _ = writeln!(report, "Prefix: {}", state.prefix());
-    let _ = writeln!(
-        report,
-        "Renderer: {:?}, Roblox gets {:?}",
-        state.renderer(),
-        backend::renderer_for(state, Client::Player)
-    );
+    let _ = writeln!(report, "{}", renderer_line(state));
     #[cfg(target_os = "linux")]
     let _ = writeln!(
         report,
@@ -50,6 +57,10 @@ pub fn xylarblox_section(state: &AppState) -> String {
     );
     let _ = writeln!(report, "Flatpak: {}", crate::utils::is_running_in_flatpak());
     for client in Client::ALL {
+        #[cfg(target_os = "linux")]
+        if state.runtime() == crate::state::Runtime::Android {
+            report.push_str("Rosemary ");
+        }
         let version = roblox::installed_release(client).map(|release| release.version);
         let _ = writeln!(
             report,
@@ -175,6 +186,22 @@ fn vulkan_drivers() -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::is_card;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn android_reports_its_own_renderer_preference() {
+        let state: super::AppState = gtk::glib::Object::new();
+        state.set_runtime(crate::state::Runtime::Android);
+        assert_eq!(
+            super::renderer_line(&state),
+            "Android renderer requested: Automatic"
+        );
+        state.set_android_graphics(crate::state::AndroidGraphics::Vulkan);
+        assert_eq!(
+            super::renderer_line(&state),
+            "Android renderer requested: Vulkan"
+        );
+    }
 
     #[test]
     fn recognises_only_gpu_card_entries() {

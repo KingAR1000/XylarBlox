@@ -74,7 +74,7 @@ mod updates;
 #[cfg(target_os = "linux")]
 mod video_theme;
 #[cfg(target_os = "linux")]
-mod vkbasalt;
+mod vkintox;
 #[cfg(target_os = "linux")]
 mod vr;
 #[cfg(target_os = "linux")]

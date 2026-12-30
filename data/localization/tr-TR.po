@@ -3376,3 +3376,54 @@ msgstr "Yüksek çözünürlüklü dokular"
 
 msgid "Requests sharper textures for details like crosshairs. Uses more graphics memory."
 msgstr "Nişangâh gibi ayrıntılar için daha net dokular ister. Daha fazla grafik belleği kullanır."
+
+msgid "OpenGL ES V-Sync"
+msgstr "OpenGL ES dikey senkronizasyonu"
+
+msgid "Custom window size"
+msgstr "Özel pencere boyutu"
+
+msgid "Custom interface scale"
+msgstr "Özel arayüz ölçeği"
+
+msgid "Interface scale (%)"
+msgstr "Arayüz ölçeği (%)"
+
+msgid "Mouse"
+msgstr "Fare"
+
+msgid "Scroll speed (%)"
+msgstr "Kaydırma hızı (%)"
+
+msgid "Reverse scrolling"
+msgstr "Kaydırmayı ters çevir"
+
+msgid "Keep the pointer free during right or middle drag"
+msgstr "Sağ veya orta tuşla sürüklerken imleci serbest bırak"
+
+msgid "Worker priority reduction"
+msgstr "İşçi iş parçacıklarının önceliğini düşür"
+
+msgid "0 keeps normal priority. Higher values give the main thread more CPU time and may cause stutter."
+msgstr "0 normal önceliği korur. Daha yüksek değerler ana iş parçacığına daha fazla işlemci süresi verir ve takılmaya neden olabilir."
+
+msgid "Release GameMode if it limits CPU cores"
+msgstr "CPU çekirdeklerini kısıtlarsa GameMode'u kapat"
+
+msgid "Requires an Android engine newer than 0.54.5."
+msgstr "0.54.5 sürümünden daha yeni bir Android motoru gerekir."
+
+msgid "Skip the launch animation"
+msgstr "Başlatma animasyonunu atla"
+
+msgid "Use VKIntox"
+msgstr "VKIntox kullan"
+
+msgid "Install VKIntox and the SweetFX shader package first"
+msgstr "Önce VKIntox ve SweetFX gölgelendirici paketini kur"
+
+msgid "Sharpens and smooths the finished picture using SweetFX shaders."
+msgstr "SweetFX gölgelendiricileriyle son görüntüyü keskinleştirir ve yumuşatır."
+
+msgid "Lock the pointer during right or middle drag"
+msgstr "Sağ veya orta tuşla sürüklerken işaretçiyi kilitle"

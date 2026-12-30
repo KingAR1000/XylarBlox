@@ -254,6 +254,19 @@ mod imp {
             android_lighter_graphics: bool,
             android_sharp_textures: bool,
             android_even_frames: bool,
+            android_skip_splash: bool,
+            android_fullscreen: bool,
+            android_custom_size: bool,
+            android_width: u32 = 1280,
+            android_height: u32 = 720,
+            android_custom_density: bool,
+            android_density: u32 = 100,
+            android_wheel_speed: u32 = 100,
+            android_reverse_scroll: bool,
+            android_drag_lock: bool,
+            android_worker_nice: u32,
+            android_auto_gamemode: bool,
+            android_gl_vsync: bool,
             studio_runner: String = SAME_RUNNER_AS_PLAYER.to_owned(),
             studio_environment_variables: EnvironmentVariables,
             studio_launch_wrapper: String,
@@ -969,6 +982,33 @@ mod tests {
         );
         assert!(explanation.contains(&kept_at.display().to_string()));
         fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn android_customization_survives_reload_without_changing_old_profiles() {
+        let (mut settings, issue) = parse_settings("android_gamepad = true");
+        assert!(issue.is_none());
+        assert_eq!(
+            (settings.android_width, settings.android_height),
+            (1280, 720)
+        );
+        assert_eq!(
+            (settings.android_density, settings.android_wheel_speed),
+            (100, 100)
+        );
+        assert!(!settings.android_custom_size && !settings.android_custom_density);
+        assert!(!settings.android_auto_gamemode && !settings.android_gl_vsync);
+        settings.android_custom_size = true;
+        settings.android_width = 5120;
+        settings.android_reverse_scroll = true;
+        settings.android_worker_nice = 3;
+        let (loaded, issue) = parse_settings(&toml::to_string_pretty(&settings).unwrap());
+        assert!(issue.is_none());
+        assert!(loaded.android_custom_size && loaded.android_reverse_scroll);
+        assert_eq!(
+            (loaded.android_width, loaded.android_worker_nice),
+            (5120, 3)
+        );
     }
 
     #[test]

@@ -1,4 +1,4 @@
-use super::content_files::ContentFiles;
+use super::AssetFiles;
 use serde_json::Value;
 use std::ffi::OsStr;
 use std::io;
@@ -7,7 +7,7 @@ use std::path::Path;
 const FONTS_DIRECTORY: &str = "fonts";
 const FAMILIES_DIRECTORY: &str = "fonts/families";
 
-pub fn apply(files: &mut ContentFiles, font: &Path) -> io::Result<()> {
+pub fn apply(files: &mut impl AssetFiles, font: &Path) -> io::Result<()> {
     let extension = font
         .extension()
         .and_then(OsStr::to_str)
@@ -35,7 +35,11 @@ pub fn apply(files: &mut ContentFiles, font: &Path) -> io::Result<()> {
     Ok(())
 }
 
-fn use_font_in_family(files: &mut ContentFiles, family: &Path, asset_uri: &str) -> io::Result<()> {
+fn use_font_in_family(
+    files: &mut impl AssetFiles,
+    family: &Path,
+    asset_uri: &str,
+) -> io::Result<()> {
     let Ok(mut description) = serde_json::from_slice::<Value>(&files.read(family)?) else {
         return Ok(());
     };

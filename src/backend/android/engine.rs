@@ -86,6 +86,19 @@ pub fn local_version(root: &Path) -> anyhow::Result<String> {
         .context("XYLARBLOX_ANDROID_LOCAL_ENGINE/xylarblox-engine.toml")
 }
 
+pub fn local_gamemode_guard(root: &Path, version: &str) -> bool {
+    #[derive(Deserialize)]
+    struct LocalEngine {
+        version: String,
+        gamemode_guard: bool,
+    }
+
+    fs::read_to_string(root.join(RECORD))
+        .ok()
+        .and_then(|record| toml::from_str::<LocalEngine>(&record).ok())
+        .is_some_and(|build| build.version == version && build.gamemode_guard)
+}
+
 pub fn program() -> PathBuf {
     local_directory().map_or_else(
         || directory().join(PROGRAM),
@@ -242,6 +255,10 @@ mod tests {
         assert!(local_version(&root).is_err());
         fs::set_permissions(&binary, Permissions::from_mode(0o700)).unwrap();
         assert_eq!(local_version(&root).unwrap(), "0.54.5-local");
+        assert!(!local_gamemode_guard(&root, "0.54.5-local"));
+        fs::write(&record, "version = '0.54.5-local'\ngamemode_guard = true\n").unwrap();
+        assert!(local_gamemode_guard(&root, "0.54.5-local"));
+        assert!(!local_gamemode_guard(&root, "0.54.5"));
         fs::write(&record, r#"version = " ""#).unwrap();
         assert!(local_version(&root).is_err());
         fs::remove_dir_all(root).unwrap();

@@ -98,6 +98,14 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
         "video-display-symbolic",
         roblox_settings_section,
     );
+    #[cfg(target_os = "linux")]
+    sections.add(
+        "mods",
+        tr("Mods"),
+        "application-x-addon-symbolic",
+        mods_section,
+    );
+    #[cfg(not(target_os = "linux"))]
     sections.add_for_rosemary(
         "mods",
         tr("Mods"),

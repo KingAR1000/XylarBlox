@@ -3376,3 +3376,54 @@ msgstr "High-wesowution textuwes"
 
 msgid "Requests sharper textures for details like crosshairs. Uses more graphics memory."
 msgstr "Asks fow shawpew textuwes fow detaiws wike cwosshaiws. Uses mowe gwaphics memowy."
+
+msgid "OpenGL ES V-Sync"
+msgstr "OpenGL ES V-Sync~"
+
+msgid "Custom window size"
+msgstr "Custom window size~"
+
+msgid "Custom interface scale"
+msgstr "Custom intewface scale"
+
+msgid "Interface scale (%)"
+msgstr "Intewface scale (%)"
+
+msgid "Mouse"
+msgstr "Mousie"
+
+msgid "Scroll speed (%)"
+msgstr "Scwoll speed (%)"
+
+msgid "Reverse scrolling"
+msgstr "Wevewse scwolling"
+
+msgid "Keep the pointer free during right or middle drag"
+msgstr "Keep pointew fwee when dwagging with wight ow middle button"
+
+msgid "Worker priority reduction"
+msgstr "Wowkew pwiowity weduction"
+
+msgid "0 keeps normal priority. Higher values give the main thread more CPU time and may cause stutter."
+msgstr "0 keeps nowmal pwiowity. Bigger numbews give the main thwead mowe CPU time but may stuttew."
+
+msgid "Release GameMode if it limits CPU cores"
+msgstr "Dwop GameMode if it limits CPU cowes"
+
+msgid "Requires an Android engine newer than 0.54.5."
+msgstr "Needs an Andwoid engine newew than 0.54.5."
+
+msgid "Skip the launch animation"
+msgstr "Skip the waunch animation~"
+
+msgid "Use VKIntox"
+msgstr "Use VKIntox"
+
+msgid "Install VKIntox and the SweetFX shader package first"
+msgstr "Install VKIntox and the SweetFX shader pack first"
+
+msgid "Sharpens and smooths the finished picture using SweetFX shaders."
+msgstr "Makes the finished picture sharp and smooth with SweetFX shaders."
+
+msgid "Lock the pointer during right or middle drag"
+msgstr "Lock the pointer while dragging with the right or middle button"

@@ -39,6 +39,11 @@ const NAME_SLIDES_OUT: [Range<f64>; 2] = [1120.0..1420.0, 1370.0..1670.0];
 const DOTS_APPEAR_AT: [f64; 3] = [650.0, 1150.0, 1650.0];
 const WINDOW_FADES: Range<f64> = 2000.0..2200.0;
 
+fn should_show_splash(state: &AppState) -> bool {
+    state.is_running(Client::Player)
+        && !(state.runtime() == crate::state::Runtime::Android && state.android_skip_splash())
+}
+
 pub fn show_splash_when_roblox_starts(app: &adw::Application, state: &AppState) {
     let app = app.downgrade();
     let shown = RefCell::new(glib::WeakRef::<gtk::Window>::new());
@@ -46,7 +51,7 @@ pub fn show_splash_when_roblox_starts(app: &adw::Application, state: &AppState) 
         if let Some(splash) = shown.take().upgrade() {
             splash.destroy();
         }
-        if let Some(app) = app.upgrade().filter(|_| state.is_running(Client::Player)) {
+        if let Some(app) = app.upgrade().filter(|_| should_show_splash(state)) {
             let splash = show_splash(&app);
             #[cfg(target_env = "gnu")]
             if reclaim_after_splash(state) {
@@ -323,6 +328,22 @@ glib::wrapper! {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn skipping_the_animation_only_affects_the_android_player() {
+        let state: AppState = glib::Object::new();
+        state.set_runtime(crate::state::Runtime::Android);
+        state.set_running_client(Client::Player);
+        assert!(!should_show_splash(&state));
+        state.set_running(true);
+        assert!(should_show_splash(&state));
+        state.set_android_skip_splash(true);
+        assert!(!should_show_splash(&state));
+        state.set_runtime(crate::state::Runtime::Rosemary);
+        assert!(should_show_splash(&state));
+        state.set_running_client(Client::Studio);
+        assert!(!should_show_splash(&state));
+    }
 
     #[cfg(target_env = "gnu")]
     #[test]

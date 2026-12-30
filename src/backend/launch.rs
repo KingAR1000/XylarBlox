@@ -8,7 +8,7 @@ use super::web_window::{RunningWebWindow, WebWindow};
 use super::{
     blocked_hosts, controllers, core_dumps, cpu_limit, fast_flags, file_isolation, game_mode,
     gamescope, gpus, live_log, mangohud, memory_limit, mods, paths, performance, power_profile,
-    prefix, privacy_limits, release_channel, roblox, side_windows, vkbasalt, vpn_guard,
+    prefix, privacy_limits, release_channel, roblox, side_windows, vkintox, vpn_guard,
     window_borders,
 };
 use crate::state::{
@@ -44,7 +44,12 @@ const WITHOUT_TEXTURE_FORMATS_DESKTOP_CARDS_EMULATE: &str = "-GL_ARB_ES3_compati
 const HUGE_PAGES_VARIABLE: &str = "ROSEMARY_HUGE_PAGES";
 const LEAST_MEMORY_FOR_HUGE_PAGES_MIB: u64 = 12 * 1024;
 const PRELOAD_VARIABLE: &str = "LD_PRELOAD";
-const VARIABLES_THAT_BREAK_WRAPPERS: [&str; 2] = [VULKAN_DRIVERS_VARIABLE, PRELOAD_VARIABLE];
+const VARIABLES_THAT_BREAK_WRAPPERS: [&str; 4] = [
+    VULKAN_DRIVERS_VARIABLE,
+    PRELOAD_VARIABLE,
+    vkintox::SWITCH_VARIABLE,
+    vkintox::CONFIGURATION_VARIABLE,
+];
 const MANGOHUD_VARIABLE: &str = "MANGOHUD";
 const GIO_MODULES_VARIABLE: &str = "GIO_EXTRA_MODULES";
 const VIDEO_VARIABLES_OF_THE_APPIMAGE: [&str; 4] = [
@@ -58,6 +63,7 @@ const LOCKED_SIGN_IN: &str = "Your encrypted Roblox sign-in couldn't be unlocked
 
 struct RunningRoblox {
     process_group: i32,
+    gamescope_directory: Option<PathBuf>,
     rosemary: Option<RunningRosemary>,
 }
 
@@ -92,6 +98,7 @@ struct Companions {
     rosemary: Option<RunningRosemary>,
     web_window: Option<WebWindow>,
     open_session: Option<OpenSession>,
+    android_overlay: Option<tempfile::TempDir>,
 }
 
 thread_local! {
@@ -285,11 +292,17 @@ fn run(
             }),
             web_window,
             open_session,
+            ..Companions::default()
         },
     )
 }
 
-pub fn run_android(state: &AppState, command: Command, first_log_line: &str) -> anyhow::Result<()> {
+pub fn run_android(
+    state: &AppState,
+    command: Command,
+    first_log_line: &str,
+    android_overlay: Option<tempfile::TempDir>,
+) -> anyhow::Result<()> {
     vpn_guard::ensure_connected(state)?;
     let log = SessionLog::starting_with(first_log_line)?;
     let open_session = session_vault::open_android(state).context(LOCKED_SIGN_IN)?;
@@ -300,6 +313,7 @@ pub fn run_android(state: &AppState, command: Command, first_log_line: &str) -> 
         log,
         Companions {
             open_session,
+            android_overlay,
             ..Companions::default()
         },
     )
@@ -334,8 +348,34 @@ fn start_process(
         rosemary,
         web_window,
         open_session,
+        android_overlay,
     } = companions;
     let runs_on_rosemary = rosemary.is_some();
+    let inside_gamescope = if runs_on_rosemary {
+        gamescope::is_used(state, client)
+    } else {
+        gamescope::is_used_on_android(state)
+    };
+    let gamescope_session = if inside_gamescope {
+        match tempfile::Builder::new()
+            .prefix("xylarblox-gamescope-")
+            .tempdir()
+        {
+            Ok(session) => Some(session),
+            Err(error) => {
+                if let Some(open_session) = open_session {
+                    open_session.close(true)?;
+                }
+                return Err(error).context("Couldn't create the Gamescope session directory");
+            }
+        }
+    } else {
+        None
+    };
+    if let Some(session) = &gamescope_session {
+        command.env(gamescope::SESSION_DIRECTORY, session.path());
+    }
+
     let SessionLog {
         output,
         errors: mut log,
@@ -369,6 +409,9 @@ fn start_process(
     let process = child.id() as i32;
     RUNNING_ROBLOX.replace(Some(RunningRoblox {
         process_group: process,
+        gamescope_directory: gamescope_session
+            .as_ref()
+            .map(|session| session.path().to_owned()),
         rosemary,
     }));
     state.set_roblox_graphics_started(false);
@@ -390,21 +433,17 @@ fn start_process(
     let output_finished = live_log::follow_until_done(state, log_reader, roblox_exited.clone());
     let measure = state.session_reports() && client == Client::Player;
 
-    let inside_gamescope = if runs_on_rosemary {
-        gamescope::is_used(state, client)
-    } else {
-        gamescope::is_used_on_android(state)
-    };
     let (exit_sender, exit_receiver) = async_channel::bounded(1);
     std::thread::spawn(move || {
         let report = super::session_report::wait(&mut child, started_at, measure);
         let process_exited_cleanly = report.status.is_some_and(|status| status.success());
-        let exited_cleanly = if inside_gamescope {
-            gamescope::roblox_exited_cleanly(process_exited_cleanly)
-        } else {
-            process_exited_cleanly
-        };
+        let exited_cleanly = gamescope_session
+            .as_ref()
+            .map_or(process_exited_cleanly, |session| {
+                gamescope::roblox_exited_cleanly(session.path(), process_exited_cleanly)
+            });
         drop(web_window);
+        drop(android_overlay);
         roblox_exited.store(true, Ordering::Release);
         let _ = exit_sender.send_blocking((exited_cleanly, report));
     });
@@ -580,6 +619,10 @@ pub fn stop_roblox() {
         };
 
         let process_group = running_roblox.process_group;
+        if let Some(directory) = &running_roblox.gamescope_directory {
+            stop_inside_gamescope(process_group, directory.clone());
+            return;
+        }
         signal_process_group(process_group, Signal::SIGTERM);
         glib::timeout_add_local_once(FORCE_STOP_DELAY, move || {
             if is_still_running(process_group) {
@@ -602,6 +645,38 @@ pub fn stop_roblox() {
         if let Ok(mut stopping) = stop_prefix_server.spawn() {
             std::thread::spawn(move || stopping.wait());
         }
+    });
+}
+
+fn stop_inside_gamescope(process_group: i32, directory: PathBuf) {
+    if !gamescope::signal_game(&directory, process_group, Signal::SIGTERM) {
+        let directory = directory.clone();
+        let until = Instant::now() + FORCE_STOP_DELAY;
+        glib::timeout_add_local(Duration::from_millis(100), move || {
+            if !is_still_running(process_group)
+                || Instant::now() >= until
+                || gamescope::signal_game(&directory, process_group, Signal::SIGTERM)
+            {
+                return glib::ControlFlow::Break;
+            }
+            glib::ControlFlow::Continue
+        });
+    }
+    glib::timeout_add_local_once(FORCE_STOP_DELAY, move || {
+        if !is_still_running(process_group) {
+            return;
+        }
+        gamescope::signal_game(&directory, process_group, Signal::SIGKILL);
+        glib::timeout_add_local_once(Duration::from_secs(2), move || {
+            if is_still_running(process_group) {
+                signal_process_group(process_group, Signal::SIGTERM);
+                glib::timeout_add_local_once(Duration::from_secs(2), move || {
+                    if is_still_running(process_group) {
+                        signal_process_group(process_group, Signal::SIGKILL);
+                    }
+                });
+            }
+        });
     });
 }
 
@@ -869,7 +944,7 @@ fn rosemary_environment(
             if std::env::var_os("ROSEMARY_PRESERVE_DEPTH").is_none() {
                 environment.push(("ROSEMARY_PRESERVE_DEPTH", "1".to_owned()));
             }
-            environment.extend(vkbasalt::environment(state)?);
+            environment.extend(vkintox::environment(state)?);
         }
     }
 

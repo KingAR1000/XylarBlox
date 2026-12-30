@@ -180,6 +180,10 @@ float4 SaveCoarse(float4 position : SV_Position, float2 uv : TEXCOORD) : SV_Targ
 float4 Blur(float4 position : SV_Position, float2 uv : TEXCOORD) : SV_Target
 {
     float4 original = tex2D(image, uv);
+    float centerDistance = length((uv - float2(0.5, 0.5)) / pixel);
+    float centerProtection = smoothstep(20.0, 40.0, centerDistance);
+    if (centerProtection == 0.0)
+        return original;
     float2 flow = tex2D(fineFlow, uv).xy;
     float2 velocity = flow * shutter;
     float pixels = length(velocity / pixel);
@@ -200,7 +204,7 @@ float4 Blur(float4 position : SV_Position, float2 uv : TEXCOORD) : SV_Target
         color += weight * tex2Dlod(image, float4(sampleUV, 0.0, 0.0)).rgb;
         count += weight;
     }
-    float blend = smoothstep(0.5, 2.0, pixels) * smoothstep(0.0, 2.0, count);
+    float blend = centerProtection * smoothstep(0.5, 2.0, pixels) * smoothstep(0.0, 2.0, count);
     return float4(lerp(original.rgb, color / max(count, 0.00001), blend), original.a);
 }
 

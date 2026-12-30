@@ -77,7 +77,7 @@ pub mod transfer;
 mod unpack;
 mod updater;
 pub mod video_themes;
-mod vkbasalt;
+mod vkintox;
 mod vpn_guard;
 mod vr;
 mod vr_access;
@@ -110,7 +110,7 @@ pub use android::{
     PRIVACY_PROPERTIES_IT_IGNORES as PRIVACY_PROPERTIES_ANDROID_IGNORES,
     installed_engine_version as installed_android_engine_version,
     installed_roblox_version as installed_android_roblox_version,
-    privacy_options_it_ignores as privacy_options_android_ignores,
+    privacy_options_it_ignores as privacy_options_android_ignores, supports_android_gamemode_guard,
 };
 pub use background::cancel_task;
 pub use blocked_hosts::hosts_in as blockable_hosts_in;
@@ -147,6 +147,7 @@ pub use maintenance::{
     Build, fixed as runtime_fixed, install_build, list_builds, managed as runtime_managed,
     repair_runtime,
 };
+pub use mods::android_overlay_folder;
 pub use mods::{disabled_units as disabled_mods, enable_unit as enable_mod, folder as mods_folder};
 pub use neural_rendering::{
     PROJECT_PAGE as NEURAL_RENDERING_PAGE, Readiness as NeuralRenderingReadiness,
@@ -158,8 +159,8 @@ pub use studio_mcp::{
     become_the_server as serve_studio_mcp, readiness as studio_mcp_readiness,
     settings_for_other_tools as studio_mcp_settings,
 };
-pub use vkbasalt::{
-    is_installed as vkbasalt_is_installed, own_configuration_file as vkbasalt_configuration_file,
+pub use vkintox::{
+    is_installed as vkintox_is_installed, own_configuration_file as vkintox_configuration_file,
 };
 pub use vr_access::missing as missing_vr_access;
 

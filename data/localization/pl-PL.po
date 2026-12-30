@@ -3376,3 +3376,54 @@ msgstr "Tekstury wysokiej rozdzielczości"
 
 msgid "Requests sharper textures for details like crosshairs. Uses more graphics memory."
 msgstr "Żąda ostrzejszych tekstur dla detali takich jak celownik. Zużywa więcej pamięci graficznej."
+
+msgid "OpenGL ES V-Sync"
+msgstr "Synchronizacja pionowa OpenGL ES"
+
+msgid "Custom window size"
+msgstr "Własny rozmiar okna"
+
+msgid "Custom interface scale"
+msgstr "Własna skala interfejsu"
+
+msgid "Interface scale (%)"
+msgstr "Skala interfejsu (%)"
+
+msgid "Mouse"
+msgstr "Mysz"
+
+msgid "Scroll speed (%)"
+msgstr "Prędkość przewijania (%)"
+
+msgid "Reverse scrolling"
+msgstr "Odwróć przewijanie"
+
+msgid "Keep the pointer free during right or middle drag"
+msgstr "Nie blokuj kursora podczas przeciągania prawym lub środkowym przyciskiem"
+
+msgid "Worker priority reduction"
+msgstr "Obniżenie priorytetu wątków roboczych"
+
+msgid "0 keeps normal priority. Higher values give the main thread more CPU time and may cause stutter."
+msgstr "0 zachowuje normalny priorytet. Wyższe wartości dają więcej czasu procesora głównemu wątkowi i mogą powodować przycięcia."
+
+msgid "Release GameMode if it limits CPU cores"
+msgstr "Wyłącz GameMode, jeśli ogranicza liczbę rdzeni procesora"
+
+msgid "Requires an Android engine newer than 0.54.5."
+msgstr "Wymaga silnika Android nowszego niż 0.54.5."
+
+msgid "Skip the launch animation"
+msgstr "Pomiń animację uruchamiania"
+
+msgid "Use VKIntox"
+msgstr "Użyj VKIntox"
+
+msgid "Install VKIntox and the SweetFX shader package first"
+msgstr "Najpierw zainstaluj VKIntox i pakiet shaderów SweetFX"
+
+msgid "Sharpens and smooths the finished picture using SweetFX shaders."
+msgstr "Wyostrza i wygładza końcowy obraz za pomocą shaderów SweetFX."
+
+msgid "Lock the pointer during right or middle drag"
+msgstr "Zablokuj wskaźnik podczas przeciągania prawym lub środkowym przyciskiem"

@@ -29,6 +29,13 @@ pub fn installed_roblox_version() -> Option<String> {
     roblox::component().installed_version()
 }
 
+pub fn supports_android_gamemode_guard(version: &str) -> bool {
+    use super::updater::version::Version;
+    Version::parse(version).is_some_and(|v| v > Version::parse("0.54.5").unwrap())
+        || engine::local_directory()
+            .is_some_and(|root| engine::local_gamemode_guard(&root, version))
+}
+
 pub fn installed_engine_version() -> Option<String> {
     match engine::local_directory() {
         Some(root) => engine::local_version(&root).ok(),

@@ -73,14 +73,21 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Write release notes from commit logs
+      - name: Write release notes
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
         run: |
           if previous_tag="$(git describe --tags --abbrev=0 HEAD^ 2> /dev/null)"; then
             range="$previous_tag..HEAD"
           else
             range="HEAD"
           fi
-          git log --no-merges --pretty='- %s (%h)' "$range" > release-notes.md
+          version_notes="docs/release-${TAG#v}.md"
+          if [ -f "$version_notes" ]; then
+            cat "$version_notes" > release-notes.md
+            printf '\n## Changes\n\n' >> release-notes.md
+          fi
+          git log --no-merges --pretty='- %s (%h)' "$range" >> release-notes.md
           cat release-notes.md
 
       - uses: actions/download-artifact@v8
@@ -97,6 +104,9 @@ jobs:
           cp "$(find artifacts -type f -name '*.deb' | head -n1)" "release-files/XylarBlox-$TAG-amd64.deb"
           cp "$(find artifacts -type f -name '*.pkg.tar.zst' | head -n1)" "release-files/XylarBlox-$TAG-x86_64.pkg.tar.zst"
           cp "$(find artifacts -type f -name '*.tar.gz' | head -n1)" "release-files/XylarBlox-$TAG-x86_64.tar.gz"
+          sh build/freebsd/package.sh \
+            "release-files/XylarBlox-$TAG-x86_64.AppImage" \
+            "release-files/XylarBlox-$TAG-FreeBSD-amd64-Linuxulator.tar.gz"
           (cd release-files && sha256sum XylarBlox-* > SHA256SUMS)
           ls -la release-files
           cat release-files/SHA256SUMS

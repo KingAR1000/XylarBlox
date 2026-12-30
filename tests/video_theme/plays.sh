@@ -21,9 +21,18 @@ part_showing_the_video() {
 Xvfb "$DISPLAY" -screen 0 1280x900x24 > /dev/null 2>&1 &
 screen=$!
 sleep 2
-dbus-run-session -- "$@" > "$work/xylarblox.log" 2>&1 &
+setsid dbus-run-session -- "$@" > "$work/xylarblox.log" 2>&1 &
 app=$!
-trap 'kill "$app" "$screen" 2> /dev/null || true; rm -rf "$work"' EXIT
+cleanup() {
+    kill -- "-$app" "$screen" 2>/dev/null || true
+    wait "$app" "$screen" 2>/dev/null || true
+    for _ in {1..20}; do
+        kill -0 -- "-$app" 2>/dev/null || break
+        sleep 0.1
+    done
+    rm -rf "$work"
+}
+trap cleanup EXIT
 
 shown=0
 for _ in $(seq 30); do

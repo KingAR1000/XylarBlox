@@ -19,7 +19,7 @@ if [ ! -e /etc/apt/sources.list.d/sources-for-video.sources ]; then
 fi
 
 if ! pkg-config --atleast-version=4.24.2 gtk4; then
-    apt-get -y --no-install-recommends -B -Pnocheck build-dep gtk4
+    apt-get build-dep -y --no-install-recommends -o APT::Build-Profiles::=nocheck gtk4
     (
         cd "$work"
         curl -fsSL --retry 5 -O https://download.gnome.org/sources/gtk/4.24/gtk-4.24.2.tar.xz

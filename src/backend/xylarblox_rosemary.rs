@@ -3,8 +3,9 @@ mod release;
 use super::background::{Progress, run_quietly};
 use super::download::{
     checksum_listed_for, download_file_and_hash, remove_directory_if_present,
-    remove_unfinished_downloads, replace_directory,
+    remove_unfinished_downloads,
 };
+use super::integrity;
 use super::paths;
 use super::req_agent::get_text;
 use super::updater::version::Version;
@@ -13,7 +14,7 @@ use crate::state::AppState;
 use crate::utils::is_executable_file;
 use anyhow::{Context, bail, ensure};
 use flate2::read::GzDecoder;
-use release::RosemaryRelease;
+pub(super) use release::{RosemaryRelease, releases};
 use std::fs::{self, File};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -51,16 +52,31 @@ pub fn executable() -> PathBuf {
 }
 
 pub fn installed_version() -> Option<String> {
+    latest_directory(true)
+}
+
+pub fn recorded_version() -> Option<String> {
+    latest_directory(false)
+}
+
+fn latest_directory(require_executable: bool) -> Option<String> {
     fs::read_dir(paths::xylarblox_rosemary_versions_directory())
         .ok()?
         .flatten()
-        .filter(|entry| entry.path().join(EXECUTABLE_INSIDE_ARCHIVE).is_file())
+        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+        .filter(|entry| {
+            !require_executable || entry.path().join(EXECUTABLE_INSIDE_ARCHIVE).is_file()
+        })
         .filter_map(|entry| {
             let name = entry.file_name().into_string().ok()?;
             Some((Version::parse(&name)?, name))
         })
         .max_by(|(a, _), (b, _)| a.cmp(b))
         .map(|(_, name)| name)
+}
+
+pub fn fixed() -> bool {
+    installed_version().is_some_and(|v| integrity::pinned(&paths::xylarblox_rosemary_directory(&v)))
 }
 
 pub fn install(progress: &Progress) -> anyhow::Result<()> {
@@ -77,7 +93,7 @@ pub fn install(progress: &Progress) -> anyhow::Result<()> {
 }
 
 pub fn look_for_update(state: &AppState) {
-    if is_compiled_on_this_computer() {
+    if is_compiled_on_this_computer() || fixed() {
         return;
     }
     let Some(installed) = installed_version() else {
@@ -88,6 +104,10 @@ pub fn look_for_update(state: &AppState) {
     run_quietly(
         move || release::newest_after(&installed),
         move |newest| match newest {
+            Ok(_) if fixed() => {
+                remember(None);
+                state.set_newer_xylarblox_rosemary("");
+            }
             Ok(newest) => {
                 state.set_newer_xylarblox_rosemary(
                     newest
@@ -121,7 +141,7 @@ pub fn available_update() -> Option<RosemaryRelease> {
 }
 
 pub fn update_before_launch(progress: &Progress) -> anyhow::Result<()> {
-    if is_compiled_on_this_computer() {
+    if is_compiled_on_this_computer() || fixed() {
         return Ok(());
     }
     let Some(installed) = installed_version() else {
@@ -148,6 +168,14 @@ pub fn forget_installed_update(state: &AppState) {
 }
 
 pub fn update(release: &RosemaryRelease, progress: &Progress) -> anyhow::Result<()> {
+    install_version(release, progress, false)
+}
+
+pub fn install_version(
+    release: &RosemaryRelease,
+    progress: &Progress,
+    pin: bool,
+) -> anyhow::Result<()> {
     progress.step(format!(
         "Finding the checksum of Rosemary {}",
         release.version
@@ -168,7 +196,9 @@ pub fn update(release: &RosemaryRelease, progress: &Progress) -> anyhow::Result<
             sha256: &sha256,
         },
         progress,
+        pin,
     )?;
+    remember(None);
     remove_versions_other_than(&release.version);
     Ok(())
 }
@@ -191,7 +221,7 @@ fn remove_versions_other_than(kept_version: &str) {
     }
 }
 
-fn install_archive(archive: &Archive, progress: &Progress) -> anyhow::Result<()> {
+fn install_archive(archive: &Archive, progress: &Progress, pin: bool) -> anyhow::Result<()> {
     let version = archive.version;
 
     let downloaded = paths::downloads_directory().join(archive.name);
@@ -217,7 +247,7 @@ fn install_archive(archive: &Archive, progress: &Progress) -> anyhow::Result<()>
     let unpacked = unpack(&downloaded, &unpacking);
     let _ = fs::remove_file(&downloaded);
     unpacked?;
-    replace_directory(&unpacking, &destination)?;
+    integrity::publish(&unpacking, &destination, version, pin)?;
 
     Ok(())
 }

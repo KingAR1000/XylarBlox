@@ -3211,3 +3211,168 @@ msgstr "Wowew input deway"
 
 msgid "With Vulkan, the mouse and keys answer sooner. Costs some FPS."
 msgstr "With Vulkan, the mouse and keys answew soonew. Costs some FPS uwu"
+
+msgid "Choose a different video name."
+msgstr "Choose a diffewent video name uwu"
+
+msgid "Choose a video in MP4, WebM or MKV format."
+msgstr "Pick a video in MP4, WebM ow MKV fowmat uwu"
+
+msgid "Save video theme"
+msgstr "Save video theme uwu"
+
+msgid "Add video theme"
+msgstr "Add video theme uwu"
+
+msgid "Video theme name"
+msgstr "Video theme name uwu"
+
+msgid "A local copy will be saved with your themes."
+msgstr "A wocaw copy wiww be saved with youw themes uwu"
+
+msgid "Remove this preset and its local copy? The original video will stay where it is."
+msgstr "Wemuv this pweset and its wocaw copy? The owiginaw video wiww stay whewe it is uwu"
+
+msgid "No compatible release found."
+msgstr "No compatibwe vewsion found uwu"
+
+msgid "Runtime installed."
+msgstr "Wuntime instawwed uwu"
+
+msgid "Checking runtime files…"
+msgstr "Checking wuntime fiwes…"
+
+msgid "Repair complete."
+msgstr "Wepaiw compwete uwu"
+
+msgid "Files verified."
+msgstr "Fiwes vewified uwu"
+
+msgid "Average CPU {cpu}% · Peak RAM {ram} MiB"
+msgstr "Avewage CPU {cpu}% · Peak WAM {ram} MiB"
+
+msgid "Session report"
+msgstr "Session wepowt"
+
+msgid "Exit code {code}"
+msgstr "Exit code {code} uwu"
+
+msgid "Graphics failed. Update your drivers or try another renderer."
+msgstr "Gwaphics faiwed. Update dwivews ow twy anothew wendewew."
+
+msgid "Memory allocation failed. Close other apps and check your memory limit."
+msgstr "Memowy awwocation faiwed. Cwose othew apps and check youw memowy wimit."
+
+msgid "The disk is full. Free some space and try again."
+msgstr "Disk fuww. Fwee some space and twy again."
+
+msgid "A library failed to load. Repair the runtime or check system dependencies."
+msgstr "A wibwawy faiwed to woad. Wepaiw the wuntime ow check system dependencies."
+
+msgid "Connection interrupted (262). Check your network and update the runtime."
+msgstr "Connection intewwupted (262). Check youw netwowk and update the wuntime."
+
+msgid "Unexpected exit. Check the logs or try again without mods."
+msgstr "Unexpected exit. Check the wogs ow twy again without mods."
+
+msgid "Invalid settings backup."
+msgstr "Invawid settings backup."
+
+msgid "Export settings"
+msgstr "Expowt settings"
+
+msgid "Choose a different file."
+msgstr "Choose a diffewent fiwe."
+
+msgid "Backup saved."
+msgstr "Backup saved uwu"
+
+msgid "Import settings"
+msgstr "Impowt settings"
+
+msgid "{app} closed unexpectedly"
+msgstr "{app} cwosed unexpectedwy"
+
+msgid "Maintenance"
+msgstr "Maintenance uwu"
+
+msgid "Runtime manager"
+msgstr "Wuntime managew"
+
+msgid "Automatic repair"
+msgstr "Automatic wepaiw"
+
+msgid "Check before launch. The first check may download the runtime again."
+msgstr "Check befowe waunch. Fiwst check may downwoad the wuntime again."
+
+msgid "Close the window without stopping Roblox"
+msgstr "Cwose the window without stopping Roblox"
+
+msgid "XylarBlox stays in the background until the game ends."
+msgstr "XylarBlox stays in the backgwound untiw the game ends."
+
+msgid "Show duration, average CPU and peak memory after playing."
+msgstr "Show duwation, avewage CPU and peak memowy aftew pwaying."
+
+msgid "Last session"
+msgstr "Wast session"
+
+msgid "Settings backup"
+msgstr "Settings backup uwu"
+
+msgid "Launcher preferences"
+msgstr "Waunchew pwefewences"
+
+msgid "Includes commands and environment variables. Keep the file private."
+msgstr "Incwudes commands and enviwonment vawiabwes. Keep the fiwe pwivate."
+
+msgid "Managed externally"
+msgstr "Managed extewnawwy"
+
+msgid "Versions"
+msgstr "Vewsions"
+
+msgid "{version} · Pinned"
+msgstr "{version} · Pinned uwu"
+
+msgid "Not installed"
+msgstr "Not instawwed"
+
+msgid "The first version updates automatically. Older versions stay pinned."
+msgstr "The fiwst vewsion updates automaticawwy. Owdew vewsions stay pinned."
+
+msgid "Replace settings and close XylarBlox?"
+msgstr "Wepwace settings and cwose XylarBlox?"
+
+msgid "Only import trusted files. Commands can run at launch. Your current settings will be saved as before-import.json."
+msgstr "Onwy impowt twusted fiwes. Commands can wun at waunch. Settings wiww be saved as before-import.json."
+
+msgid "No known error in this session."
+msgstr "No known ewwow in this session."
+
+msgid "Crash analyzer"
+msgstr "Cwash anawyzew"
+
+msgid "Analyze"
+msgstr "Anawyze"
+
+msgid "Motion blur requires Gamescope with ReShade FX support. Update Gamescope or set motion blur to 0."
+msgstr "Motion bwur needs Gamescope with ReShade FX. Update Gamescope ow set motion bwur to 0."
+
+msgid "Could not save the Gamescope motion blur shader."
+msgstr "Couwdn't save the Gamescope motion bwur shadew."
+
+msgid "Motion blur"
+msgstr "Motion bwur"
+
+msgid "Your custom Gamescope effect takes priority."
+msgstr "Youw custom Gamescope effect comes fiwst."
+
+msgid "hypr-motionblur by s1mpl3d · 0% off · 100% normal · Requires ReShade FX support in Gamescope"
+msgstr "hypr-motionblur by s1mpl3d · 0% off · 100% nowmal · Needs ReShade FX in Gamescope"
+
+msgid "High-resolution textures"
+msgstr "High-wesowution textuwes"
+
+msgid "Requests sharper textures for details like crosshairs. Uses more graphics memory."
+msgstr "Asks fow shawpew textuwes fow detaiws wike cwosshaiws. Uses mowe gwaphics memowy."

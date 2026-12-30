@@ -387,7 +387,8 @@ fn start_process(
     }
 
     let roblox_exited = Arc::new(AtomicBool::new(false));
-    live_log::follow(state, log_reader, roblox_exited.clone());
+    let output_finished = live_log::follow_until_done(state, log_reader, roblox_exited.clone());
+    let measure = state.session_reports() && client == Client::Player;
 
     let inside_gamescope = if runs_on_rosemary {
         gamescope::is_used(state, client)
@@ -396,19 +397,22 @@ fn start_process(
     };
     let (exit_sender, exit_receiver) = async_channel::bounded(1);
     std::thread::spawn(move || {
-        let exited_cleanly = child.wait().is_ok_and(|status| status.success())
+        let report = super::session_report::wait(&mut child, started_at, measure);
+        let exited_cleanly = report.status.is_some_and(|status| status.success())
             && !(inside_gamescope && gamescope::roblox_failed());
         drop(web_window);
         roblox_exited.store(true, Ordering::Release);
-        let _ = exit_sender.send_blocking(exited_cleanly);
+        let _ = exit_sender.send_blocking((exited_cleanly, report));
     });
 
     let state = state.clone();
     glib::spawn_future_local(async move {
-        let exited_cleanly = exit_receiver.recv().await.unwrap_or(true);
+        let outcome = exit_receiver.recv().await.ok();
+        let exited_cleanly = outcome.as_ref().is_none_or(|(clean, _)| *clean);
         RUNNING_ROBLOX.replace(None);
         power_profile::release();
         game_mode::stop();
+        let _ = output_finished.await;
         clean_up(&state, runs_on_rosemary).await;
         lock_session(&state, open_session).await;
         let was_asked_to_stop = state.stopping();
@@ -416,14 +420,26 @@ fn start_process(
         let crashed = !exited_cleanly && !was_asked_to_stop;
         let mut mods_are_to_blame = false;
         if client == Client::Player {
-            state.set_playtime_seconds(state.playtime_seconds() + started_at.elapsed().as_secs());
+            let duration = outcome
+                .as_ref()
+                .map_or_else(|| started_at.elapsed(), |(_, report)| report.elapsed);
+            state.set_playtime_seconds(state.playtime_seconds() + duration.as_secs());
             mods_are_to_blame = runs_on_rosemary && report_mods_set_aside(&state, crashed);
         }
-        if crashed && !mods_are_to_blame && !state.roblox_graphics_started() {
-            state.report_launch_problem(&format!(
-                "{} closed by itself before its window appeared. The end of the logs usually shows why.",
-                client.name()
-            ));
+        if let Some((_, report)) = outcome {
+            if measure && state.session_reports() {
+                report.show(
+                    &state,
+                    if runs_on_rosemary {
+                        "Rosemary"
+                    } else {
+                        "Android"
+                    },
+                );
+            }
+            if crashed && !mods_are_to_blame {
+                state.report_launch_problem(&report.analyze(&state.log()));
+            }
         }
         state.set_stopping(false);
         state.set_running(false);
@@ -632,7 +648,8 @@ pub fn renderer_for(state: &AppState, client: Client) -> Renderer {
     match state.renderer() {
         Renderer::Automatic
             if client == Client::Player
-                && gpus::are_all_older_built_in_amd(&state.available_gpus()) =>
+                && (gpus::are_all_older_built_in_amd(&state.available_gpus())
+                    || gpus::iris_pro_5200_selected(&state.available_gpus(), &state.gpu())) =>
         {
             Renderer::OpenGl
         }
@@ -799,6 +816,9 @@ fn rosemary_environment(
         Client::Studio => Vec::new(),
     };
 
+    if client == Client::Player && std::env::var_os("ROSEMARY_GAME_INPUT").is_none() {
+        environment.push(("ROSEMARY_GAME_INPUT", "1".to_owned()));
+    }
     if let Some(prefix_directory) = prefix::directory_for(&state.prefix()) {
         environment.push((PREFIX_VARIABLE, prefix_directory.display().to_string()));
         environment.push(("ROSEMARY_PREFIX_SETUP", "download".to_owned()));
@@ -842,6 +862,9 @@ fn rosemary_environment(
             environment.push(("MESA_VK_DEVICE_SELECT_FORCE_DEFAULT_DEVICE", "1".to_owned()));
         }
         if client == Client::Player {
+            if std::env::var_os("ROSEMARY_PRESERVE_DEPTH").is_none() {
+                environment.push(("ROSEMARY_PRESERVE_DEPTH", "1".to_owned()));
+            }
             environment.extend(vkbasalt::environment(state)?);
         }
     }
@@ -857,7 +880,11 @@ fn rosemary_environment(
         ));
     }
 
-    if state.mangohud() && client == Client::Player {
+    let inside_gamescope = gamescope::is_used(state, client);
+    if state.mangohud()
+        && client == Client::Player
+        && !(inside_gamescope && gamescope::rosemary_overlay(state))
+    {
         environment.push((MANGOHUD_VARIABLE, "1".to_owned()));
         if vr_session.is_none()
             && renderer_for(state, client) == Renderer::OpenGl
@@ -868,7 +895,6 @@ fn rosemary_environment(
         }
     }
 
-    let inside_gamescope = gamescope::is_used(state, client);
     let refresh_rate = guest_refresh_rate(
         state.refresh_rate(),
         player_cap,
@@ -896,11 +922,6 @@ fn rosemary_environment(
     }
 
     environment.extend(privacy_limits::environment(state, client));
-
-    if inside_gamescope {
-        let (name, value) = gamescope::HIDDEN_CURSOR_LETS_IT_LOCK_THE_MOUSE;
-        environment.push((name, value.to_owned()));
-    }
 
     environment.extend(window_borders::environment(
         state.title_bar(),
@@ -1179,6 +1200,8 @@ mod tests {
             .collect();
         assert!(!names.iter().any(|name| name == "MANGOHUD"));
         assert!(!names.iter().any(|name| name == "ROSEMARY_ULOCK_SPINS"));
+        assert!(!names.iter().any(|name| name == "ROSEMARY_PRESERVE_DEPTH"));
+        assert!(!names.iter().any(|name| name == "ROSEMARY_GAME_INPUT"));
         let player = rosemary_environment(&state, Client::Player, None, None).unwrap();
         assert!(player.iter().any(|(name, _)| name == "MANGOHUD"));
     }
@@ -1331,7 +1354,7 @@ mod tests {
     }
 
     #[test]
-    fn the_cursor_hides_during_camera_turns_only_inside_gamescope() {
+    fn rosemary_controls_its_own_relative_cursor_even_in_gamescope() {
         let state: AppState = glib::Object::new();
         let hides = |state: &AppState, client| {
             rosemary_environment(state, client, None, None)
@@ -1341,8 +1364,22 @@ mod tests {
         };
         assert!(!hides(&state, Client::Player));
         state.set_gamescope(true);
-        assert!(hides(&state, Client::Player));
+        assert!(!hides(&state, Client::Player));
         assert!(!hides(&state, Client::Studio));
+    }
+
+    #[test]
+    fn gamescope_overlay_never_also_preloads_mangohud_into_rosemary() {
+        let state: AppState = glib::Object::new();
+        state.set_gamescope(true);
+        state.set_gamescope_extra_options("--mangoapp");
+        state.set_mangohud(true);
+        for renderer in [Renderer::OpenGl, Renderer::Metal] {
+            state.set_renderer(renderer);
+            let env = rosemary_environment(&state, Client::Player, None, None).unwrap();
+            assert!(!env.iter().any(|(key, value)| key == "MANGOHUD"
+                || (key == "LD_PRELOAD" && value.contains("MangoHud"))));
+        }
     }
 
     #[test]

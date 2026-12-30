@@ -60,6 +60,27 @@ pub fn gamescope_group(state: &AppState) -> adw::PreferencesGroup {
     }
 
     let presets_row = gamescope_presets_row(state);
+    let motion = number_row(
+        state,
+        "gamescope-motion-blur",
+        tr("Motion blur"),
+        0..=crate::state::MAX_MOTION_BLUR,
+        10,
+    );
+    state.follow_properties(&["gamescope", "gamescope-extra-options"], glib::clone!(
+        #[weak]
+        motion,
+        move |state| {
+            let custom = backend::gamescope_has_custom_effect(&state.gamescope_extra_options());
+            motion.set_visible(state.gamescope());
+            motion.set_sensitive(!custom);
+            motion.set_subtitle(if custom {
+                tr("Your custom Gamescope effect takes priority.")
+            } else {
+                tr("hypr-motionblur by s1mpl3d · 0% off · 100% normal · Requires ReShade FX support in Gamescope")
+            });
+        }
+    ));
     let window_row = choice_row::<GamescopeWindow>(state, "gamescope-window", tr("Window type"));
     window_row.set_subtitle(tr(
         "Super+F switches while playing, unless your desktop uses it",
@@ -165,6 +186,7 @@ pub fn gamescope_group(state: &AppState) -> adw::PreferencesGroup {
     let [method, game_size, output_size] = &upscaling;
     group.add(presets);
     group.add(window);
+    group.add(&motion);
     group.add(upscaling_switch);
     group.add(method);
     group.add(&sharpness_row);

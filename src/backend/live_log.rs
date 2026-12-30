@@ -25,7 +25,16 @@ fn started_marker(client: Client) -> &'static str {
     }
 }
 
+#[cfg(not(target_os = "linux"))]
 pub fn follow(state: &AppState, log: File, writer_finished: Arc<AtomicBool>) {
+    drop(follow_until_done(state, log, writer_finished));
+}
+
+pub fn follow_until_done(
+    state: &AppState,
+    log: File,
+    writer_finished: Arc<AtomicBool>,
+) -> glib::JoinHandle<()> {
     state.clear_log();
 
     let (output_sender, output_receiver) = async_channel::bounded(32);
@@ -53,7 +62,7 @@ pub fn follow(state: &AppState, log: File, writer_finished: Arc<AtomicBool>) {
                 state.set_roblox_graphics_started(true);
             }
         }
-    });
+    })
 }
 
 fn follow_beside(

@@ -26,7 +26,9 @@ pub use choice::Choice;
 pub use client::Client;
 pub use environment_variables::{EnvironmentVariable, EnvironmentVariables};
 pub use fast_flags::{FastFlagValue, FastFlags};
-pub use gamescope::{AUTOMATIC_SIZE, GamescopeWindow, NO_FPS_LIMIT, SHARPEST, Upscaler};
+pub use gamescope::{
+    AUTOMATIC_SIZE, GamescopeWindow, MAX_MOTION_BLUR, NO_FPS_LIMIT, SHARPEST, Upscaler,
+};
 pub use gamescope_presets::{GamescopePreset, GamescopePresets, GamescopeValues};
 pub use graphics_api::GraphicsApi;
 pub use launch_mode::LaunchMode;
@@ -57,7 +59,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
-use imp::SavedSettings;
+pub(crate) use imp::SavedSettings;
 use serde::{Deserialize, Serialize};
 
 pub const USE_MONITOR_REFRESH_RATE: u32 = 0;
@@ -214,6 +216,8 @@ mod imp {
             gpu: String = AUTOMATIC_GPU.to_owned(),
             mangohud: bool,
             gamescope: bool,
+            #[serde(skip_serializing_if = "gamescope::motion_blur_off")]
+            gamescope_motion_blur: u32,
             gamescope_upscaling: bool,
             gamescope_game_width: u32 = 1280,
             gamescope_game_height: u32 = 720,
@@ -248,6 +252,7 @@ mod imp {
             android_mangohud: bool,
             android_low_delay: bool,
             android_lighter_graphics: bool,
+            android_sharp_textures: bool,
             android_even_frames: bool,
             studio_runner: String = SAME_RUNNER_AS_PLAYER.to_owned(),
             studio_environment_variables: EnvironmentVariables,
@@ -266,6 +271,9 @@ mod imp {
             custom_font: String,
             custom_mods: bool = true,
             hide_launcher_while_playing: bool,
+            close_window_during_game: bool,
+            automatic_repair: bool,
+            session_reports: bool,
             open_after_exit: bool,
             show_playtime: bool = true,
             playtime_seconds: u64,
@@ -303,6 +311,8 @@ mod imp {
             advanced_settings_visible: bool,
             #[serde(skip_serializing_if = "String::is_empty")]
             video_theme_file: String,
+            #[serde(skip_serializing_if = "String::is_empty")]
+            video_preset: String,
             performance_boost: bool = true,
             vkbasalt: bool,
             vkbasalt_sharpness: u32 = DEFAULT_VKBASALT_SHARPNESS,
@@ -319,10 +329,13 @@ mod imp {
             custom_ui_page: String,
         }
         unsaved {
+            maintenance_result: String,
+            last_report: String,
             transfer_name: String,
             transfer_done: u64,
             transfer_size: u64,
             theme_video: String,
+            video_presets: Vec<String>,
             wallpaper_accent: String,
             page_position: f64,
             video_theme_problem: String,
@@ -563,6 +576,19 @@ impl AppState {
             handler(&state, text);
             None
         })
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn snapshot(&self) -> SavedSettings {
+        SavedSettings::of(self.imp())
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn replace_before_exit(&self, settings: SavedSettings) {
+        if let Some(pending) = self.imp().pending_save.take() {
+            pending.remove();
+        }
+        settings.apply_to(self.imp());
     }
 
     pub fn save_pending_changes(&self) {

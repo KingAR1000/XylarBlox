@@ -48,6 +48,7 @@ msgid "Block my microphone"
 msgstr ""
 
 #: src/backend/android.rs
+#: src/backend/maintenance.rs
 #: src/backend/updater.rs
 #: src/backend/windows/updates.rs
 msgid "Looking for updates…"
@@ -107,6 +108,14 @@ msgstr ""
 msgid "Gathering diagnostics"
 msgstr ""
 
+#: src/backend/gamescope/motion_blur.rs
+msgid "Motion blur requires Gamescope with ReShade FX support. Update Gamescope or set motion blur to 0."
+msgstr ""
+
+#: src/backend/gamescope/motion_blur.rs
+msgid "Could not save the Gamescope motion blur shader."
+msgstr ""
+
 #: src/backend/handlers.rs
 #: src/backend/windows/handlers.rs
 msgid "Handle Roblox links"
@@ -143,6 +152,26 @@ msgstr ""
 
 #: src/backend/macos.rs
 msgid "Invalid server identifier"
+msgstr ""
+
+#: src/backend/maintenance.rs
+msgid "No compatible release found."
+msgstr ""
+
+#: src/backend/maintenance.rs
+msgid "Runtime installed."
+msgstr ""
+
+#: src/backend/maintenance.rs
+msgid "Checking runtime files…"
+msgstr ""
+
+#: src/backend/maintenance.rs
+msgid "Repair complete."
+msgstr ""
+
+#: src/backend/maintenance.rs
+msgid "Files verified."
 msgstr ""
 
 #: src/backend/memory_limit.rs
@@ -187,6 +216,63 @@ msgstr ""
 
 #: src/backend/server_location.rs
 msgid "This server runs in {location}"
+msgstr ""
+
+#: src/backend/session_report.rs
+msgid "Average CPU {cpu}% · Peak RAM {ram} MiB"
+msgstr ""
+
+#: src/backend/session_report.rs
+#: src/pages/settings/maintenance.rs
+msgid "Session report"
+msgstr ""
+
+#: src/backend/session_report.rs
+msgid "Unexpected exit. Check the logs or try again without mods."
+msgstr ""
+
+#: src/backend/session_report.rs
+msgid "Exit code {code}"
+msgstr ""
+
+#: src/backend/session_report.rs
+msgid "Graphics failed. Update your drivers or try another renderer."
+msgstr ""
+
+#: src/backend/session_report.rs
+msgid "Memory allocation failed. Close other apps and check your memory limit."
+msgstr ""
+
+#: src/backend/session_report.rs
+msgid "The disk is full. Free some space and try again."
+msgstr ""
+
+#: src/backend/session_report.rs
+msgid "A library failed to load. Repair the runtime or check system dependencies."
+msgstr ""
+
+#: src/backend/session_report.rs
+msgid "Connection interrupted (262). Check your network and update the runtime."
+msgstr ""
+
+#: src/backend/settings_backup.rs
+msgid "Invalid settings backup."
+msgstr ""
+
+#: src/backend/settings_backup.rs
+msgid "Export settings"
+msgstr ""
+
+#: src/backend/settings_backup.rs
+msgid "Choose a different file."
+msgstr ""
+
+#: src/backend/settings_backup.rs
+msgid "Backup saved."
+msgstr ""
+
+#: src/backend/settings_backup.rs
+msgid "Import settings"
 msgstr ""
 
 #: src/backend/side_windows.rs
@@ -237,6 +323,20 @@ msgstr ""
 
 #: src/backend/updater.rs
 msgid "XylarBlox couldn't restart ({error}). Close it and open it again to see the change."
+msgstr ""
+
+#: src/backend/video_themes/presets.rs
+#: src/pages/settings/video_theme/presets.rs
+msgid "Choose a different video name."
+msgstr ""
+
+#: src/backend/video_themes/presets.rs
+msgid "Choose a video in MP4, WebM or MKV format."
+msgstr ""
+
+#: src/backend/video_themes/presets.rs
+#: src/pages/settings/video_theme/presets.rs
+msgid "Save video theme"
 msgstr ""
 
 #: src/backend/video_themes.rs
@@ -310,6 +410,10 @@ msgid "Looking up the newest {app} release"
 msgstr ""
 
 #: src/backend.rs
+msgid "No known error in this session."
+msgstr ""
+
+#: src/backend.rs
 msgid "The Studio runner is missing. Pick a different one in Settings."
 msgstr ""
 
@@ -322,6 +426,8 @@ msgstr ""
 #: src/pages/settings/account.rs
 #: src/pages/settings/android.rs
 #: src/pages/settings/custom_flags/transfer.rs
+#: src/pages/settings/maintenance.rs
+#: src/pages/settings/video_theme/presets.rs
 msgid "Cancel"
 msgstr ""
 
@@ -429,6 +535,10 @@ msgstr ""
 
 #: src/components/error_dialog.rs
 msgid "That didn't work"
+msgstr ""
+
+#: src/components/error_dialog.rs
+msgid "{app} closed unexpectedly"
 msgstr ""
 
 #: src/components/error_dialog.rs
@@ -1091,6 +1201,7 @@ msgstr ""
 #: src/pages/settings/account.rs
 #: src/pages/settings/android.rs
 #: src/pages/settings/integration.rs
+#: src/pages/settings/video_theme/presets.rs
 msgid "Remove"
 msgstr ""
 
@@ -1197,6 +1308,7 @@ msgid "Look for updates"
 msgstr ""
 
 #: src/pages/settings/android.rs
+#: src/pages/settings/maintenance.rs
 #: src/pages/settings/rosemary_runtime.rs
 msgid "Install"
 msgstr ""
@@ -1281,6 +1393,14 @@ msgstr ""
 
 #: src/pages/settings/android.rs
 msgid "With Vulkan and automatic frame pacing, holds early frames for up to 4 ms. This can add input delay."
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "High-resolution textures"
+msgstr ""
+
+#: src/pages/settings/android.rs
+msgid "Requests sharper textures for details like crosshairs. Uses more graphics memory."
 msgstr ""
 
 #: src/pages/settings/android.rs
@@ -1411,6 +1531,7 @@ msgstr ""
 
 #: src/pages/settings/custom_flags/mod.rs
 #: src/pages/settings/custom_flags/transfer.rs
+#: src/pages/settings/maintenance.rs
 msgid "Import"
 msgstr ""
 
@@ -1419,6 +1540,7 @@ msgid "Share flags as JSON"
 msgstr ""
 
 #: src/pages/settings/custom_flags/mod.rs
+#: src/pages/settings/maintenance.rs
 msgid "Export"
 msgstr ""
 
@@ -1461,6 +1583,10 @@ msgstr ""
 #: src/pages/settings/desktop.rs
 #: src/pages/settings/macos.rs
 msgid "General"
+msgstr ""
+
+#: src/pages/settings/desktop.rs
+msgid "Maintenance"
 msgstr ""
 
 #: src/pages/settings/desktop.rs
@@ -1744,6 +1870,19 @@ msgid "Play inside Gamescope"
 msgstr ""
 
 #: src/pages/settings/gamescope.rs
+#: src/state/gamescope_presets.rs
+msgid "Motion blur"
+msgstr ""
+
+#: src/pages/settings/gamescope.rs
+msgid "Your custom Gamescope effect takes priority."
+msgstr ""
+
+#: src/pages/settings/gamescope.rs
+msgid "hypr-motionblur by s1mpl3d · 0% off · 100% normal · Requires ReShade FX support in Gamescope"
+msgstr ""
+
+#: src/pages/settings/gamescope.rs
 msgid "Window type"
 msgstr ""
 
@@ -1850,6 +1989,7 @@ msgid "In use"
 msgstr ""
 
 #: src/pages/settings/gamescope_presets.rs
+#: src/pages/settings/video_theme/presets.rs
 msgid "Remove this preset"
 msgstr ""
 
@@ -1859,6 +1999,7 @@ msgstr ""
 
 #: src/pages/settings/general.rs
 #: src/pages/settings/macos.rs
+#: src/pages/settings/video_theme/presets.rs
 msgid "App theme"
 msgstr ""
 
@@ -1940,6 +2081,92 @@ msgstr ""
 
 #: src/pages/settings/launch_wrapper.rs
 msgid "Launch wrapper"
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+msgid "Runtime manager"
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+msgid "Automatic repair"
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+msgid "Check before launch. The first check may download the runtime again."
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+#: src/pages/settings/session.rs
+msgid "During the game"
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+msgid "Close the window without stopping Roblox"
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+msgid "XylarBlox stays in the background until the game ends."
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+msgid "Show duration, average CPU and peak memory after playing."
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+msgid "Last session"
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+msgid "Crash analyzer"
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+msgid "Analyze"
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+msgid "Settings backup"
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+msgid "Launcher preferences"
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+msgid "Includes commands and environment variables. Keep the file private."
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+msgid "Managed externally"
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+#: src/pages/settings/rosemary_runtime.rs
+msgid "Repair"
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+msgid "Versions"
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+msgid "{version} · Pinned"
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+msgid "Not installed"
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+msgid "The first version updates automatically. Older versions stay pinned."
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+msgid "Replace settings and close XylarBlox?"
+msgstr ""
+
+#: src/pages/settings/maintenance.rs
+msgid "Only import trusted files. Commands can run at launch. Your current settings will be saved as before-import.json."
 msgstr ""
 
 #: src/pages/settings/mangohud.rs
@@ -2761,10 +2988,6 @@ msgid "Which Rosemary runs Roblox, and where."
 msgstr ""
 
 #: src/pages/settings/rosemary_runtime.rs
-msgid "Repair"
-msgstr ""
-
-#: src/pages/settings/rosemary_runtime.rs
 msgid "Prefix status"
 msgstr ""
 
@@ -2853,10 +3076,6 @@ msgid "A notification with the server's city. ipinfo.io receives the server's ad
 msgstr ""
 
 #: src/pages/settings/session.rs
-msgid "During the game"
-msgstr ""
-
-#: src/pages/settings/session.rs
 msgid "CPU core limit"
 msgstr ""
 
@@ -2924,8 +3143,20 @@ msgstr ""
 msgid "Version"
 msgstr ""
 
-#: src/pages/settings/video_theme.rs
-msgid "Your video"
+#: src/pages/settings/video_theme/presets.rs
+msgid "Add video theme"
+msgstr ""
+
+#: src/pages/settings/video_theme/presets.rs
+msgid "Video theme name"
+msgstr ""
+
+#: src/pages/settings/video_theme/presets.rs
+msgid "A local copy will be saved with your themes."
+msgstr ""
+
+#: src/pages/settings/video_theme/presets.rs
+msgid "Remove this preset and its local copy? The original video will stay where it is."
 msgstr ""
 
 #: src/pages/settings/video_theme.rs

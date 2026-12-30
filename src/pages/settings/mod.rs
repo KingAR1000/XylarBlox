@@ -43,6 +43,8 @@ mod language;
 #[cfg(target_os = "linux")]
 mod launch_wrapper;
 #[cfg(target_os = "linux")]
+mod maintenance;
+#[cfg(target_os = "linux")]
 mod mangohud;
 #[cfg(not(target_os = "macos"))]
 mod mods;

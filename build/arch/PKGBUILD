@@ -1,7 +1,7 @@
 # Maintainer: Mrmariix <248965667+mrmariixx@users.noreply.github.com>
 
 pkgname=xylarblox
-pkgver=0.54.5
+pkgver=0.54.6
 pkgrel=1
 pkgdesc='Run Roblox Player and Studio on Linux'
 arch=('x86_64')
@@ -54,5 +54,5 @@ package() {
   install -Dm644 -t "$pkgdir/usr/share/mime/packages" "data/$app_id.xml"
   install -d "$pkgdir/usr/share/icons"
   cp -r data/icons/hicolor "$pkgdir/usr/share/icons/"
-  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE LICENSE-QUADRA assets/fonts/*-OFL.txt
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE LICENSE-QUADRA gamescope/LICENSE-hypr-motionblur assets/fonts/*-OFL.txt
 }

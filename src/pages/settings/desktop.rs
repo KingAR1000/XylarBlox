@@ -79,6 +79,13 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
         "preferences-system-symbolic",
         general_section,
     );
+    #[cfg(target_os = "linux")]
+    sections.add(
+        "maintenance",
+        tr("Maintenance"),
+        "applications-utilities-symbolic",
+        super::maintenance::section,
+    );
     sections.add(
         "privacy",
         tr("Privacy"),

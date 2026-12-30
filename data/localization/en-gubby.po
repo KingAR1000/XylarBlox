@@ -3211,3 +3211,168 @@ msgstr "Lower gubinput delay"
 
 msgid "With Vulkan, the mouse and keys answer sooner. Costs some FPS."
 msgstr "With Vulkan, the gubmouse and keys answer sooner. Costs some FPS."
+
+msgid "Choose a different video name."
+msgstr "Choose a different gubvideo name."
+
+msgid "Choose a video in MP4, WebM or MKV format."
+msgstr "Pick a gubvideo in MP4, WebM or MKV format."
+
+msgid "Save video theme"
+msgstr "Save gubvideo theme"
+
+msgid "Add video theme"
+msgstr "Add gubvideo theme"
+
+msgid "Video theme name"
+msgstr "Gubvideo theme name"
+
+msgid "A local copy will be saved with your themes."
+msgstr "Gubby will save a local copy with your themes."
+
+msgid "Remove this preset and its local copy? The original video will stay where it is."
+msgstr "Remove this gubpreset and its local copy? Gubby will keep the original video where it is."
+
+msgid "No compatible release found."
+msgstr "Gubby found no compatible release."
+
+msgid "Runtime installed."
+msgstr "Gubruntime installed."
+
+msgid "Checking runtime files…"
+msgstr "Checking gubruntime files…"
+
+msgid "Repair complete."
+msgstr "Gubby finished the repair."
+
+msgid "Files verified."
+msgstr "Gubfiles verified."
+
+msgid "Average CPU {cpu}% · Peak RAM {ram} MiB"
+msgstr "Average gubCPU {cpu}% · Peak RAM {ram} MiB"
+
+msgid "Session report"
+msgstr "Gubsession report"
+
+msgid "Exit code {code}"
+msgstr "Gubexit code {code}"
+
+msgid "Graphics failed. Update your drivers or try another renderer."
+msgstr "Graphics failed. Update the drivers or try a different gubrenderer."
+
+msgid "Memory allocation failed. Close other apps and check your memory limit."
+msgstr "Gubmemory allocation failed. Close other apps and check your memory limit."
+
+msgid "The disk is full. Free some space and try again."
+msgstr "Gubdisk full. Free some space and try again."
+
+msgid "A library failed to load. Repair the runtime or check system dependencies."
+msgstr "Gublibrary failed to load. Repair the runtime or check system dependencies."
+
+msgid "Connection interrupted (262). Check your network and update the runtime."
+msgstr "Connection interrupted (262). Check the network and update the gubruntime."
+
+msgid "Unexpected exit. Check the logs or try again without mods."
+msgstr "Unexpected exit. Check the gublogs or try again without mods."
+
+msgid "Invalid settings backup."
+msgstr "Invalid gubsettings backup."
+
+msgid "Export settings"
+msgstr "Export gubsettings"
+
+msgid "Choose a different file."
+msgstr "Pick a different gubfile."
+
+msgid "Backup saved."
+msgstr "Gubbackup saved."
+
+msgid "Import settings"
+msgstr "Import gubsettings"
+
+msgid "{app} closed unexpectedly"
+msgstr "{app} closed unexpectedly, Gubby"
+
+msgid "Maintenance"
+msgstr "Gubmaintenance"
+
+msgid "Runtime manager"
+msgstr "Gubruntime manager"
+
+msgid "Automatic repair"
+msgstr "Automatic gubrepair"
+
+msgid "Check before launch. The first check may download the runtime again."
+msgstr "Check before launch. Gubby may download the runtime again on the first check."
+
+msgid "Close the window without stopping Roblox"
+msgstr "Close the gubwindow without stopping Roblox"
+
+msgid "XylarBlox stays in the background until the game ends."
+msgstr "XylarBlox stays in the gubbackground until the game ends."
+
+msgid "Show duration, average CPU and peak memory after playing."
+msgstr "Show duration, average gubCPU and peak memory after playing."
+
+msgid "Last session"
+msgstr "Last gubsession"
+
+msgid "Settings backup"
+msgstr "Gubsettings backup"
+
+msgid "Launcher preferences"
+msgstr "Gublauncher preferences"
+
+msgid "Includes commands and environment variables. Keep the file private."
+msgstr "Includes commands and environment variables. Keep the gubfile private."
+
+msgid "Managed externally"
+msgstr "Managed outside Gubby"
+
+msgid "Versions"
+msgstr "Gubversions"
+
+msgid "{version} · Pinned"
+msgstr "{version} · Gubpinned"
+
+msgid "Not installed"
+msgstr "Not gubinstalled"
+
+msgid "The first version updates automatically. Older versions stay pinned."
+msgstr "The first version updates automatically. Older gubversions stay pinned."
+
+msgid "Replace settings and close XylarBlox?"
+msgstr "Replace gubsettings and close XylarBlox?"
+
+msgid "Only import trusted files. Commands can run at launch. Your current settings will be saved as before-import.json."
+msgstr "Only import trusted files. Commands can run at launch. Gubby saves your settings as before-import.json."
+
+msgid "No known error in this session."
+msgstr "Gubby found no known errors this session."
+
+msgid "Crash analyzer"
+msgstr "Gubcrash analyzer"
+
+msgid "Analyze"
+msgstr "Gubanalyze"
+
+msgid "Motion blur requires Gamescope with ReShade FX support. Update Gamescope or set motion blur to 0."
+msgstr "Gubby needs Gamescope with ReShade FX for motion blur. Update Gamescope or set motion blur to 0."
+
+msgid "Could not save the Gamescope motion blur shader."
+msgstr "Gubby couldn't save the Gamescope motion blur shader."
+
+msgid "Motion blur"
+msgstr "Motion blur"
+
+msgid "Your custom Gamescope effect takes priority."
+msgstr "Your custom Gamescope effect goes first."
+
+msgid "hypr-motionblur by s1mpl3d · 0% off · 100% normal · Requires ReShade FX support in Gamescope"
+msgstr "hypr-motionblur by s1mpl3d · 0% off · 100% normal · Gubby needs ReShade FX in Gamescope"
+
+msgid "High-resolution textures"
+msgstr "High-resolution textures"
+
+msgid "Requests sharper textures for details like crosshairs. Uses more graphics memory."
+msgstr "Gubby asks for sharper textures for details like crosshairs. Uses more graphics memory."

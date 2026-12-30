@@ -76,7 +76,7 @@ modules:
         cargo --offline build --release --locked --workspace
       - install -Dm755 target/release/xylarblox -t /app/bin/
       - install -Dm755 target/release/xylarblox-web-window -t /app/bin/
-      - install -Dm644 LICENSE LICENSE-QUADRA -t /app/share/licenses/xylarblox/
+      - install -Dm644 LICENSE LICENSE-QUADRA gamescope/LICENSE-hypr-motionblur -t /app/share/licenses/xylarblox/
       - mkdir -p /app/share/icons && cp -r data/icons/hicolor /app/share/icons/
       - install -Dm644 build/flatpak/org.xylarblox.XylarBlox.desktop -t /app/share/applications/
       - install -Dm644 data/org.xylarblox.XylarBlox.xml -t /app/share/mime/packages/

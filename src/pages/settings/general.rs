@@ -30,11 +30,14 @@ use super::windows_performance::windows_performance_rows;
 use crate::localization::tr;
 #[cfg(target_os = "linux")]
 use crate::state::Runtime;
-use crate::state::{AppFont, AppState, LaunchMode, Theme};
+#[cfg(target_os = "windows")]
+use crate::state::Theme;
+use crate::state::{AppFont, AppState, LaunchMode};
 use adw::prelude::*;
 
 pub fn general_section(state: &AppState) -> gtk::Box {
     let group = adw::PreferencesGroup::builder().title("XylarBlox").build();
+    #[cfg(target_os = "windows")]
     group.add(&choice_row::<Theme>(state, "theme", tr("App theme")));
     #[cfg(target_os = "linux")]
     for row in video_theme_rows(state) {

@@ -35,10 +35,12 @@ mod gamescope;
 mod gpus;
 mod handlers;
 mod implicit_layer;
+mod integrity;
 mod launch;
 mod launch_request;
 mod live_log;
 mod log_buffer;
+mod maintenance;
 mod mangohud;
 mod memory_limit;
 mod mime_defaults;
@@ -61,7 +63,10 @@ mod rosemary_features;
 mod runners;
 mod server_history;
 mod server_location;
+mod session_report;
 mod session_vault;
+mod settings_backup;
+pub use settings_backup::{export_settings, import_settings};
 mod side_windows;
 mod sign_in_watch;
 mod steamvr;
@@ -130,13 +135,18 @@ pub use game_mode::{
     check_installed as check_game_mode_installed, install_command as game_mode_install_command,
 };
 pub use gamescope::{
-    extra_options_problem as gamescope_options_problem, is_installed as gamescope_is_installed,
+    extra_options_problem as gamescope_options_problem,
+    has_custom_effect as gamescope_has_custom_effect, is_installed as gamescope_is_installed,
     needs_the_tearing_backend_to_scroll as gamescope_needs_the_tearing_backend_to_scroll,
     screen_size,
 };
 pub use handlers::Handler;
 pub use launch::{launch_wrapper_problem, renderer_for};
 pub use launch_request::{LaunchRequest, StudioTarget};
+pub use maintenance::{
+    Build, fixed as runtime_fixed, install_build, list_builds, managed as runtime_managed,
+    repair_runtime,
+};
 pub use mods::{disabled_units as disabled_mods, enable_unit as enable_mod, folder as mods_folder};
 pub use neural_rendering::{
     PROJECT_PAGE as NEURAL_RENDERING_PAGE, Readiness as NeuralRenderingReadiness,
@@ -405,6 +415,13 @@ pub fn roblox_font_files() -> Vec<PathBuf> {
         .collect()
 }
 
+pub fn runtime_record(runtime: Runtime) -> Option<String> {
+    match runtime {
+        Runtime::Rosemary => xylarblox_rosemary::recorded_version(),
+        Runtime::Android => android::engine::recorded(),
+    }
+}
+
 pub fn installed_xylarblox_rosemary_version() -> Option<String> {
     xylarblox_rosemary::installed_version()
 }
@@ -597,6 +614,10 @@ pub fn set_game_pinned(state: &AppState, place_id: u64, pinned: bool) {
     server_history::set_pinned(state, place_id, pinned);
 }
 
+pub fn analyze_session(state: &AppState) -> &'static str {
+    session_report::diagnosis(&state.log()).unwrap_or_else(|| tr("No known error in this session."))
+}
+
 pub fn log_without_secrets(state: &AppState) -> String {
     diagnostics::redact(&state.log())
 }
@@ -615,6 +636,7 @@ fn start_playing(state: &AppState, destination: Destination) {
         ));
         return;
     };
+    let auto_repair = state.automatic_repair() && runner.is_xylarblox();
     let should_install_xylarblox_rosemary = runner.is_xylarblox() && !runner.is_installed();
     let installed = roblox::installed_release(Client::Player);
     let vr_settings = vr::VrSettings::wanted_by(state);
@@ -625,7 +647,12 @@ fn start_playing(state: &AppState, destination: Destination) {
         state,
         move |progress| {
             let update_check = roblox::start_update_check(Client::Player, installed.as_ref());
-            if should_install_xylarblox_rosemary {
+            if auto_repair {
+                maintenance::verify(Runtime::Rosemary, progress)?;
+            }
+            if should_install_xylarblox_rosemary
+                && xylarblox_rosemary::installed_version().is_none()
+            {
                 xylarblox_rosemary::install(progress)?;
             }
             update_xylarblox_rosemary_before_launch(&runner, progress);
@@ -666,6 +693,7 @@ pub fn open_studio(state: &AppState, target: StudioTarget) {
         ));
         return;
     };
+    let auto_repair = state.automatic_repair() && runner.is_xylarblox();
     let should_install_xylarblox_rosemary = runner.is_xylarblox() && !runner.is_installed();
     let installed = roblox::installed_release(Client::Studio);
     let prefix_to_update = updatable_prefix(state);
@@ -674,7 +702,12 @@ pub fn open_studio(state: &AppState, target: StudioTarget) {
         state,
         move |progress| {
             let update_check = roblox::start_update_check(Client::Studio, installed.as_ref());
-            if should_install_xylarblox_rosemary {
+            if auto_repair {
+                maintenance::verify(Runtime::Rosemary, progress)?;
+            }
+            if should_install_xylarblox_rosemary
+                && xylarblox_rosemary::installed_version().is_none()
+            {
                 xylarblox_rosemary::install(progress)?;
             }
             update_xylarblox_rosemary_before_launch(&runner, progress);

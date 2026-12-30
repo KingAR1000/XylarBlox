@@ -9,6 +9,12 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
+mod motion_blur;
+
+pub fn has_custom_effect(text: &str) -> bool {
+    extra_options(text).is_ok_and(|args| motion_blur::overridden(&args))
+}
+
 const PROGRAM: &str = "gamescope";
 const FLATPAK_PROGRAM: &str = "/usr/lib/extensions/vulkan/gamescope/bin/gamescope";
 pub const HIDDEN_CURSOR_LETS_IT_LOCK_THE_MOUSE: (&str, &str) =
@@ -65,7 +71,42 @@ fn is_wanted_on_android(state: &AppState) -> bool {
 }
 
 pub fn command_words(state: &AppState, rosemary: &Path) -> anyhow::Result<Vec<OsString>> {
-    words_running(state, &[], RUN_THEN_LET_GAMESCOPE_CLOSE, rosemary)
+    let extra = extra_options(&state.gamescope_extra_options())?;
+    let options = rosemary_options(&extra, rosemary_overlay(state));
+    words_running(state, &options, RUN_THEN_LET_GAMESCOPE_CLOSE, rosemary)
+}
+
+fn rosemary_options(extra: &[String], overlay: bool) -> Vec<&'static str> {
+    const KEEP_CURSOR_VISIBLE_MS: &str = "2147483647";
+    let mut options = Vec::new();
+    if overlay && !extra.iter().any(|arg| arg == "--mangoapp") {
+        options.push("--mangoapp");
+    }
+    if !extra
+        .iter()
+        .any(|arg| arg.starts_with("-C") || arg.starts_with("--hide-cursor-delay"))
+    {
+        options.extend(["--hide-cursor-delay", KEEP_CURSOR_VISIBLE_MS]);
+    }
+    options
+}
+
+pub fn rosemary_overlay(state: &AppState) -> bool {
+    let extra = extra_options(&state.gamescope_extra_options()).unwrap_or_default();
+    use_mangoapp(
+        state.mangohud(),
+        has_performance_overlay(),
+        extra.iter().any(|arg| arg == "--mangoapp"),
+        state
+            .environment_variables()
+            .enabled()
+            .any(|v| v.name == "MANGOHUD")
+            || std::env::var_os("MANGOHUD").is_some(),
+    )
+}
+
+fn use_mangoapp(enabled: bool, available: bool, explicit: bool, custom: bool) -> bool {
+    explicit || (enabled && available && !custom)
 }
 
 pub fn command_words_on_android(state: &AppState) -> anyhow::Result<Vec<OsString>> {
@@ -111,13 +152,16 @@ fn words_running(
     } else {
         Default::default()
     };
+    let mut launch_options = options(state, current_screen())?;
+    motion_blur::append(
+        &mut launch_options,
+        state.gamescope_motion_blur(),
+        &program,
+        &glib::home_dir(),
+    )?;
     words.extend(words_starting(program, neural_rendering));
     words.extend(backend.iter().map(Into::into));
-    words.extend(
-        options(state, current_screen())?
-            .into_iter()
-            .map(Into::into),
-    );
+    words.extend(launch_options.into_iter().map(OsString::from));
     words.extend(more_options.iter().map(Into::into));
     words.push("--".into());
     words.extend(before_roblox);
@@ -328,6 +372,27 @@ mod tests {
         height: 1080,
         refresh_rate: Some(144),
     };
+
+    #[test]
+    fn gamescope_owns_the_overlay_only_when_available_or_explicit() {
+        assert!(use_mangoapp(true, true, false, false));
+        assert!(use_mangoapp(true, false, true, false));
+        assert!(!use_mangoapp(false, true, false, false));
+        assert!(!use_mangoapp(true, false, false, false));
+        assert!(!use_mangoapp(true, true, false, true));
+    }
+
+    #[test]
+    fn gamescope_keeps_the_reticle_and_respects_user_overrides() {
+        assert_eq!(
+            rosemary_options(&[], true),
+            ["--mangoapp", "--hide-cursor-delay", "2147483647"]
+        );
+        for flags in ["--mangoapp -C 400", "--mangoapp --hide-cursor-delay=200"] {
+            assert!(rosemary_options(&extra_options(flags).unwrap(), true).is_empty());
+        }
+        assert!(rosemary_options(&["-C100".to_owned()], false).is_empty());
+    }
 
     fn options_for(state: &AppState, screen: Option<Screen>) -> String {
         options(state, screen).unwrap().join(" ")

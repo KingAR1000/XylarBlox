@@ -53,5 +53,5 @@ src_install() {
 	domenu data/org.xylarblox.XylarBlox.desktop
 	insinto /usr/share
 	doins -r data/icons
-	dodoc LICENSE-QUADRA
+	dodoc LICENSE-QUADRA gamescope/LICENSE-hypr-motionblur
 }

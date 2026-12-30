@@ -255,7 +255,7 @@ fn once_the_window_is_drawn(backdrop: &gtk::Picture, act: impl Fn() + 'static) {
     });
 }
 
-fn reason_for_failure(video: &gtk::MediaFile) -> &'static str {
+pub(crate) fn reason_for_failure(video: &gtk::MediaFile) -> &'static str {
     if video.type_().name() == GTK_WITHOUT_VIDEO_SUPPORT {
         tr("Your system's GTK can't play videos. The AppImage of XylarBlox can.")
     } else {

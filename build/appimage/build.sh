@@ -50,6 +50,8 @@ linuxdeploy-x86_64.AppImage \
     "${icon_files[@]}" \
     --plugin gtk
 
+install -Dm644 ../../gamescope/LICENSE-hypr-motionblur -t "$appdir/usr/share/licenses/xylarblox/"
+
 sed -i '/^export GTK_THEME=/d; /^export GDK_BACKEND=/d' "$gtk_hook"
 
 bundled_icons="$appdir/usr/share/icons/Adwaita"

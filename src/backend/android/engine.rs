@@ -2,10 +2,10 @@ use super::release::{Component, Release};
 use crate::backend::background::Progress;
 use crate::backend::download::{
     checksum_listed_for, download_file_and_hash, remove_directory_if_present,
-    remove_unfinished_downloads, replace_directory,
+    remove_unfinished_downloads,
 };
-use crate::backend::paths;
 use crate::backend::req_agent::{get_json, get_text};
+use crate::backend::{integrity, paths, updater::version::Version};
 use crate::localization::{tr, tr_format};
 use crate::utils::is_executable_file;
 use anyhow::{Context, ensure};
@@ -46,7 +46,7 @@ struct GithubAsset {
 }
 
 pub struct EngineRelease {
-    version: String,
+    pub version: String,
     archive_name: String,
     archive_url: String,
     checksums_url: String,
@@ -128,7 +128,50 @@ fn release_in(release: GithubRelease, architecture: &str) -> anyhow::Result<Engi
     })
 }
 
+pub fn releases() -> anyhow::Result<Vec<EngineRelease>> {
+    #[derive(Deserialize)]
+    struct Published {
+        draft: bool,
+        prerelease: bool,
+        #[serde(flatten)]
+        release: GithubRelease,
+    }
+    let rows: Vec<Published> = get_json(&format!(
+        "https://api.github.com/repos/{REPOSITORY}/releases?per_page=30"
+    ))?;
+    let mut releases: Vec<_> = rows
+        .into_iter()
+        .filter(|row| !row.draft && !row.prerelease)
+        .filter_map(|row| release_in(row.release, ARCH).ok())
+        .collect();
+    releases.sort_by_cached_key(|r| std::cmp::Reverse(Version::parse(&r.version)));
+    Ok(releases)
+}
+
+pub fn recorded() -> Option<String> {
+    super::release::recorded_version(&component().record)
+}
+
+pub fn fixed() -> bool {
+    integrity::pinned(&directory()) && component().installed_version().is_some()
+}
+
+pub fn choose(release: &EngineRelease, progress: &Progress, pin: bool) -> anyhow::Result<()> {
+    let record = component().record;
+    fs::create_dir_all(paths::android_directory())?;
+    let temp = record.with_extension("toml.new");
+    fs::write(&temp, format!("version = {:?}\n", release.version))?;
+    install_version(release, progress, pin)?;
+    fs::rename(temp, &record)?;
+    crate::backend::roblox::forget_confirmation(&record);
+    Ok(())
+}
+
 fn install(release: &EngineRelease, progress: &Progress) -> anyhow::Result<()> {
+    install_version(release, progress, false)
+}
+
+fn install_version(release: &EngineRelease, progress: &Progress, pin: bool) -> anyhow::Result<()> {
     let checksums = get_text(&release.checksums_url)?;
     let expected = checksum_listed_for(&checksums, &release.archive_name)
         .context("The checksums don't list the Android runtime, so it wasn't installed.")?;
@@ -143,7 +186,7 @@ fn install(release: &EngineRelease, progress: &Progress) -> anyhow::Result<()> {
     let checksum = download_file_and_hash(&release.archive_url, &archive, progress)?;
     let installed = ensure_same(&checksum, &expected).and_then(|()| {
         progress.step(tr("Setting up the Android runtime"));
-        unpack(&archive)
+        unpack(&archive, &release.version, pin)
     });
     let _ = fs::remove_file(&archive);
     installed
@@ -157,7 +200,7 @@ fn ensure_same(checksum: &str, expected: &str) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn unpack(archive: &Path) -> anyhow::Result<()> {
+fn unpack(archive: &Path, version: &str, pin: bool) -> anyhow::Result<()> {
     let unpacking = paths::android_directory().join(".engine.unpacking");
     remove_directory_if_present(&unpacking)?;
     fs::create_dir_all(&unpacking)?;
@@ -178,7 +221,7 @@ fn unpack(archive: &Path) -> anyhow::Result<()> {
         executable_in(&contents),
         "{PROGRAM} is missing from the Android runtime."
     );
-    replace_directory(&contents, &directory())?;
+    integrity::publish(&contents, &directory(), version, pin)?;
     remove_directory_if_present(&unpacking)
 }
 

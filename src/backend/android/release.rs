@@ -87,7 +87,7 @@ impl<R: Release> UpdateCheck<R> {
 }
 
 impl<R: Release> Component<R> {
-    fn bring_to(
+    pub(super) fn bring_to(
         &self,
         newest: &R,
         installed: Option<&str>,

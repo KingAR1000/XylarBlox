@@ -7,6 +7,8 @@ use serde::{Deserialize, Serialize};
 #[serde(default)]
 pub struct GamescopeValues {
     pub window: GamescopeWindow,
+    #[serde(skip_serializing_if = "super::gamescope::motion_blur_off")]
+    pub motion_blur: u32,
     pub upscaling: bool,
     pub upscaler: Upscaler,
     pub sharpness: u32,
@@ -23,8 +25,9 @@ pub struct GamescopeValues {
 }
 
 impl GamescopeValues {
-    pub const PROPERTIES: [&str; 14] = [
+    pub const PROPERTIES: [&str; 15] = [
         "gamescope-window",
+        "gamescope-motion-blur",
         "gamescope-upscaling",
         "gamescope-upscaler",
         "gamescope-sharpness",
@@ -43,6 +46,7 @@ impl GamescopeValues {
     pub fn of(state: &AppState) -> Self {
         Self {
             window: state.gamescope_window(),
+            motion_blur: state.gamescope_motion_blur(),
             upscaling: state.gamescope_upscaling(),
             upscaler: state.gamescope_upscaler(),
             sharpness: state.gamescope_sharpness(),
@@ -61,6 +65,7 @@ impl GamescopeValues {
 
     pub fn apply_to(&self, state: &AppState) {
         state.set_gamescope_window(self.window);
+        state.set_gamescope_motion_blur(self.motion_blur.min(super::MAX_MOTION_BLUR));
         state.set_gamescope_upscaling(self.upscaling);
         state.set_gamescope_upscaler(self.upscaler);
         state.set_gamescope_sharpness(self.sharpness);
@@ -89,6 +94,13 @@ impl GamescopeValues {
         }
         if self.limits_fps && self.fps_limit > 0 {
             parts.push(format!("{} FPS", self.fps_limit));
+        }
+        if self.motion_blur > 0 {
+            parts.push(format!(
+                "{} {}%",
+                tr("Motion blur"),
+                self.motion_blur.min(super::MAX_MOTION_BLUR)
+            ));
         }
         parts.push(self.window.label().to_owned());
         parts.join(" · ")
@@ -131,6 +143,7 @@ mod tests {
         let state: AppState = glib::Object::new();
         let chosen = GamescopeValues {
             window: GamescopeWindow::Borderless,
+            motion_blur: 75,
             upscaling: true,
             upscaler: Upscaler::Nis,
             sharpness: 7,
@@ -149,8 +162,19 @@ mod tests {
         assert_eq!(GamescopeValues::of(&state), chosen);
         assert_eq!(
             chosen.summary(),
-            "960 × 540 · NVIDIA NIS · 90 FPS · Borderless"
+            "960 × 540 · NVIDIA NIS · 90 FPS · Motion blur 75% · Borderless"
         );
+    }
+
+    #[test]
+    fn old_presets_have_no_blur_and_keep_the_same_backup_fields() {
+        let old: GamescopeValues = toml::from_str("upscaling = true").unwrap();
+        assert_eq!(old.motion_blur, 0);
+        assert!(!toml::to_string(&old).unwrap().contains("motion_blur"));
+        let state: AppState = glib::Object::new();
+        state.set_gamescope_motion_blur(75);
+        old.apply_to(&state);
+        assert_eq!(state.gamescope_motion_blur(), 0);
     }
 
     #[test]

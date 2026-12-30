@@ -73,17 +73,29 @@ pub fn fastest_useful_refresh_rate(rate: u32) -> u32 {
 }
 
 pub fn with_textures_opengl_would_blur(flags: FastFlags, total_memory_mib: u64) -> FastFlags {
+    let level = if total_memory_mib >= LEAST_MEMORY_FOR_THE_SHARPEST_TEXTURES_MIB {
+        SHARPEST_TEXTURE_LEVEL
+    } else {
+        LIGHTER_TEXTURE_LEVEL
+    };
+    with_texture_level(flags, level)
+}
+
+pub fn with_android_textures(flags: FastFlags, enabled: bool) -> FastFlags {
+    if enabled {
+        with_texture_level(flags, SHARPEST_TEXTURE_LEVEL)
+    } else {
+        flags
+    }
+}
+
+fn with_texture_level(flags: FastFlags, level: i64) -> FastFlags {
     let is_already_chosen = [TEXTURE_LEVEL_IS_CHOSEN_FLAG, TEXTURE_LEVEL_FLAG]
         .iter()
         .any(|name| flags.0.contains_key(*name));
     if is_already_chosen {
         return flags;
     }
-    let level = if total_memory_mib >= LEAST_MEMORY_FOR_THE_SHARPEST_TEXTURES_MIB {
-        SHARPEST_TEXTURE_LEVEL
-    } else {
-        LIGHTER_TEXTURE_LEVEL
-    };
     flags
         .with(
             TEXTURE_LEVEL_IS_CHOSEN_FLAG,

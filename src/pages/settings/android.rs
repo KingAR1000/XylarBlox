@@ -206,6 +206,15 @@ pub fn android_graphics_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&even_frames);
     group.add(&smoothing_row);
     group.add(&lighter_row);
+    let sharp = switch_row(
+        state,
+        "android-sharp-textures",
+        tr("High-resolution textures"),
+    );
+    sharp.set_subtitle(tr(
+        "Requests sharper textures for details like crosshairs. Uses more graphics memory.",
+    ));
+    group.add(&sharp);
     group.add(&delay_row);
     group.add(&scale_row);
     if backend::mangohud_is_installed() {

@@ -1,3 +1,5 @@
+pub mod presets;
+
 use super::{
     background::run_task,
     download::{TransferPart, hashed_download, sha256_of_file},
@@ -14,7 +16,11 @@ use std::{
 pub const VIDEO_EXTENSIONS: &[&str] = &["mp4", "webm", "mkv"];
 
 pub fn follow(state: &AppState) {
-    state.follow_properties(&["theme", "video-theme-file"], show_chosen_video);
+    presets::load(state);
+    state.follow_properties(
+        &["theme", "video-theme-file", "video-preset"],
+        show_chosen_video,
+    );
     state.follow_properties(&["busy"], |state| {
         if !state.busy() && state.theme().wallpaper().is_some() && state.theme_video().is_empty() {
             show_chosen_video(state);
@@ -30,7 +36,9 @@ fn cached(wallpaper: &Wallpaper) -> PathBuf {
 
 fn show_chosen_video(state: &AppState) {
     let path = match state.theme() {
-        Theme::OwnVideo => state.video_theme_file(),
+        Theme::OwnVideo => presets::selected_path(state)
+            .map(|path| path.display().to_string())
+            .unwrap_or_else(|| state.video_theme_file()),
         theme => theme
             .wallpaper()
             .map(cached)

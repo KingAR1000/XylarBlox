@@ -3211,3 +3211,168 @@ msgstr "Daha az girdi gecikmesi"
 
 msgid "With Vulkan, the mouse and keys answer sooner. Costs some FPS."
 msgstr "Vulkan ile fare ve tuşlar daha çabuk yanıt verir. Biraz FPS'e mal olur."
+
+msgid "Choose a different video name."
+msgstr "Video için başka bir ad seç."
+
+msgid "Choose a video in MP4, WebM or MKV format."
+msgstr "MP4, WebM veya MKV biçiminde bir video seç."
+
+msgid "Save video theme"
+msgstr "Video temasını kaydet"
+
+msgid "Add video theme"
+msgstr "Video teması ekle"
+
+msgid "Video theme name"
+msgstr "Video temasının adı"
+
+msgid "A local copy will be saved with your themes."
+msgstr "Temalarınla birlikte yerel bir kopya kaydedilecek."
+
+msgid "Remove this preset and its local copy? The original video will stay where it is."
+msgstr "Bu ön ayar ve yerel kopyası kaldırılsın mı? Orijinal video yerinde kalacak."
+
+msgid "No compatible release found."
+msgstr "Uyumlu sürüm bulunamadı."
+
+msgid "Runtime installed."
+msgstr "Çalışma ortamı kuruldu."
+
+msgid "Checking runtime files…"
+msgstr "Çalışma ortamı dosyaları denetleniyor…"
+
+msgid "Repair complete."
+msgstr "Onarım tamamlandı."
+
+msgid "Files verified."
+msgstr "Dosyalar doğrulandı."
+
+msgid "Average CPU {cpu}% · Peak RAM {ram} MiB"
+msgstr "Ortalama CPU %{cpu} · En yüksek RAM {ram} MiB"
+
+msgid "Session report"
+msgstr "Oturum raporu"
+
+msgid "Exit code {code}"
+msgstr "Çıkış kodu {code}"
+
+msgid "Graphics failed. Update your drivers or try another renderer."
+msgstr "Grafik hatası. Sürücüleri güncelle veya başka bir işleyici dene."
+
+msgid "Memory allocation failed. Close other apps and check your memory limit."
+msgstr "Bellek ayrılamadı. Diğer uygulamaları kapat ve bellek sınırını kontrol et."
+
+msgid "The disk is full. Free some space and try again."
+msgstr "Disk dolu. Yer aç ve tekrar dene."
+
+msgid "A library failed to load. Repair the runtime or check system dependencies."
+msgstr "Bir kitaplık yüklenemedi. Çalışma ortamını onar veya sistem bağımlılıklarını kontrol et."
+
+msgid "Connection interrupted (262). Check your network and update the runtime."
+msgstr "Bağlantı kesildi (262). Ağı kontrol et ve çalışma ortamını güncelle."
+
+msgid "Unexpected exit. Check the logs or try again without mods."
+msgstr "Beklenmedik kapanış. Günlükleri kontrol et veya modsuz dene."
+
+msgid "Invalid settings backup."
+msgstr "Ayar yedeği geçersiz."
+
+msgid "Export settings"
+msgstr "Ayarları dışa aktar"
+
+msgid "Choose a different file."
+msgstr "Başka bir dosya seç."
+
+msgid "Backup saved."
+msgstr "Yedek kaydedildi."
+
+msgid "Import settings"
+msgstr "Ayarları içe aktar"
+
+msgid "{app} closed unexpectedly"
+msgstr "{app} beklenmedik şekilde kapandı"
+
+msgid "Maintenance"
+msgstr "Bakım"
+
+msgid "Runtime manager"
+msgstr "Çalışma ortamı yöneticisi"
+
+msgid "Automatic repair"
+msgstr "Otomatik onarım"
+
+msgid "Check before launch. The first check may download the runtime again."
+msgstr "Başlatmadan önce denetle. İlk denetimde çalışma ortamı yeniden indirilebilir."
+
+msgid "Close the window without stopping Roblox"
+msgstr "Roblox’u durdurmadan pencereyi kapat"
+
+msgid "XylarBlox stays in the background until the game ends."
+msgstr "XylarBlox oyun bitene kadar arka planda çalışır."
+
+msgid "Show duration, average CPU and peak memory after playing."
+msgstr "Oyun sonunda süreyi, ortalama CPU ve en yüksek bellek kullanımını göster."
+
+msgid "Last session"
+msgstr "Son oturum"
+
+msgid "Settings backup"
+msgstr "Ayar yedeği"
+
+msgid "Launcher preferences"
+msgstr "Başlatıcı tercihleri"
+
+msgid "Includes commands and environment variables. Keep the file private."
+msgstr "Komut ve ortam değişkenlerini içerir. Dosyayı gizli tut."
+
+msgid "Managed externally"
+msgstr "Haricen yönetiliyor"
+
+msgid "Versions"
+msgstr "Sürümler"
+
+msgid "{version} · Pinned"
+msgstr "{version} · Sabitlendi"
+
+msgid "Not installed"
+msgstr "Kurulu değil"
+
+msgid "The first version updates automatically. Older versions stay pinned."
+msgstr "İlk sürüm otomatik güncellenir. Eskiler sabit kalır."
+
+msgid "Replace settings and close XylarBlox?"
+msgstr "Ayarlar değiştirilsin ve XylarBlox kapatılsın mı?"
+
+msgid "Only import trusted files. Commands can run at launch. Your current settings will be saved as before-import.json."
+msgstr "Yalnız güvenilir dosyaları içe aktar. Başlangıçta komutlar çalışabilir. Geçerli ayarlar before-import.json olarak kaydedilir."
+
+msgid "No known error in this session."
+msgstr "Bu oturumda bilinen bir hata yok."
+
+msgid "Crash analyzer"
+msgstr "Çökme analizi"
+
+msgid "Analyze"
+msgstr "Analiz et"
+
+msgid "Motion blur requires Gamescope with ReShade FX support. Update Gamescope or set motion blur to 0."
+msgstr "Hareket bulanıklığı için ReShade FX destekli Gamescope gerekir. Gamescope'u güncelle veya bulanıklığı 0 yap."
+
+msgid "Could not save the Gamescope motion blur shader."
+msgstr "Gamescope hareket bulanıklığı gölgelendiricisi kaydedilemedi."
+
+msgid "Motion blur"
+msgstr "Hareket bulanıklığı"
+
+msgid "Your custom Gamescope effect takes priority."
+msgstr "Özel Gamescope efektin önceliklidir."
+
+msgid "hypr-motionblur by s1mpl3d · 0% off · 100% normal · Requires ReShade FX support in Gamescope"
+msgstr "s1mpl3d tarafından geliştirilen hypr-motionblur · %0 kapalı · %100 normal · Gamescope'ta ReShade FX desteği gerekir"
+
+msgid "High-resolution textures"
+msgstr "Yüksek çözünürlüklü dokular"
+
+msgid "Requests sharper textures for details like crosshairs. Uses more graphics memory."
+msgstr "Nişangâh gibi ayrıntılar için daha net dokular ister. Daha fazla grafik belleği kullanır."

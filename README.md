@@ -86,6 +86,7 @@ Most of these work on both systems. The ones marked *Linux* need Rosemary or Lin
 - FastFlags editor that knows Roblox's allowlist
 - Picks the faster renderer by itself: OpenGL on older built-in AMD graphics, Metal through Vulkan elsewhere (*Linux*)
 - Gamescope with FSR upscaling: Roblox draws fewer pixels and still fills the screen (*Linux*)
+- Optional optical flow motion blur for Rosemary and Android on Linux. Turn on Gamescope in Settings and set Motion blur to 100 for normal strength or 0 to turn it off. This uses Gamescope's ReShade FX support on X11 or Wayland. It requires a compatible Vulkan driver and can increase GPU load. Android starts outside Gamescope until you sign in. Studio, VR and custom Gamescope wrappers are excluded. A manually selected Gamescope effect takes priority.
 - vkBasalt shaders: sharpening, smoother edges or your own effects (*Linux*)
 - MangoHud overlay, Feral GameMode and your own launch wrappers (*Linux*)
 
@@ -146,6 +147,7 @@ Translated by:
 
 ## Credits
 
+- [hypr-motionblur](https://github.com/s1mpl3d/hypr-motionblur/tree/7d99eddd7583d182ce3ea0ddec47e96807cc596a) by [s1mpl3d](https://github.com/s1mpl3d), based on Hypr-DarkWindow by micha4w. XylarBlox adapts the optical flow and directional blur shaders for Gamescope under the [original MIT license](gamescope/LICENSE-hypr-motionblur).
 - [Quadra](https://github.com/QuadraHQ/Quadra), the MIT-licensed launcher XylarBlox is based on
 - [Rosemary](https://github.com/microlift/rosemary), which runs macOS apps on Linux
 - [Tetra](https://github.com/QuadraHQ/Tetra), whose MIT-licensed check of Roblox's Android signature XylarBlox builds on

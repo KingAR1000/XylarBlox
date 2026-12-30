@@ -1,27 +1,14 @@
-use crate::backend::video_themes::{VIDEO_EXTENSIONS, fetch, missing_bytes};
-use crate::components::file_row::{Pick, file_row};
+mod presets;
+
+use crate::backend::video_themes::{fetch, missing_bytes};
 use crate::localization::{tr, tr_format};
-use crate::state::{AppState, Theme};
+use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
 
 pub fn video_theme_rows(state: &AppState) -> [gtk::Widget; 3] {
-    let own_video = file_row(
-        state,
-        "video-theme-file",
-        tr("Your video"),
-        &[Pick::File(VIDEO_EXTENSIONS)],
-    );
-    state.follow_properties(
-        &["theme"],
-        glib::clone!(
-            #[weak]
-            own_video,
-            move |state| own_video.set_visible(state.theme() == Theme::OwnVideo)
-        ),
-    );
     [
-        own_video.upcast(),
+        presets::theme_row(state).upcast(),
         missing_wallpaper_row(state).upcast(),
         problem_row(state).upcast(),
     ]

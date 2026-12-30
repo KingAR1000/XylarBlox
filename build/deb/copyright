@@ -8,6 +8,12 @@ Copyright: 2026 Mrmariix
            2026-present QuadraHQ and Quadra contributors
 License: GPL-3.0-only and Expat
 
+Files: gamescope/motion_blur.fx
+Copyright: 2024 micha4w
+License: Expat
+Comment: Adapted from hypr-motionblur by s1mpl3d.
+ https://github.com/s1mpl3d/hypr-motionblur
+
 Files: assets/fonts/*
 Copyright: the authors named in Archivo-OFL.txt and JetBrainsMono-OFL.txt
 License: OFL-1.1

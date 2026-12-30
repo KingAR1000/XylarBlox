@@ -49,7 +49,12 @@ fn a_window_is_drawn() -> bool {
 }
 
 pub fn list_before_launching(state: &AppState) {
-    if !LISTING_HAS_STARTED.replace(true) {
+    if !LISTING_HAS_STARTED.replace(true)
+        || state
+            .available_gpus()
+            .iter()
+            .all(|gpu| gpu == AUTOMATIC_GPU)
+    {
         show(state, vulkan_gpus());
     }
 }
@@ -108,6 +113,18 @@ pub fn are_all_older_built_in_amd(available_gpus: &[String]) -> bool {
                 .iter()
                 .any(|driver| gpu.contains(driver))
         })
+}
+
+pub fn iris_pro_5200_selected(available: &[String], chosen: &str) -> bool {
+    let iris = |name: &str| name.contains("Iris(R) Pro Graphics 5200 (HSW GT3)");
+    if chosen != AUTOMATIC_GPU && available.iter().any(|gpu| gpu == chosen) {
+        return iris(chosen);
+    }
+    let mut cards = available
+        .iter()
+        .filter(|gpu| *gpu != AUTOMATIC_GPU)
+        .peekable();
+    cards.peek().is_some() && cards.all(|gpu| iris(gpu))
 }
 
 pub fn cannot_draw_with_vulkan(available_gpus: &[String], chosen_gpu: &str) -> bool {
@@ -229,6 +246,23 @@ mod tests {
     use crate::backend::{Client, renderer_for};
     use crate::state::{AppState, Renderer};
     use gtk::glib;
+
+    #[test]
+    fn iris_fallback_only_changes_automatic_player_rendering() {
+        let state: AppState = glib::Object::new();
+        let iris = "Intel(R) Iris(R) Pro Graphics 5200 (HSW GT3) (8086:0d26)".to_owned();
+        let other = "Intel(R) Arc (8086:56a0)".to_owned();
+        state.set_available_gpus(vec!["Automatic".to_owned(), iris.clone()]);
+        state.set_renderer(Renderer::Automatic);
+        assert_eq!(renderer_for(&state, Client::Player), Renderer::OpenGl);
+        assert_eq!(renderer_for(&state, Client::Studio), Renderer::Metal);
+        state.set_renderer(Renderer::Metal);
+        assert_eq!(renderer_for(&state, Client::Player), Renderer::Metal);
+        let mixed = [iris.clone(), other.clone()];
+        assert!(!super::iris_pro_5200_selected(&mixed, "Automatic"));
+        assert!(!super::iris_pro_5200_selected(&mixed, &other));
+        assert!(super::iris_pro_5200_selected(&mixed, &iris));
+    }
 
     #[test]
     fn opengl_is_sent_to_the_exact_card() {

@@ -1,8 +1,8 @@
 mod compat;
-mod engine;
+pub(super) mod engine;
 mod leftovers;
 mod release;
-mod roblox;
+pub(super) mod roblox;
 mod session;
 mod signature;
 mod web_helpers;
@@ -67,12 +67,13 @@ pub fn check_for_update(state: &AppState) {
 }
 
 fn has_update() -> anyhow::Result<bool> {
-    let engine_has_update =
-        engine::local_directory().is_none() && engine::component().has_update()?;
+    let engine_has_update = engine::local_directory().is_none()
+        && !engine::fixed()
+        && engine::component().has_update()?;
     Ok(roblox::component().has_update()? || engine_has_update)
 }
 
-fn forget_update_check(state: &AppState) {
+pub(super) fn forget_update_check(state: &AppState) {
     state.set_android_update_ready(false);
     state.set_android_update_status("");
 }
@@ -83,9 +84,13 @@ pub fn start_playing(state: &AppState, destination: Destination) {
         return;
     }
     gpus::list_before_launching(state);
+    let auto_repair = state.automatic_repair();
     run_task(
         state,
         move |progress| {
+            if auto_repair {
+                super::maintenance::verify(crate::state::Runtime::Android, progress)?;
+            }
             bring_up_to_date(progress)?;
             let helpers = if engine::local_directory().is_some() {
                 Vec::new()
@@ -123,6 +128,13 @@ pub fn remove(state: &AppState) {
             ] {
                 remove_directory_if_present(&directory)?;
             }
+            for record in [engine::component().record, roblox::component().record] {
+                if let Err(error) = std::fs::remove_file(record)
+                    && error.kind() != std::io::ErrorKind::NotFound
+                {
+                    return Err(error.into());
+                }
+            }
             Ok(())
         },
         |state, ()| {
@@ -138,9 +150,11 @@ fn bring_up_to_date(progress: &Progress) -> anyhow::Result<()> {
         progress.ensure_not_cancelled()?;
         return roblox::component().start_update_check().finish(progress);
     }
-    let engine_check = engine::component().start_update_check();
+    let engine_check = (!engine::fixed()).then(|| engine::component().start_update_check());
     let roblox_check = roblox::component().start_update_check();
-    engine_check.finish(progress)?;
+    if let Some(check) = engine_check {
+        check.finish(progress)?;
+    }
     progress.ensure_not_cancelled()?;
     roblox_check.finish(progress)
 }

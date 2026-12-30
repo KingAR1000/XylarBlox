@@ -42,7 +42,7 @@ install -Dm644 -t %{buildroot}%{_datadir}/mime/packages \
 mkdir -p %{buildroot}%{_datadir}/icons
 cp -r %{project}/data/icons/hicolor %{buildroot}%{_datadir}/icons/
 install -Dm644 -t %{buildroot}%{_datadir}/licenses/%{name} \
-    %{project}/LICENSE %{project}/LICENSE-QUADRA %{project}/assets/fonts/*-OFL.txt
+    %{project}/LICENSE %{project}/LICENSE-QUADRA %{project}/gamescope/LICENSE-hypr-motionblur %{project}/assets/fonts/*-OFL.txt
 
 %files
 %license %{_datadir}/licenses/%{name}

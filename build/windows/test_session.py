@@ -71,7 +71,6 @@ with tempfile.TemporaryDirectory(dir=os.environ["LOCALAPPDATA"], ignore_cleanup_
         'process_priority = "above_normal"\n'
         'graphics_api = "vulkan"\n'
         "fastest_power_plan = true\n"
-        "ultra_performance = true\n"
         "compress_roblox = true\n"
         "[fast_flags]\n"
         "DFIntExample = 7\n"
@@ -95,9 +94,9 @@ with tempfile.TemporaryDirectory(dir=os.environ["LOCALAPPDATA"], ignore_cleanup_
         )
         flags = json.loads(contents_of(version / "ClientSettings" / "ClientAppSettings.json"))
         assert str(flags["DFIntExample"]) == "7", flags
-        assert len(flags) > 3, flags
+        assert len(flags) == 2, flags
         assert flags["FFlagDebugGraphicsPreferVulkan"].lower() == "true", flags
-        print("ok: FastFlags and the preset are written")
+        print("ok: FastFlags and the graphics API are written")
         print("mod in place:", contents_of(sounds / "test.ogg"))
         assert contents_of(sounds / "test.ogg") == "mod"
         assert (version / "xylarblox-compressed").is_file(), "Roblox was not compressed"

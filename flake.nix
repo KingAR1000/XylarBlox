@@ -43,6 +43,7 @@
           ];
 
           postInstall = ''
+            install -Dm644 gamescope/LICENSE-hypr-motionblur -t "$out/share/licenses/xylarblox/"
             install -Dm644 data/org.xylarblox.XylarBlox.desktop \
               "$out/share/applications/org.xylarblox.XylarBlox.desktop"
             install -Dm644 data/org.xylarblox.XylarBlox.xml \

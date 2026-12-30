@@ -52,8 +52,16 @@ impl RosemaryRelease {
     }
 }
 
+pub fn releases() -> anyhow::Result<Vec<RosemaryRelease>> {
+    Ok(compatible(get_json(RELEASES_URL)?, ARCH))
+}
+
 fn newest_in(releases: Vec<GithubRelease>, architecture: &str) -> Option<RosemaryRelease> {
-    releases
+    compatible(releases, architecture).into_iter().next()
+}
+
+fn compatible(releases: Vec<GithubRelease>, architecture: &str) -> Vec<RosemaryRelease> {
+    let mut valid = releases
         .into_iter()
         .filter(|release| {
             !release.draft
@@ -63,11 +71,19 @@ fn newest_in(releases: Vec<GithubRelease>, architecture: &str) -> Option<Rosemar
                     .any(|marker| release.tag_name.contains(marker))
         })
         .filter_map(|release| {
+            if !release
+                .tag_name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-'))
+            {
+                return None;
+            }
             let version = Version::parse(&release.tag_name)?;
             Some((version, release_of(release, architecture)?))
         })
-        .max_by(|(a, _), (b, _)| a.cmp(b))
-        .map(|(_, release)| release)
+        .collect::<Vec<_>>();
+    valid.sort_by(|a, b| b.0.cmp(&a.0));
+    valid.into_iter().map(|(_, release)| release).collect()
 }
 
 fn release_of(release: GithubRelease, architecture: &str) -> Option<RosemaryRelease> {
@@ -82,7 +98,11 @@ fn release_of(release: GithubRelease, architecture: &str) -> Option<RosemaryRele
         .find_map(|extension| {
             let suffix = format!("-{architecture}{extension}");
             release.assets.iter().find(|asset| {
-                asset.name.starts_with(ARCHIVE_PREFIX) && asset.name.ends_with(&suffix)
+                asset.name
+                    == format!(
+                        "{ARCHIVE_PREFIX}{}{suffix}",
+                        release.tag_name.trim_start_matches('v')
+                    )
             })
         })?;
 
@@ -140,6 +160,32 @@ mod tests {
 
     fn newest_tag(releases: Vec<GithubRelease>) -> Option<String> {
         newest_in(releases, "x86_64").map(|release| release.version)
+    }
+
+    #[test]
+    fn manager_orders_builds_and_ignores_mismatched_download_names() {
+        let releases = compatible(
+            vec![
+                xylarblox_build("v0.6.2-xbhq.5"),
+                xylarblox_build("v0.6.2-xbhq.10"),
+                release(
+                    "v0.6.2-xbhq.11",
+                    false,
+                    vec![
+                        asset("SHA256SUMS"),
+                        asset("rosemary-steam-tool-0.6.2-xbhq.4-x86_64.tar.zst"),
+                    ],
+                ),
+            ],
+            "x86_64",
+        );
+        assert_eq!(
+            releases
+                .iter()
+                .map(|r| r.version.as_str())
+                .collect::<Vec<_>>(),
+            ["v0.6.2-xbhq.10", "v0.6.2-xbhq.5"]
+        );
     }
 
     #[test]

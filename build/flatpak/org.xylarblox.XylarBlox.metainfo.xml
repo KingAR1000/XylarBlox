@@ -43,6 +43,16 @@
     <display_length compare="ge">768</display_length>
   </supports>
   <releases>
+    <release version="0.54.6" date="2026-12-30">
+      <description>
+        <ul>
+          <li>Adjust motion blur in Gamescope for Rosemary and Android</li>
+          <li>Save local videos as named themes</li>
+          <li>Manage runtime versions, repair files and back up settings</li>
+          <li>Review session reports and choose whether to close the launcher during play</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.54.5" date="2026-12-29">
       <description>
         <ul>

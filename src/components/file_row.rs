@@ -100,7 +100,7 @@ fn button_for(pick: Pick, when_picked: impl Fn(PathBuf) + Clone + 'static) -> gt
     button
 }
 
-fn dialog_for(extensions: &[&str]) -> gtk::FileDialog {
+pub(crate) fn dialog_for(extensions: &[&str]) -> gtk::FileDialog {
     let dialog = gtk::FileDialog::builder().modal(true).build();
     if !extensions.is_empty() {
         let filter = gtk::FileFilter::new();

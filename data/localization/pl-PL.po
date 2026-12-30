@@ -3211,3 +3211,168 @@ msgstr "Mniejsze opóźnienie sterowania"
 
 msgid "With Vulkan, the mouse and keys answer sooner. Costs some FPS."
 msgstr "Z Vulkanem mysz i klawisze reagują szybciej. Kosztuje kilka FPS."
+
+msgid "Choose a different video name."
+msgstr "Wybierz inną nazwę filmu."
+
+msgid "Choose a video in MP4, WebM or MKV format."
+msgstr "Wybierz film w formacie MP4, WebM lub MKV."
+
+msgid "Save video theme"
+msgstr "Zapisz motyw wideo"
+
+msgid "Add video theme"
+msgstr "Dodaj motyw wideo"
+
+msgid "Video theme name"
+msgstr "Nazwa motywu wideo"
+
+msgid "A local copy will be saved with your themes."
+msgstr "Lokalna kopia zostanie zapisana razem z motywami."
+
+msgid "Remove this preset and its local copy? The original video will stay where it is."
+msgstr "Usunąć ten preset i jego lokalną kopię? Oryginalny film pozostanie na swoim miejscu."
+
+msgid "No compatible release found."
+msgstr "Nie znaleziono zgodnej wersji."
+
+msgid "Runtime installed."
+msgstr "Zainstalowano środowisko."
+
+msgid "Checking runtime files…"
+msgstr "Sprawdzanie plików środowiska…"
+
+msgid "Repair complete."
+msgstr "Naprawa ukończona."
+
+msgid "Files verified."
+msgstr "Pliki zweryfikowane."
+
+msgid "Average CPU {cpu}% · Peak RAM {ram} MiB"
+msgstr "Średnie użycie CPU {cpu}% · Szczyt RAM {ram} MiB"
+
+msgid "Session report"
+msgstr "Raport z sesji"
+
+msgid "Exit code {code}"
+msgstr "Kod zakończenia {code}"
+
+msgid "Graphics failed. Update your drivers or try another renderer."
+msgstr "Błąd grafiki. Zaktualizuj sterowniki lub zmień renderer."
+
+msgid "Memory allocation failed. Close other apps and check your memory limit."
+msgstr "Brak pamięci. Zamknij inne aplikacje i sprawdź limit pamięci."
+
+msgid "The disk is full. Free some space and try again."
+msgstr "Dysk jest pełny. Zwolnij miejsce i spróbuj ponownie."
+
+msgid "A library failed to load. Repair the runtime or check system dependencies."
+msgstr "Nie udało się wczytać biblioteki. Napraw środowisko lub sprawdź zależności systemowe."
+
+msgid "Connection interrupted (262). Check your network and update the runtime."
+msgstr "Przerwane połączenie (262). Sprawdź sieć i zaktualizuj środowisko."
+
+msgid "Unexpected exit. Check the logs or try again without mods."
+msgstr "Nieoczekiwane zakończenie. Sprawdź dzienniki lub spróbuj bez modów."
+
+msgid "Invalid settings backup."
+msgstr "Nieprawidłowa kopia ustawień."
+
+msgid "Export settings"
+msgstr "Eksportuj ustawienia"
+
+msgid "Choose a different file."
+msgstr "Wybierz inny plik."
+
+msgid "Backup saved."
+msgstr "Zapisano kopię."
+
+msgid "Import settings"
+msgstr "Importuj ustawienia"
+
+msgid "{app} closed unexpectedly"
+msgstr "Aplikacja {app} nieoczekiwanie się zamknęła"
+
+msgid "Maintenance"
+msgstr "Konserwacja"
+
+msgid "Runtime manager"
+msgstr "Menedżer środowisk"
+
+msgid "Automatic repair"
+msgstr "Automatyczna naprawa"
+
+msgid "Check before launch. The first check may download the runtime again."
+msgstr "Sprawdź przed uruchomieniem. Pierwsze sprawdzenie może ponownie pobrać środowisko."
+
+msgid "Close the window without stopping Roblox"
+msgstr "Zamknij okno bez zatrzymywania Roblox"
+
+msgid "XylarBlox stays in the background until the game ends."
+msgstr "XylarBlox działa w tle do końca gry."
+
+msgid "Show duration, average CPU and peak memory after playing."
+msgstr "Po grze pokaż czas, średnie użycie procesora i szczyt pamięci."
+
+msgid "Last session"
+msgstr "Ostatnia sesja"
+
+msgid "Settings backup"
+msgstr "Kopia ustawień"
+
+msgid "Launcher preferences"
+msgstr "Ustawienia programu uruchamiającego"
+
+msgid "Includes commands and environment variables. Keep the file private."
+msgstr "Zawiera polecenia i zmienne środowiskowe. Zachowaj plik dla siebie."
+
+msgid "Managed externally"
+msgstr "Zarządzane zewnętrznie"
+
+msgid "Versions"
+msgstr "Wersje"
+
+msgid "{version} · Pinned"
+msgstr "{version} · Przypięta"
+
+msgid "Not installed"
+msgstr "Nie zainstalowano"
+
+msgid "The first version updates automatically. Older versions stay pinned."
+msgstr "Pierwsza wersja aktualizuje się automatycznie. Starsze pozostają przypięte."
+
+msgid "Replace settings and close XylarBlox?"
+msgstr "Zastąpić ustawienia i zamknąć XylarBlox?"
+
+msgid "Only import trusted files. Commands can run at launch. Your current settings will be saved as before-import.json."
+msgstr "Importuj tylko zaufane pliki. Przy starcie mogą działać polecenia. Obecne ustawienia zostaną zapisane w before-import.json."
+
+msgid "No known error in this session."
+msgstr "Nie rozpoznano błędu w tej sesji."
+
+msgid "Crash analyzer"
+msgstr "Analiza awarii"
+
+msgid "Analyze"
+msgstr "Analizuj"
+
+msgid "Motion blur requires Gamescope with ReShade FX support. Update Gamescope or set motion blur to 0."
+msgstr "Rozmycie ruchu wymaga Gamescope z obsługą ReShade FX. Zaktualizuj Gamescope lub ustaw rozmycie na 0."
+
+msgid "Could not save the Gamescope motion blur shader."
+msgstr "Nie udało się zapisać shadera rozmycia ruchu dla Gamescope."
+
+msgid "Motion blur"
+msgstr "Rozmycie ruchu"
+
+msgid "Your custom Gamescope effect takes priority."
+msgstr "Twój własny efekt Gamescope ma pierwszeństwo."
+
+msgid "hypr-motionblur by s1mpl3d · 0% off · 100% normal · Requires ReShade FX support in Gamescope"
+msgstr "hypr-motionblur autorstwa s1mpl3d · 0% wyłączone · 100% normalne · Wymaga ReShade FX w Gamescope"
+
+msgid "High-resolution textures"
+msgstr "Tekstury wysokiej rozdzielczości"
+
+msgid "Requests sharper textures for details like crosshairs. Uses more graphics memory."
+msgstr "Żąda ostrzejszych tekstur dla detali takich jak celownik. Zużywa więcej pamięci graficznej."

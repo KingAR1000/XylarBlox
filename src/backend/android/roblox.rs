@@ -2,10 +2,10 @@ use super::release::{Component, Release};
 use super::signature::ensure_signed_by_roblox;
 use crate::backend::background::Progress;
 use crate::backend::download::{
-    download_file, remove_directory_if_present, remove_unfinished_downloads, replace_directory,
+    download_file, remove_directory_if_present, remove_unfinished_downloads,
 };
-use crate::backend::paths;
 use crate::backend::req_agent::api_agent;
+use crate::backend::{integrity, paths};
 use crate::localization::tr_format;
 use anyhow::{Context, ensure};
 use std::env::consts::ARCH;
@@ -141,6 +141,28 @@ fn is_trusted(url: &str) -> bool {
     })
 }
 
+pub fn repair(progress: &Progress) -> anyhow::Result<bool> {
+    let record = component().record;
+    let Some(version) = super::release::recorded_version(&record) else {
+        return Ok(false);
+    };
+    if integrity::intact(&directory(), &version) {
+        return Ok(false);
+    }
+    if !apk().is_symlink() && apk().is_file() && ensure_signed_by_roblox(&apk()).is_ok() {
+        let temp = paths::android_directory().join(".roblox.repair");
+        remove_directory_if_present(&temp)?;
+        fs::create_dir_all(&temp)?;
+        fs::hard_link(apk(), temp.join(APK_NAME))?;
+        unpack_libraries(&temp.join(APK_NAME), &temp.join(LIBRARIES_DIRECTORY))?;
+        integrity::publish(&temp, &directory(), &version, false)?;
+    } else {
+        let release = newest()?;
+        component().bring_to(&release, None, progress)?;
+    }
+    Ok(true)
+}
+
 fn install(release: &RobloxApk, progress: &Progress) -> anyhow::Result<()> {
     progress.step(tr_format!(
         "Fetching Roblox for Android {version}",
@@ -159,7 +181,7 @@ fn install(release: &RobloxApk, progress: &Progress) -> anyhow::Result<()> {
         ensure_signed_by_roblox(&downloaded)
             .context("The Roblox download can't be trusted, so it wasn't installed")?;
         unpack_libraries(&downloaded, &unpacking.join(LIBRARIES_DIRECTORY))?;
-        replace_directory(&unpacking, &directory())
+        integrity::publish(&unpacking, &directory(), &release.version, false)
     });
     if installed.is_err() {
         let _ = fs::remove_dir_all(&unpacking);

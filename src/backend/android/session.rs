@@ -183,6 +183,8 @@ fn frame_spacing(state: &AppState, flags: &FastFlags, inherited: bool) -> Option
 fn flags_for(state: &AppState) -> FastFlags {
     let flags = with_edge_smoothing(state.android_fast_flags(), state.android_edge_smoothing());
     let flags = with_lighter_graphics(flags, state.android_lighter_graphics());
+    let flags =
+        crate::backend::performance::with_android_textures(flags, state.android_sharp_textures());
     with_frame_rate(flags, saved_frame_rate())
 }
 
@@ -409,6 +411,22 @@ mod tests {
             value_of(&state, "XYLARBLOX_ANDROID_SECRET_STORE").unwrap(),
             "auto"
         );
+    }
+
+    #[test]
+    fn sharp_textures_are_optional_and_keep_explicit_overrides() {
+        use crate::backend::performance::with_android_textures;
+        let level = "DFIntTextureQualityOverride";
+        let enabled = "DFFlagTextureQualityOverrideEnabled";
+        assert_eq!(
+            with_android_textures(FastFlags::default(), false).get(level),
+            None
+        );
+        let sharp = with_android_textures(FastFlags::default(), true);
+        assert_eq!(sharp.get(level), Some(FastFlagValue::Number(3)));
+        assert_eq!(sharp.get(enabled), Some(FastFlagValue::Toggle(true)));
+        let custom = FastFlags::default().with(enabled, Some(FastFlagValue::Toggle(false)));
+        assert_eq!(with_android_textures(custom, true).get(level), None);
     }
 
     #[test]

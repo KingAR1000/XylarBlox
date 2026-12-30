@@ -25,12 +25,13 @@ use gtk::glib;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-const PROPERTIES_THAT_DECIDE_STAYING_OPEN: [&str; 5] = [
+const PROPERTIES_THAT_DECIDE_STAYING_OPEN: [&str; 6] = [
     "busy",
     "running",
     "run-in-background",
     "launch-mode",
     "hide-launcher-while-playing",
+    "close-window-during-game",
 ];
 const PROPERTIES_THAT_DECIDE_TRAY_ICON: [&str; 2] = ["run-in-background", "launch-mode"];
 
@@ -395,8 +396,7 @@ impl XylarBlox {
             self.state.launch_mode() == LaunchMode::LaunchRoblox || self.launched_directly.get();
         let is_launching_right_away =
             launches_without_window && (self.state.busy() || self.state.running());
-        let is_hidden_while_playing =
-            self.state.hide_launcher_while_playing() && self.state.running();
+        let is_hidden_while_playing = keeps_game_alive(&self.state);
         let is_watching_roblox = !backend::ROBLOX_ENDS_WITH_XYLARBLOX && self.state.running();
         let is_closing_roblox_first =
             self.quits_once_roblox_exits.get() || self.starts_once_roblox_exits.borrow().is_some();
@@ -540,9 +540,30 @@ fn window(app: &Application, state: &AppState, pages: &ViewStack) -> Application
     window
 }
 
+fn keeps_game_alive(state: &AppState) -> bool {
+    state.running()
+        && (state.hide_launcher_while_playing()
+            || (state.close_window_during_game() && state.running_client() == Client::Player))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn closing_only_the_window_is_optional_and_does_not_change_studio() {
+        let state: AppState = glib::Object::new();
+        state.set_running(true);
+        assert!(!keeps_game_alive(&state));
+        state.set_close_window_during_game(true);
+        assert!(keeps_game_alive(&state));
+        state.set_running_client(Client::Studio);
+        assert!(!keeps_game_alive(&state));
+        state.set_hide_launcher_while_playing(true);
+        assert!(keeps_game_alive(&state));
+        state.set_running(false);
+        assert!(!keeps_game_alive(&state));
+    }
 
     #[test]
     fn only_the_android_player_defers_the_launcher_pages() {

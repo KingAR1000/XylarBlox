@@ -6,6 +6,11 @@ use serde::{Deserialize, Serialize};
 pub const AUTOMATIC_SIZE: u32 = 0;
 pub const NO_FPS_LIMIT: u32 = 0;
 pub const SHARPEST: u32 = 20;
+pub const MAX_MOTION_BLUR: u32 = 200;
+
+pub fn motion_blur_off(strength: &u32) -> bool {
+    *strength == 0
+}
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, glib::Enum, Serialize, Deserialize)]
 #[enum_type(name = "XylarBloxUpscaler")]
